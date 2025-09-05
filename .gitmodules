@@ -1,8 +1,0 @@
-[submodule "ferepo"]
-	path = ferepo
-	url = https://lab.ssafy.com/wjddms18153/ferepo.git
-	branch = master
-[submodule "berepo"]
-	path = berepo
-	url = https://lab.ssafy.com/wjddms18153/berepo.git
-	branch = master
