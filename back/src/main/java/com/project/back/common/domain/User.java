@@ -6,6 +6,7 @@ import com.project.back.common.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -20,17 +21,21 @@ import java.util.UUID;
 public class User {
 
     @Id
-    @Column(name = "UUID", columnDefinition = "UUID")
+    @UuidGenerator
+    @Column(name = "uuid", columnDefinition = "BINARY(16)")
     private UUID uuid;
 
     @Column(name = "email", nullable = false, length = 200)
     private String email;
 
+    @Column(name = "email_verified")  // OIDC 클레임
+    private Boolean emailVerified;
+
     @Column(name = "birthday")
     private LocalDate birthday;
 
     @Column(name = "gender")
-    private Integer gender; // 0: 여성, 1: 남성, null: 미설정
+    private Boolean gender; // false: 여성, true: 남성, null: 미설정
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
@@ -46,6 +51,10 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "provider", nullable = false)
     private Provider provider;
+
+    // 구글 고유 ID(sub) 식별자
+    @Column(name = "provider_sub", nullable = false, length = 64, unique = true)
+    private String providerSub;
 
     @Column(name = "profile_img_url", length = 200)
     private String profileImgUrl;
