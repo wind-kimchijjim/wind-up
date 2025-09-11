@@ -11,7 +11,9 @@
         <!-- 검색 + 챗봇 (서로 40px) -->
         <div class="tools">
           <img :src="searchIcon" alt="search" class="search-img" />
-          <img :src="chatIcon" alt="chatbot" class="chat-img" title="클릭하고 존 햄과 대화하기" />
+          <router-link to="/chatbot">
+            <img :src="chatIcon" alt="chatbot" class="chat-img" title="클릭하고 존 햄과 대화하기" />
+          </router-link>
         </div>
 
         <!-- 메뉴 (각 항목 100px) -->
