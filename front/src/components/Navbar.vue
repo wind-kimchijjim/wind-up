@@ -26,9 +26,9 @@
 </template>
 
 <script setup>
-import logo from '@/assets/main/wind_up.png'
-import searchIcon from '@/assets/main/큰_돋보기.png'
-import chatIcon from '@/assets/main/챗봇 아이콘.png'
+import logo from '@/assets/screens/wind_up.png'
+import searchIcon from '@/assets/screens/mag_big.png'
+import chatIcon from '@/assets/screens/chatbot_icon.png'
 </script>
 
 <style scoped>
