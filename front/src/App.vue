@@ -3,11 +3,7 @@
 </script>
 
 <template>
-  <div id="app">
-    <Navbar />
-
-    <router-view />
-  </div>
+  <router-view />
 </template>
 
 <style>
