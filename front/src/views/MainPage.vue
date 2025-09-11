@@ -1,7 +1,7 @@
 <template>
   <div class="main-page">
     <header class="main-header">
-      <img src="@/assets/SignUp_Login/ham.png" alt="Main Header" class="header-image" />
+      <img src="@/assets/메인페이지/john_ham.png" alt="Main Header" class="header-image" />
       <h1>완벽한 와인을 추천받으세요</h1>
       <p>AI 소믈리에와 함께 대화하며 당신에게 꼭 맞는 와인을 만나보세요.</p>
     </header>
@@ -9,7 +9,7 @@
       <div class="search-container">
         <input type="text" placeholder="ex) 오늘 저녁 파스타에 어울리는 와인 추천해줘" class="search-input" />
         <button class="search-button">
-          <img src="@/assets/screens/mag_big.png" alt="Search" class="search-icon" />
+          <img src="@/assets/메인페이지/큰_돋보기.png" alt="Search" class="search-icon" />
         </button>
       </div>
     </section>
@@ -29,8 +29,12 @@ export default {
 
 <style scoped>
 body {
-  background-color: #f8f1e4;
   margin: 0;
+}
+
+.main-page {
+  background-color: #f8f1e4;
+  min-height: 100vh;
 }
 
 .navbar {
