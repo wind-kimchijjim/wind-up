@@ -1,0 +1,6 @@
+/* 브라우저 기본 여백 제거 */
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #f8f1e4; /* 원하는 전역 배경색 */
+}

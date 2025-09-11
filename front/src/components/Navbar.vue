@@ -33,7 +33,8 @@ import chatIcon from '@/assets/screens/chatbot_icon.png'
 
 <style scoped>
 .navbar {
-  background: #efeae3;
+  background-color: rgba(227, 212, 193, 0.5); 
+  backdrop-filter: blur(6px);
 }
 
 /* 전체 폭은 유지하되 좌우 여백 최소화 */
