@@ -1,5 +1,5 @@
 # --- build stage: Vue 빌드 ---
-FROM node:18 AS build
+FROM node:22.19-alpine AS build
 WORKDIR /app
 
 # 의존성 설치
