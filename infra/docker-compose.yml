@@ -16,6 +16,10 @@ services:
     depends_on: [backend]
     ports:
       - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     networks: [appnet]
 
 networks:
