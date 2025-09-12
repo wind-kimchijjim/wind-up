@@ -94,44 +94,19 @@ input[type="range"],
       <aside class="sidebar">
         <section class="filter-group">
           <h3>종류</h3>
-          <div class="checkbox-group">
-            <label><input type="checkbox" /> 레드</label>
-            <label><input type="checkbox" /> 화이트</label>
-            <label><input type="checkbox" /> 로제</label>
-            <label><input type="checkbox" /> 스파클링</label>
-            <label><input type="checkbox" /> 디저트</label>
-            <label><input type="checkbox" /> 주정강화</label>
+          <div class="checkbox-group rating-group">
+            <label><input type="checkbox" value="레드" v-model="selectedTypes" /> 레드</label>
+            <label><input type="checkbox" value="화이트" v-model="selectedTypes" /> 화이트</label>
+            <label><input type="checkbox" value="로제" v-model="selectedTypes" /> 로제</label>
+            <label><input type="checkbox" value="스파클링" v-model="selectedTypes" /> 스파클링</label>
+            <label><input type="checkbox" value="디저트" v-model="selectedTypes" /> 디저트</label>
+            <label><input type="checkbox" value="주정강화" v-model="selectedTypes" /> 주정강화</label>
           </div>
         </section>
         <section class="filter-group">
-        <h3 style="margin-bottom:0.5rem;">가격 <span style="font-size:0.95rem; color:#888;">(KRW)</span></h3>
-        <div class="slider-labels">
-          <span class="slider-value"><s>₩{{ priceRange[0].toLocaleString() }}</s></span>
-          <span class="slider-value"><s>₩{{ priceRange[1].toLocaleString() }}</s></span>
-        </div>
-        <div class="slider-block">
-          <div class="custom-slider">
-            <input
-              type="range"
-              min="0"
-              max="10000000"
-              step="10000"
-              v-model.number="priceRange[0]"
-              @input="handleMin"
-              class="slider-thumb"
-            />
-            <input
-              type="range"
-              min="0"
-              max="10000000"
-              step="10000"
-              v-model.number="priceRange[1]"
-              @input="handleMax"
-              class="slider-thumb"
-            />
-            <div class="slider-active-bar" :style="activeBarStyle"></div>
-          </div>
-        </div>
+          <h3 style="margin-bottom:0.5rem;">가격 <span style="font-size:0.95rem; color:#888;">(KRW)</span></h3>
+          <MultiRangeSlider v-model="priceRange" :min="0" :max="1000000" :step="10000" />
+
         </section>
         <section class="filter-group">
           <h3>맛</h3>
@@ -165,9 +140,15 @@ input[type="range"],
         <section class="filter-group">
           <h3>평점</h3>
           <div class="checkbox-group">
-            <label><input type="checkbox" /> 4.5 이상</label>
-            <label><input type="checkbox" /> 4점대</label>
-            <label><input type="checkbox" /> 3점대</label>
+            <label><input type="radio" name="rating-filter" value="4.5" v-model="ratingFilter" />
+              <span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span> 4.5+
+            </label>
+            <label><input type="radio" name="rating-filter" value="4" v-model="ratingFilter" />
+              <span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#e2b97f">★</span> 4+
+            </label>
+            <label><input type="radio" name="rating-filter" value="3" v-model="ratingFilter" />
+              <span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#d94a4a">★</span><span style="color:#e2b97f">★</span><span style="color:#e2b97f">★</span> 3+
+            </label>
           </div>
         </section>
         <section class="filter-group">
@@ -214,46 +195,19 @@ input[type="range"],
   </div>
 </template>
 
+
+
 <script setup>
 import { ref, computed, watch } from 'vue'
 const discountOnly = ref(false)
 import WineCard from '../components/WineCard.vue'
+import MultiRangeSlider from '../components/MultiRangeSlider.vue'
 
-// 가격 상태와 슬라이더 범위
-const min = 0
-const max = 10000000
-const step = 10000
-const priceRange = ref([0, max])
+const priceRange = ref([0, 1000000])
+const maxPriceLabel = computed(() => priceRange.value[1] >= 1000000 ? '₩1,000,000+' : `₩${priceRange.value[1].toLocaleString()}`)
 
-// 선택된 범위 시각화용 바 위치 계산 (진한 회색)
-const activeBarStyle = computed(() => {
-  const left = ((priceRange.value[0] - min) / (max - min)) * 100
-  const right = ((priceRange.value[1] - min) / (max - min)) * 100
-  return {
-    position: 'absolute',
-    height: '10px',
-    background: '#444',
-    top: '50%',
-    left: left + '%',
-    width: (right - left) + '%',
-    zIndex: 3,
-    borderRadius: '5px',
-    pointerEvents: 'none',
-    transform: 'translateY(-50%)'
-  }
-})
-
-// 가격 핸들 이벤트: 교차·역전 방지
-function handleMin() {
-  if (priceRange.value[0] > priceRange.value[1] - step) {
-    priceRange.value[0] = priceRange.value[1] - step;
-  }
-}
-function handleMax() {
-  if (priceRange.value[1] < priceRange.value[0] + step) {
-    priceRange.value[1] = priceRange.value[0] + step;
-  }
-}
+// 종류 체크박스 상태
+const selectedTypes = ref([])
 
 // 맛 상태 (각 영역 5개)
 const taste = ref({
@@ -280,17 +234,35 @@ function toggleTaste(type, idx) {
   }
 }
 
-// 68개 더미 와인 생성
-const wines = ref(Array.from({ length: 68 }, (_, i) => ({
-  id: i + 1,
-  type: i % 2 === 0 ? '화이트' : '레드',
-  name: i % 2 === 0 ? `Chardonnay ${i + 1}` : `Cabernet Sauvignon ${i + 1}`,
-  price: 32000 + (i % 5) * 2000,
-  country: i % 2 === 0 ? '프랑스(France)' : '칠레(Chile)',
-  rating: (4.3 + (i % 5) * 0.1).toFixed(1),
-  image: '/src/assets/MyPage/wine1.png',
-  flag: i % 2 === 0 ? '🇫🇷' : '🇨🇱',
-})))
+// 68개 더미 와인 생성 (가격 0~1,000,000원 고르게 분포)
+const wines = ref(Array.from({ length: 68 }, (_, i) => {
+  const minPrice = 0;
+  const maxPrice = 1000000;
+  const price = Math.round(minPrice + (maxPrice - minPrice) * (i / 67) / 10000) * 10000; // 1만원 단위
+  return {
+    id: i + 1,
+    type: i % 2 === 0 ? '화이트' : '레드',
+    name: i % 2 === 0 ? `Chardonnay ${i + 1}` : `Cabernet Sauvignon ${i + 1}`,
+    price,
+    country: i % 2 === 0 ? '프랑스(France)' : '칠레(Chile)',
+    rating: (4.3 + (i % 5) * 0.1).toFixed(1),
+    image: '/src/assets/MyPage/wine1.png',
+    flag: i % 2 === 0 ? '🇫🇷' : '🇨🇱',
+  }
+}))
+
+// 평점 필터 상태
+const ratingFilter = ref("")
+
+// 종류+가격+평점 필터링
+const filteredWines = computed(() => {
+  return wines.value.filter(wine => {
+    const typeOk = selectedTypes.value.length === 0 || selectedTypes.value.includes(wine.type)
+    const priceOk = wine.price >= priceRange.value[0] && wine.price <= priceRange.value[1]
+    const ratingOk = !ratingFilter.value || parseFloat(wine.rating) >= parseFloat(ratingFilter.value)
+    return typeOk && priceOk && ratingOk
+  })
+})
 
 // 정렬 및 페이지네이션
 const sortType = ref('rating')
@@ -299,7 +271,7 @@ const pageSize = 10
 const totalPages = computed(() => Math.ceil(sortedWines.value.length / pageSize))
 
 const sortedWines = computed(() => {
-  let arr = [...wines.value]
+  let arr = [...filteredWines.value]
   if (sortType.value === 'priceDesc') {
     arr.sort((a, b) => b.price - a.price)
   } else if (sortType.value === 'priceAsc') {
@@ -326,7 +298,8 @@ const pageButtons = computed(() => {
   if (page.value > totalPages.value - 3) return [1, '...', totalPages.value - 2, totalPages.value - 1, totalPages.value]
   return [1, '...', page.value, '...', totalPages.value]
 })
-</script>
+</script setup>
+
 
 
 
@@ -363,6 +336,14 @@ const pageButtons = computed(() => {
   margin-bottom: 8px;
   font-size: 0.98rem;
 }
+
+/* 평점 라디오 버튼(선택원)만 크기 크게 */
+.filter-group h3:contains('평점') + .checkbox-group input[type="radio"] {
+  width: 60px;
+  height: 60px;
+}
+/* 혹은 평점 라벨에 별도의 클래스 부여 시 아래처럼 더 명확하게 적용 가능 */
+
 .slider-group {
   margin-bottom: 8px;
 }

@@ -3,6 +3,7 @@
 </script>
 
 <template>
+  <Navbar />
   <router-view />
 </template>
 
