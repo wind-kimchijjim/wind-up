@@ -7,14 +7,13 @@ import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.enums.Provider;
 import com.project.back.common.enums.UserRole;
 import com.project.back.common.exception.BaseException;
-import com.project.back.user.dto.AdditionalUserInfo;
+import com.project.back.user.dto.AdditionalUserInfoDto;
 import com.project.back.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -59,7 +58,7 @@ public class UserServiceImpl implements UserService {
     private User createNewGoogleUser(String sub, String email, String name, String picture,
                                      boolean emailVerified, String accessToken) {
 
-        AdditionalUserInfo additionalInfo = fetchAdditionalUserInfo(accessToken);
+        AdditionalUserInfoDto additionalInfo = fetchAdditionalUserInfo(accessToken);
 
         User newUser = User.builder()
                 .providerSub(sub)
@@ -76,18 +75,18 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(newUser);
     }
 
-    private AdditionalUserInfo fetchAdditionalUserInfo(String oauthAccessToken) {
+    private AdditionalUserInfoDto fetchAdditionalUserInfo(String oauthAccessToken) {
         try {
             PeopleResponseDto pr = googlePeopleApiClient.fetchMe(oauthAccessToken);
             if (pr == null) {
-                return new AdditionalUserInfo(null, null);
+                return new AdditionalUserInfoDto(null, null);
             }
             Boolean gender = extractGender(pr);
             LocalDate birthday = extractBirthday(pr);
-            return new AdditionalUserInfo(gender, birthday);
+            return new AdditionalUserInfoDto(gender, birthday);
         } catch (Exception e) {
             log.warn("Failed to fetch additional user info from Google People API", e);
-            return new AdditionalUserInfo(null, null);
+            return new AdditionalUserInfoDto(null, null);
         }
     }
 
