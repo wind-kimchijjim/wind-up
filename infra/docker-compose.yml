@@ -9,6 +9,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       TZ: Asia/Seoul
     networks: [appnet]
@@ -30,10 +32,9 @@ services:
     image: mysql:8
     container_name: db
     env_file:
-      - ../back/.env         # 같은 파일에서 MYSQL_* 읽음
+      - ../back/.env
     volumes:
       - ./mysql-data:/var/lib/mysql
-    # 외부 클라이언트(워크벤치)로 접속하려면 주석 해제 + 보안그룹 3306 오픈
     ports:
       - "3306:3306"
     healthcheck:
@@ -41,6 +42,30 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks: [appnet]
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - "60 1000"
+      - --protected-mode
+      - "yes"
+      - --requirepass
+      - "${REDIS_PASSWORD}"
+    volumes:
+      - ./redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD} ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks: [appnet]
 
 networks:
