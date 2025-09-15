@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults()) // Cors 정책은 CorsConfigurationSource 등록 후 여기서 enable
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/auth/logout").authenticated()
                         .requestMatchers("/").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -2,6 +2,7 @@ package com.project.back.user.service;
 
 import com.project.back.auth.dto.PeopleResponseDto;
 import com.project.back.auth.oauth.client.GooglePeopleApiClient;
+import com.project.back.auth.repository.RefreshTokenRepository;
 import com.project.back.common.domain.User;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.enums.Provider;
@@ -22,6 +23,7 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final GooglePeopleApiClient googlePeopleApiClient;
 
     @Override
@@ -44,6 +46,12 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByProviderSub(sub).orElseThrow(() -> {
             throw new BaseException(BaseResponseStatus.DISABLED_USER);
         });
+    }
+
+    @Override
+    public void logout(UUID userUuid) {
+        refreshTokenRepository.deleteByUserUuid(userUuid);
+        log.info("Logout completed for user: {}", userUuid);
     }
 
     private User updateExistingUser(User user, String email, String name, String picture, boolean emailVerified) {
