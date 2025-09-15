@@ -56,6 +56,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(principal.getUserUuid()));
 
             refreshTokenRepository.save(RefreshToken.builder()
+                            .userUuid(principal.getUserUuid())
                             .token(refreshToken)
                             .expireAt(LocalDateTime.now().plus(refreshTokenExpiration, ChronoUnit.MILLIS))
                     .build());
