@@ -4,40 +4,43 @@ import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.common.domain.User;
 import com.project.back.user.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class GoogleOAuth2UserService extends DefaultOAuth2UserService {
+public class GoogleOAuth2UserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
     private final UserService userService;
     @Override
-    public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
+    public OidcUser loadUser(OidcUserRequest userRequest) throws OAuth2AuthenticationException {
         // 기본 사용자 정보
-        OAuth2User oauth2User  = super.loadUser(userRequest);
+        OidcUserService delegate = new OidcUserService();
+        OidcUser oidcUser = delegate.loadUser(userRequest);
 
         // OAuth AcecssToken 추출
         String oauthAccessToken = userRequest.getAccessToken().getTokenValue();
 
         // 사용자 정보 추출
-        String sub = oauth2User.getAttribute("sub");
-        String email = oauth2User.getAttribute("email");
+        String sub = oidcUser.getAttribute("sub");
+        String email = oidcUser.getAttribute("email");
         // TODO: 실제 이름 -> 나중에 닉네임 생성으로 바꾸기
-        String name = oauth2User.getAttribute("name");
-        String picture = oauth2User.getAttribute("picture");
-        Boolean emailVerified = oauth2User.getAttribute("email_verified");
+        String name = oidcUser.getAttribute("name");
+        String picture = oidcUser.getAttribute("picture");
+        boolean emailVerified = false;
+        Boolean ev = oidcUser.getEmailVerified();
+        if (ev != null) emailVerified = ev;
 
+//        String oauthAccessToken = userRequest.getAccessToken().getTokenValue();
         // user upsert
         User user = userService.upsertGoogleUser(
-                sub, email, name, picture,
-                emailVerified != null ? emailVerified : false,
-                oauthAccessToken
+                sub, email, name, picture, emailVerified, oauthAccessToken
         );
 
         // 5. JWT 생성용 CustomPrincipal 반환
-        return new CustomPrincipal(user.getUuid(), email, user.getRole(), user.getNickname());
+        return new CustomPrincipal(oidcUser, user.getUuid(), user.getRole(), user.getEmail(), user.getNickname());
     }
 }

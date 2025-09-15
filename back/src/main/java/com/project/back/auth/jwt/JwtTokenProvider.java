@@ -47,7 +47,7 @@ public class JwtTokenProvider {
         }
 
         Claims claims = jwtUtil.parseToken(token);
-        String userId = claims.get("userId", String.class);
+        String userId = claims.get("userUuid", String.class);
         String email = claims.get("email", String.class);
         String role = claims.get("role", String.class);
         String name = claims.get("name", String.class);

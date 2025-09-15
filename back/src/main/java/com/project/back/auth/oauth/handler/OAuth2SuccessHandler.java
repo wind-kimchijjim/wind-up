@@ -44,15 +44,15 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         log.info("Oauth2 authentication success");
 
         try {
-            CustomPrincipal principal = (CustomPrincipal)  authentication.getPrincipal();
+            CustomPrincipal principal = (CustomPrincipal) authentication.getPrincipal();
             // accessToken 생성
             String accessToken = jwtTokenProvider.createAccessToken(
                     String.valueOf(principal.getUserUuid()),
                     principal.getEmail(),
                     principal.getRole().name()
             );
+
             // refreshToken 생성
-            // TODO: refreshToken db에 저장해야 함. => handler에서 해야 하나 jwtTokenProvider에서 해야 하나.
             String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(principal.getUserUuid()));
 
             refreshTokenRepository.save(RefreshToken.builder()

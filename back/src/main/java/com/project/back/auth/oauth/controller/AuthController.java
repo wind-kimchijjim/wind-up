@@ -24,7 +24,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public BaseResponse<?> logout(@AuthenticationPrincipal CustomPrincipal user) {
-        UUID userUuid = user.getUserId();
+        UUID userUuid = user.getUserUuid();
         userService.logout(userUuid);
         return new BaseResponse<>("로그아웃 성공");
     }

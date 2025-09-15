@@ -35,7 +35,7 @@ public class SecurityConfig {
                 )
                 // OAuth2 로그인
                 .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(u -> u.userService(googleOAuth2UserService))
+                        .userInfoEndpoint(u -> u.oidcUserService(googleOAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
                         .failureHandler(oAuth2FailureHandler)
                 );
