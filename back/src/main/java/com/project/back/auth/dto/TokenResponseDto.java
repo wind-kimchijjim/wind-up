@@ -12,9 +12,7 @@ import java.util.UUID;
  * @param refreshExpiresIn Refresh Token 만료까지 남은 시간(초) - 선택적
  * @param userUuid         사용자 정보
  */
-@Getter
 @Builder
-@RequiredArgsConstructor
 public record TokenResponseDto(String accessToken, String refreshToken, String tokenType, int expiresIn,
                                long refreshExpiresIn, UUID userUuid, String email, String name, String role) {
     public static TokenResponseDto ofAccessOnly(String accessToken, int expiresIn,
