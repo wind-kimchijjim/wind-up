@@ -1,106 +1,145 @@
 <template>
   <nav class="navbar">
     <div class="container">
-      <!-- 왼쪽: 로고 -->
-      <router-link to="/" class="logo">
+      <!-- 로고 -->
+      <router-link to="/" class="logo" aria-label="WindUp Home">
         <img :src="logo" alt="WindUp" />
       </router-link>
 
-      <!-- 오른쪽: (검색+챗봇) + 메뉴 -->
-      <div class="right">
-        <!-- 검색 + 챗봇 (서로 40px) -->
-        <div class="tools">
-          <img :src="searchIcon" alt="search" class="search-img" />
-          <router-link to="/chatbot">
-            <img :src="chatIcon" alt="chatbot" class="chat-img" title="클릭하고 존 햄과 대화하기" />
-          </router-link>
-        </div>
-
-        <!-- 메뉴 (각 항목 100px) -->
-        <ul class="menu">
-          <li><router-link to="/">Home</router-link></li>
-          <li><router-link to="/wines">Wines</router-link></li>
-          <li><router-link to="/login">Login</router-link></li>
-        </ul>
+      <!-- 항상 보이는 도구(검색/챗봇) -->
+      <div class="tools">
+        <img :src="searchIcon" alt="search" class="search-img" />
+        <router-link to="/chatbot" aria-label="chatbot">
+          <img :src="chatIcon" alt="chatbot" class="chat-img" />
+        </router-link>
       </div>
+
+      <!-- 데스크톱 메뉴 -->
+      <ul class="menu desktop">
+        <li><router-link to="/">Home</router-link></li>
+        <li><router-link to="/wines">Wines</router-link></li>
+        <li><router-link to="/mypage">Mypage</router-link></li>
+        <li><router-link to="/login">Login</router-link></li>
+      </ul>
+
+      <!-- 모바일 햄버거 -->
+      <button class="hamburger" @click="open = !open" aria-label="toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <!-- 모바일 드롭다운 메뉴 -->
+    <div class="mobile-drawer" v-show="open">
+      <ul class="menu mobile">
+        <li><router-link to="/" @click.native="open=false">Home</router-link></li>
+        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
+        <li><router-link to="/mypage" @click.native="open=false">Mypage</router-link></li>
+        <li><router-link to="/login" @click.native="open=false">Login</router-link></li>
+      </ul>
     </div>
   </nav>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import logo from '@/assets/screens/wind_up.png'
 import searchIcon from '@/assets/screens/mag_big.png'
 import chatIcon from '@/assets/screens/chatbot_icon.png'
+
+const open = ref(false)
 </script>
 
 <style scoped>
+/* 바탕 */
 .navbar {
-  background-color: rgba(227, 212, 193, 0.5); 
+  position: sticky;
+  top: 0;
+  left: 0; right: 0;
+  width: 100%;
+  z-index: 50;
+  background-color: rgba(227, 212, 193, 0.5);
   backdrop-filter: blur(6px);
 }
 
-/* 전체 폭은 유지하되 좌우 여백 최소화 */
+/* 내부 컨테이너 */
 .container {
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
-  padding: 12px 2px;   
-  display: flex;
-  justify-content: space-between;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: auto 1fr auto; /* 로고 | 공간 | 도구/메뉴/햄버거 */
   align-items: center;
+  column-gap: 1rem;
+  box-sizing: border-box;
+  gap: 4rem;
 }
 
-/* 로고를 flex로 감싸서 이미지도 가운데 맞춤 */
-.logo {
-  display: flex;
-  align-items: center;
-  line-height: 0; /* 인라인 라인 높이 문제 제거 */
-}
+/* 수축 허용 */
+:where(.navbar *) { min-width: 0; }
 
-.logo img {
-  height: 42px;
-  display: block; /* baseline 영향 제거 */
-  transform: translateY(3px);
-}
+/* 로고 */
+.logo { display: flex; align-items: center; line-height: 0; }
+.logo img { height: 42px; display: block; transform: translateY(3px); }
 
-/* 오른쪽: 챗봇 + 메뉴 */
-.right {
-  display: flex;
-  align-items: center;
-  gap: 100px; /* 챗봇 ↔ Home 간격 */
-}
-
-/* 검색 + 챗봇 */
+/* 항상 보이는 도구 */
 .tools {
   display: flex;
   align-items: center;
-  gap: 40px; /* 검색 ↔ 챗봇 간격 */
+  gap: 1.25rem;
+  justify-self: end;
 }
+.search-img { height: 24px; cursor: pointer; opacity: .9; }
+.chat-img   { height: 28px; cursor: pointer; }
 
-/* 메뉴 */
+/* 메뉴 공통 */
 .menu {
   display: flex;
   align-items: center;
-  gap: 100px; /* Home ↔ Wines ↔ Login 간격 */
+  gap: 2.5rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-
 .menu a {
   text-decoration: none;
   color: #1d1d1f;
   font-weight: 700;
-  line-height: 1; /* 텍스트 세로 여백 줄여서 균형 */
+  line-height: 1;
+}
+.menu .router-link-active { color: #7a4a2a; font-weight: 800; }
+
+/* 데스크톱 메뉴: 기본 보임 */
+.menu.desktop { justify-self: end; }
+
+/* 모바일 햄버거: 기본 숨김(데스크톱에서) */
+.hamburger {
+  display: none;
+  width: 40px; height: 40px;
+  border: 0; background: transparent; cursor: pointer;
+  justify-self: end;
+}
+.hamburger span {
+  width: 22px; height: 2px; background: #1d1d1f; display: block; margin: 5px 0;
 }
 
-.search-img {
-  height: 24px;
-  cursor: pointer;
-  opacity: 0.9;
+/* 모바일 드로어 (메뉴만 들어감, 도구는 상단에 계속 고정) */
+.mobile-drawer {
+  display: none; /* 기본은 안 보임, v-show로 토글 */
+  background: rgba(248,245,239,.98);
+  border-top: 1px solid rgba(0,0,0,.06);
+  padding: 10px 16px 14px;
+}
+.menu.mobile {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .75rem;
 }
 
-.chat-img {
-  height: 28px;
-  cursor: pointer;
+/* 반응형 */
+@media (max-width: 900px) {
+  .menu.desktop { display: none; }    /* 데스크톱 메뉴 숨김 */
+  .hamburger { display: block; }      /* 햄버거 표시 */
+  .mobile-drawer { display: block; }  /* v-show 제어 대상 */
 }
 </style>

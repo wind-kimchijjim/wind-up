@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import MainPage from '@/views/MainPage.vue'
 import ChatBotPage from '@/views/ChatBotPage.vue'
+import Mypage from '@/views/Mypage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -12,7 +13,13 @@ const router = createRouter({
     },
     { path: '/chatbot',
       name: 'ChatBot', 
-      component: ChatBotPage },
+      component: ChatBotPage 
+    },
+    { 
+      path: '/mypage',
+      name: 'Mypage', 
+      component: Mypage 
+    },
   ],
 })
 

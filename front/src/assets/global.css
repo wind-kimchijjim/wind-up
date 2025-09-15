@@ -1,6 +1,72 @@
-/* 브라우저 기본 여백 제거 */
+/* =========================
+   Global Reset / Layout Guard
+   ========================= */
+
+/* 박스 모델 통일 */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* 브라우저 기본 여백 제거 + 전역 배경 + 가로 스크롤 차단 */
 html, body {
   margin: 0;
   padding: 0;
-  background-color: #f8f1e4; /* 원하는 전역 배경색 */
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;        /* 창 전체 가로 스크롤 금지 */
+  background-color: #f8f1e4; /* 전역 배경색 */
+}
+
+/* Vue 마운트 루트도 동일하게 */
+#app {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* flex 자식이 폭을 밀어내지 않도록 수축 허용 (핵심) */
+#app * {
+  min-width: 0;
+}
+
+/* 이미지/미디어가 컨테이너 넘치지 않게 */
+img, video, canvas, svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 긴 단어/URL 줄바꿈 (텍스트로 폭 밀어내는 것 방지) */
+:where(p, li, div, span, a, h1, h2, h3, h4, h5, h6) {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 기본 폰트/색 (선택) */
+body {
+  font-family: 'Noto Sans KR', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  color: #1d1d1f;
+  line-height: 1.5;
+}
+
+/* 링크 기본 스타일 정리 */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 버튼/인풋 리셋 가볍게 */
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+/* 모션 줄임 환경 존중 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
