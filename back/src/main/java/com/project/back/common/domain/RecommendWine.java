@@ -25,7 +25,7 @@ public class RecommendWine {
     @Column(name = "chat_message_id", nullable = false)
     private Long chatMessageId;
 
-    @Column(name = "user_uuid", nullable = false, columnDefinition = "UUID")
+    @Column(name = "user_uuid", nullable = false, columnDefinition = "BINARY(16)")
     private UUID userUuid;
 
     @Column(name = "wine_id", nullable = false)

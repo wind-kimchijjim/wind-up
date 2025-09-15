@@ -39,6 +39,7 @@ public class User {
     private Boolean gender; // false: 여성, true: 남성, null: 미설정
 
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     @Column(name = "role", nullable = false, length = 20)
     private UserRole role = UserRole.USER;
 
