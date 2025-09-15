@@ -1,93 +1,5 @@
-input[type="range"] {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background: transparent !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  color: transparent !important;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none !important;
-  appearance: none !important;
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15) !important;
-}
-input[type="range"]::-webkit-slider-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"]::-moz-range-thumb {
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15) !important;
-}
-input[type="range"]::-moz-range-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"]::-ms-thumb {
-  appearance: none !important;
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15) !important;
-}
-input[type="range"]::-ms-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"]::-webkit-slider-runnable-track {
-  background: #e0e0e0 !important;
-}
-input[type="range"]::-moz-range-track {
-  background: #e0e0e0 !important;
-}
-input[type="range"]::-ms-fill-lower,
-input[type="range"]::-ms-fill-upper {
-  background: #e0e0e0 !important;
-}
-input[type="range"],
-.slider-thumb {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
-  background: transparent !important;
-}
-input[type="range"]::-webkit-slider-thumb {
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-}
-input[type="range"]::-webkit-slider-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"]::-moz-range-thumb {
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-}
-input[type="range"]::-moz-range-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"]::-ms-thumb {
-  background: #d94a4a !important;
-  border: 4px solid #d94a4a !important;
-  outline: 2px solid #d94a4a !important;
-}
-input[type="range"]::-ms-thumb:after {
-  background: #d94a4a !important;
-}
-input[type="range"],
-.slider-thumb {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background: transparent;
-}
+<style scoped src="../styles/WineListPage.css"></style>
+
 <template>
   <div class="wine-list-page">
     <div class="container">
@@ -95,18 +7,51 @@ input[type="range"],
         <section class="filter-group">
           <h3>종류</h3>
           <div class="checkbox-group rating-group">
-            <label><input type="checkbox" value="레드" v-model="selectedTypes" /> 레드</label>
-            <label><input type="checkbox" value="화이트" v-model="selectedTypes" /> 화이트</label>
-            <label><input type="checkbox" value="로제" v-model="selectedTypes" /> 로제</label>
-            <label><input type="checkbox" value="스파클링" v-model="selectedTypes" /> 스파클링</label>
-            <label><input type="checkbox" value="디저트" v-model="selectedTypes" /> 디저트</label>
-            <label><input type="checkbox" value="주정강화" v-model="selectedTypes" /> 주정강화</label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="레드" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('레드') }"></span>
+              레드
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="화이트" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('화이트') }"></span>
+              화이트
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="로제" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('로제') }"></span>
+              로제
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="스파클링" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('스파클링') }"></span>
+              스파클링
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="디저트" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('디저트') }"></span>
+              디저트
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="주정강화" v-model="selectedTypes" />
+              <span class="cbx" :class="{ checked: selectedTypes.includes('주정강화') }"></span>
+              주정강화
+            </label>
+
           </div>
         </section>
         <section class="filter-group">
-          <h3 style="margin-bottom:0.5rem;">가격 <span style="font-size:0.95rem; color:#888;">(KRW)</span></h3>
+          <h3 style="margin-bottom:1.3rem;">가격 <span style="font-size:0.95rem; color:#888;">(KRW)</span></h3>
           <MultiRangeSlider v-model="priceRange" :min="0" :max="1000000" :step="10000" />
 
+        </section>
+        <section class="filter-group">
+          <h3>도수</h3>
+          <div class="checkbox-group">
+            <label><input type="radio" name="abv-filter" value="lt10" v-model="abvFilter" /> 10도 미만</label>
+            <label><input type="radio" name="abv-filter" value="10to20" v-model="abvFilter" /> 10 ~ 20도</label>
+            <label><input type="radio" name="abv-filter" value="gte20" v-model="abvFilter" /> 20도 이상</label>
+          </div>
         </section>
         <section class="filter-group">
           <h3>맛</h3>
@@ -154,10 +99,61 @@ input[type="range"],
         <section class="filter-group">
           <h3>나라</h3>
           <div class="checkbox-group">
-            <label><input type="checkbox" /> 프랑스(France)</label>
-            <label><input type="checkbox" /> 미국(USA)</label>
-            <label><input type="checkbox" /> 이탈리아(Italy)</label>
-            <label><input type="checkbox" /> 칠레(Chile)</label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="프랑스" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('프랑스') }"></span>
+              프랑스
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="이탈리아" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('이탈리아') }"></span>
+              이탈리아
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="칠레" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('칠레') }"></span>
+              칠레
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="아르헨티나" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('아르헨티나') }"></span>
+              아르헨티나
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="미국" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('미국') }"></span>
+              미국
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="호주" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('호주') }"></span>
+              호주
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="뉴질랜드" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('뉴질랜드') }"></span>
+              뉴질랜드
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="스페인" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('스페인') }"></span>
+              스페인
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="독일" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('독일') }"></span>
+              독일
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="포르투갈" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('포르투갈') }"></span>
+              포르투갈
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="기타나라" v-model="selectedCountries" />
+              <span class="cbx" :class="{ checked: selectedCountries.includes('기타나라') }"></span>
+              기타 나라
+            </label>
           </div>
         </section>
       </aside>
@@ -198,6 +194,9 @@ input[type="range"],
 
 
 <script setup>
+// 나라 체크박스 상태
+const selectedCountries = ref([])
+const abvFilter = ref("")
 import { ref, computed, watch } from 'vue'
 const discountOnly = ref(false)
 import WineCard from '../components/WineCard.vue'
@@ -234,33 +233,68 @@ function toggleTaste(type, idx) {
   }
 }
 
-// 68개 더미 와인 생성 (가격 0~1,000,000원 고르게 분포)
-const wines = ref(Array.from({ length: 68 }, (_, i) => {
-  const minPrice = 0;
-  const maxPrice = 1000000;
-  const price = Math.round(minPrice + (maxPrice - minPrice) * (i / 67) / 10000) * 10000; // 1만원 단위
-  return {
-    id: i + 1,
-    type: i % 2 === 0 ? '화이트' : '레드',
-    name: i % 2 === 0 ? `Chardonnay ${i + 1}` : `Cabernet Sauvignon ${i + 1}`,
-    price,
-    country: i % 2 === 0 ? '프랑스(France)' : '칠레(Chile)',
-    rating: (4.3 + (i % 5) * 0.1).toFixed(1),
+// 68개 더미 와인 생성 (가격 0~1,000,000원 고르게 분포, 도수 랜덤)
+const wineTypes = [
+  { type: '레드', name: 'Red Wine', country: '프랑스(France)', flag: '🇫🇷' },
+  { type: '화이트', name: 'White Wine', country: '이탈리아(Italy)', flag: '🇮🇹' },
+  { type: '로제', name: 'Rosé Wine', country: '미국(USA)', flag: '🇺🇸' },
+  { type: '스파클링', name: 'Sparkling Wine', country: '스페인(Spain)', flag: '🇪🇸' },
+  { type: '디저트', name: 'Dessert Wine', country: '독일(Germany)', flag: '🇩🇪' },
+  { type: '주정강화', name: 'Fortified Wine', country: '포르투갈(Portugal)', flag: '🇵🇹' },
+];
+const wines = ref([
+  ...wineTypes.map((w, idx) => ({
+    id: idx + 1,
+    type: w.type,
+    name: w.name,
+    price: 30000 + idx * 10000,
+    country: w.country,
+    rating: (4.0 + idx * 0.1).toFixed(1),
+    abv: 10 + idx * 2,
     image: '/src/assets/MyPage/wine1.png',
-    flag: i % 2 === 0 ? '🇫🇷' : '🇨🇱',
-  }
-}))
+    flag: w.flag,
+  })),
+  ...Array.from({ length: 62 }, (_, i) => {
+    const minPrice = 0;
+    const maxPrice = 1000000;
+    const price = Math.round(minPrice + (maxPrice - minPrice) * (i / 61) / 10000) * 10000;
+    const abv = Math.round((Math.random() * 30) * 10) / 10;
+    // 나머지는 랜덤하게 6종류 중 하나로 분포
+    const t = wineTypes[i % 6];
+    return {
+      id: i + 7,
+      type: t.type,
+      name: `${t.name} ${i + 7}`,
+      price,
+      country: t.country,
+      rating: (4.3 + (i % 5) * 0.1).toFixed(1),
+      abv,
+      image: '/src/assets/MyPage/wine1.png',
+      flag: t.flag,
+    };
+  })
+])
 
 // 평점 필터 상태
 const ratingFilter = ref("")
 
-// 종류+가격+평점 필터링
+// 종류+가격+평점+도수+나라 필터링
 const filteredWines = computed(() => {
   return wines.value.filter(wine => {
     const typeOk = selectedTypes.value.length === 0 || selectedTypes.value.includes(wine.type)
     const priceOk = wine.price >= priceRange.value[0] && wine.price <= priceRange.value[1]
     const ratingOk = !ratingFilter.value || parseFloat(wine.rating) >= parseFloat(ratingFilter.value)
-    return typeOk && priceOk && ratingOk
+    // 도수 필터: wine.abv(도수)가 있다고 가정, 없으면 임의로 12.5로 처리
+    let abv = wine.abv !== undefined ? wine.abv : 12.5;
+    let abvOk = true;
+    if (abvFilter.value === 'lt10') abvOk = abv < 10;
+    else if (abvFilter.value === '10to20') abvOk = abv >= 10 && abv < 20;
+    else if (abvFilter.value === 'gte20') abvOk = abv >= 20;
+    // 나라 필터
+  // wine.country가 "프랑스(France)" 등으로 되어 있으니, 앞부분만 비교
+  const countryName = wine.country.split('(')[0];
+  const countryOk = selectedCountries.value.length === 0 || selectedCountries.value.includes(countryName);
+    return typeOk && priceOk && ratingOk && abvOk && countryOk;
   })
 })
 
@@ -299,478 +333,3 @@ const pageButtons = computed(() => {
   return [1, '...', page.value, '...', totalPages.value]
 })
 </script setup>
-
-
-
-
-
-<style scoped>
-.wine-list-page {
-  background: #f8f5ef;
-  min-height: 100vh;
-}
-.container {
-  display: flex;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 0;
-}
-.sidebar {
-  width: 300px;
-  background: #f3ede3;
-  border-radius: 16px;
-  padding: 25px 24px;
-  margin-right: 120px;
-  box-sizing: border-box;
-}
-.filter-group {
-  margin-bottom: 32px;
-}
-.filter-group h3 {
-  font-size: 1.1rem;
-  margin-bottom: 12px;
-  color: #7c5e3b;
-}
-.checkbox-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 0.98rem;
-}
-
-/* 평점 라디오 버튼(선택원)만 크기 크게 */
-.filter-group h3:contains('평점') + .checkbox-group input[type="radio"] {
-  width: 60px;
-  height: 60px;
-}
-/* 혹은 평점 라벨에 별도의 클래스 부여 시 아래처럼 더 명확하게 적용 가능 */
-
-.slider-group {
-  margin-bottom: 8px;
-}
-.price-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.95rem;
-  color: #b6a48a;
-  margin-top: 30px;
-}
-.taste-group > div {
-  display: flex;
-  align-items: center;
-  margin-bottom: 6px;
-  font-size: 1.08rem;
-}
-.taste-group .dots {
-  margin-left: 12px;
-  display: flex;
-  gap: 4px;
-}
-.dot-btn {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.5px solid #c6c6c6;
-  background: #fff7e7;
-  cursor: pointer;
-  transition: background 0.15s, border 0.15s;
-  margin: 0 1px;
-  padding: 0;
-  outline: none;
-}
-.dot-btn.active {
-  background: rgb(236, 186, 186);
-}
-.dot-btn {
-  position: relative;
-}
-.dot-btn.active:nth-child(1) { background: #f8e6e6; }
-.dot-btn.active:nth-child(2) { background: #f1c6c6; }
-.dot-btn.active:nth-child(3) { background: #fdb5b5; }
-.dot-btn.active:nth-child(4) { background: #f29090; }
-.dot-btn.active:nth-child(5) { background: #da5b5b; }
-.main-content {
-  flex: 1;
-}
-.top-bar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-bottom: 18px;
-  gap: 8px;
-}
-.top-bar select {
-  width: 130px;
-  height: 30px;
-  padding-top: 4px;
-  padding-bottom: 6px;
-  padding-left: 6px;
-  font-size: 1.1rem;
-}
-.top-bar select {
-  width: 130px;
-}
- .wine-list {
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
-}
-.wine-card {
-  display: flex;
-  align-items: center;
-  background: #fdf8f1;
-  border: 2.5px solid #cdbb9b;
-  border-radius: 20px;
-  padding: 48px 40px;
-  box-shadow: none;
-  position: relative;
-  margin-bottom: 24px;
-  min-width: 420px;
-}
-.wine-img {
-  width: 110px;
-  height: 210px;
-  object-fit: contain;
-  margin-right: 40px;
-}
-.wine-info {
-  flex: 1;
-}
-.wine-type {
-  display: inline-block;
-  font-size: 1.05rem;
-  padding: 4px 18px;
-  border-radius: 12px;
-  margin-bottom: 10px;
-  color: #fff;
-  background: #e2b97f;
-  font-weight: 600;
-}
-.wine-type.레드 { background: #b94a4a; }
-.wine-type.화이트 { background: #e2b97f; color: #7c5e3b; }
-.wine-type.로제 { background: #e2b9c6; color: #7c5e3b; }
-.wine-name {
-  font-size: 1.6rem;
-  font-weight: bold;
-  margin: 0 0 8px 0;
-  font-family: 'Cafe24Classictype', serif;
-}
-.wine-price {
-  font-size: 1.15rem;
-  margin: 8px 0 4px 0;
-  color: #222;
-  font-weight: 500;
-}
-.wine-country {
-  font-size: 1.08rem;
-  color: #222;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.wine-country .flag {
-  font-size: 1.2rem;
-}
-.wine-rating {
-  font-size: 1.35rem;
-  color: #b94a4a;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-.wine-rating .rating-num {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #b94a4a;
-}
-.stars {
-  font-size: 1.3rem;
-  letter-spacing: 1px;
-}
-.like-btn {
-  position: absolute;
-  top: 22px;
-  right: 32px;
-  background: none;
-  border: 2px solid #cdbb9b;
-  border-radius: 50%;
-  font-size: 1.7rem;
-  color: #b6a48a;
-  cursor: pointer;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
-}
-.like-btn.liked {
-  color: #d94a4a;
-  background: #fbe6e6;
-  border-color: #d94a4a;
-}
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  margin-top: 32px;
-}
-.pagination button {
-  background: none;
-  border: none;
-  font-size: 1rem;
-  color: #7c5e3b;
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-.pagination .active {
-  background: #e2b97f;
-  color: #fff;
-}
-/* Price slider custom UI */
-.slider-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 0.2rem;
-}
-.slider-value {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #222;
-}
-.slider-value s {
-  color: #222;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-.slider-block {
-  width: 100%;
-  margin-bottom: 0.7rem;
-}
-.custom-slider {
-  position: relative;
-  width: 100%;
-  height: 36px;
-  display: flex;
-  align-items: center;
-}
-.slider-thumb {
-  position: absolute;
-  width: 100%;
-  pointer-events: none;
-  background: transparent;
-  height: 36px;
-  margin: 0;
-  z-index: 4;
-/* 여기서 중괄호가 한 번만 닫혀야 함! */
-
-/* ---- 슬라이더 썸(동그라미) 완전 빨간색, 모든 브라우저 대응 ---- */
-.slider-thumb::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #d94a4a;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb::-webkit-slider-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.slider-thumb::-moz-range-thumb {
-  -moz-appearance: none;
-  appearance: none;
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #d94a4a;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb::-moz-range-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.slider-thumb::-ms-thumb {
-  appearance: none;
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #d94a4a;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb::-ms-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-}
-.slider-thumb::-webkit-slider-thumb {
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #fff;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb::-webkit-slider-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-/* Firefox */
-.slider-thumb::-moz-range-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-/* IE/Edge */
-.slider-thumb::-ms-thumb:after {
-  content: '';
-  display: block;
-  width: 10px;
-  height: 10px;
-  background: #d94a4a;
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-  border-radius: 50%;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.slider-thumb::-moz-range-thumb {
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #fff;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb::-ms-thumb {
-  pointer-events: all;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #d94a4a;
-  border: 4px solid #fff;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-  z-index: 10;
-  position: relative;
-  outline: 2px solid #d94a4a;
-}
-.slider-thumb:focus {
-  outline: none;
-}
-.slider-thumb::-webkit-slider-runnable-track {
-  height: 10px;
-  background: #e0e0e0;
-  border-radius: 5px;
-}
-.slider-thumb::-moz-range-track {
-  height: 10px;
-  background: #e0e0e0;
-  border-radius: 5px;
-}
-.slider-thumb::-ms-fill-lower,
-.slider-thumb::-ms-fill-upper {
-  height: 10px;
-  background: #e0e0e0;
-  border-radius: 5px;
-}
-.slider-thumb {
-  background: transparent;
-}
-.slider-active-bar {
-  position: absolute;
-  height: 10px;
-  background: #3a3a3a;
-  border-radius: 5px;
-  z-index: 3;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.slider-checkbox-row {
-  display: flex;
-  align-items: center;
-  margin-top: 0.7rem;
-  margin-bottom: 0.5rem;
-}
-.slider-checkbox-row input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  margin-right: 0.6rem;
-}
-.slider-checkbox-row label {
-  font-size: 1.05rem;
-  color: #222;
-  cursor: pointer;
-}
-</style>
