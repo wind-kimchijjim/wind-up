@@ -28,10 +28,6 @@ export default {
 </script>
 
 <style scoped>
-body {
-  background-color: #f8f1e4;
-  margin: 0;
-}
 
 .navbar {
   display: flex;
@@ -68,6 +64,8 @@ body {
 }
 
 .main-page {
+  background-color: #f8f1e4; /* 바디 대신 여기 */
+  min-height: 100vh;         /* 화면 전체 채우기 */
   text-align: center;
 }
 
