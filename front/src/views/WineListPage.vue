@@ -199,7 +199,7 @@ const selectedCountries = ref([])
 const abvFilter = ref("")
 import { ref, computed, watch } from 'vue'
 const discountOnly = ref(false)
-import WineCard from '../components/WineCard.vue'
+import WineCard from '../components/WineCardList.vue'
 import MultiRangeSlider from '../components/MultiRangeSlider.vue'
 
 const priceRange = ref([0, 1000000])
