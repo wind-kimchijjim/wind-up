@@ -1,18 +1,17 @@
 package com.project.back.common.domain;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "refresh_tokens")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class RefreshToken {
@@ -21,13 +20,13 @@ public class RefreshToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "expires_at")
-    private LocalDateTime expiresAt;
+    @Column(name="user_uuid", columnDefinition = "BINARY(16)")
+    private UUID userUuid;
 
     @Column(name = "token", columnDefinition = "TEXT")
     private String token;
 
-    @Column(name = "expires_at")
+    @Column(name = "expire_at")
     private LocalDateTime expireAt;
 
     @CreationTimestamp

@@ -24,6 +24,21 @@ public enum BaseResponseStatus {
     FAILED_TO_RESTORE(HttpStatus.INTERNAL_SERVER_ERROR, false, 405, "계정 복구에 실패했습니다. 관리자에게 문의해주세요."),
 
     /**
+     * OAuth security 에러
+     */
+    OAUTH2_ACCESS_DENIED(HttpStatus.UNAUTHORIZED, false, 407, "사용자가 OAuth2 권한 요청을 거부했습니다."),
+    OAUTH2_INVALID_REQUEST(HttpStatus.BAD_REQUEST, false, 408, "OAuth2 요청이 잘못되었습니다. 설정을 확인해주세요."),
+    OAUTH2_INVALID_CLIENT(HttpStatus.UNAUTHORIZED, false, 409, "OAuth2 클라이언트 정보가 올바르지 않습니다."),
+    OAUTH2_INVALID_GRANT(HttpStatus.UNAUTHORIZED, false, 410, "OAuth2 권한 부여가 올바르지 않습니다."),
+    OAUTH2_UNAUTHORIZED_CLIENT(HttpStatus.UNAUTHORIZED, false, 411, "OAuth2 클라이언트 권한이 없습니다."),
+    OAUTH2_UNSUPPORTED_GRANT_TYPE(HttpStatus.BAD_REQUEST, false, 412, "지원하지 않는 OAuth2 권한 유형입니다."),
+    OAUTH2_INVALID_SCOPE(HttpStatus.BAD_REQUEST, false, 413, "OAuth2 권한 범위가 올바르지 않습니다."),
+    OAUTH2_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 414, "OAuth2 제공자 서버에 오류가 발생했습니다."),
+    OAUTH2_TEMPORARILY_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, false, 415, "OAuth2 서비스가 일시적으로 사용할 수 없습니다."),
+    OAUTH2_UNKNOWN_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 416, "OAuth2 로그인 중 알 수 없는 오류가 발생했습니다."),
+    OAUTH2_SUCCESS_HANDLER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 2002, "oauth2 로그인 처리 중 에러 발생"),
+
+    /**
      * 900: 기타 에러
      */
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 900, "Internal server error"),

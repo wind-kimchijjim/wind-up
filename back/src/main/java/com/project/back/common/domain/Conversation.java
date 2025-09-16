@@ -24,7 +24,7 @@ public class Conversation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_uuid", nullable = false, columnDefinition = "UUID")
+    @Column(name = "user_uuid", nullable = false, columnDefinition = "BINARY(16)")
     private UUID userUuid;
 
     @Column(name = "title", nullable = false, length = 300)
