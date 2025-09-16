@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+
 import MainPage from '@/views/MainPage.vue'
 import ChatBotPage from '@/views/ChatBotPage.vue'
 import Mypage from '@/views/Mypage.vue'
@@ -30,6 +31,16 @@ const router = createRouter({
       path: '/mypage',
       name: 'Mypage', 
       component: Mypage 
+    },
+    {
+      path: '/wines',
+      name: 'WineListPage',
+      component: WineListPage,
+    },
+    {
+      path: '/loading',
+      name: 'LoadingPage',
+      component: LoadingPage,
     },
   ],
 })
