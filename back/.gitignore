@@ -42,5 +42,4 @@ application-prod.yml
 
 .DS_Store
 .vscode/
-*.yml
 *.log
