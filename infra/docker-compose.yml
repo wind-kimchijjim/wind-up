@@ -52,14 +52,14 @@ services:
     ports:
       - "6379:6379"
     command: >
-        redis-server
-        --appendonly yes
-        --save "60 1000"
-        --requirepass $$REDIS_PASSWORD
+      sh -lc 'exec redis-server
+      --appendonly yes
+      --save "60 1000"
+      --requirepass "$REDIS_PASSWORD"'
     volumes:
       - ./redis-data:/data
     healthcheck:
-      test: ["CMD", "sh", "-lc", "redis-cli -a $$REDIS_PASSWORD ping | grep -q PONG"]
+      test: ["CMD", "sh", "-lc", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 20
