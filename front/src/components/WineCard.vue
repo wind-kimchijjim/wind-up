@@ -49,7 +49,7 @@ function toggleLike() {
   box-shadow: none;
   position: relative;
   margin-bottom: 24px;
-  min-width: 420px;
+  min-width: 600px;
   min-height: unset;
   justify-content: flex-start;
   gap: 18px;
@@ -63,7 +63,10 @@ function toggleLike() {
 .wine-info {
   flex: 1;
 }
-.wine-type, .wine-abv-badge {
+.wine-type,
+.wine-abv-badge {
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
   height: 32px;
   display: inline-flex;
   align-items: center;
@@ -72,7 +75,7 @@ function toggleLike() {
   font-weight: 700;
   padding-left: 28px;
   padding-right: 28px;
-  padding-top: 0;
+  padding-top: 6px;
   padding-bottom: 0;
   box-sizing: border-box;
 }
@@ -92,19 +95,28 @@ function toggleLike() {
 .wine-abv-badge {
   background: #e5e6e9;
   color: #222;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
   font-weight: 500;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-radius: 20px;
   margin-left: 10px;
-  border-radius: 12px !important;
   padding-left: 16px;
   padding-right: 16px;
+  padding-top: 6px;
+  box-sizing: border-box;
 }
 .wine-name {
   font-size: 1.8rem;
-  font-weight: bold;
+  font-weight: normal;
   margin: 0.2rem 0 4px 0;
   font-family: 'Cafe24Classictype', serif;
   margin-top: 0rem;
   margin-bottom: 0.4rem;
+  color: #151515;
 }
 .wine-price {
   font-size: 1.4rem;
@@ -113,13 +125,15 @@ function toggleLike() {
   font-weight: 500;
 }
 .wine-country {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   color: #222;
   margin-top: 0.5rem;
   margin-bottom: 2px;
   display: flex;
   align-items: center;
   gap: 6px;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
 }
 .wine-country .flag {
   font-size: 1.2rem;
@@ -167,110 +181,5 @@ function toggleLike() {
   align-items: center;
   justify-content: center;
   transition: background 0.2s;
-}
-
-@media (max-width: 1100px) {
-  .wine-card {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 18px;
-    padding: 12px 6px;
-  }
-  .wine-img {
-    margin: 0 0 0 0;
-    width: 70px;
-    height: 110px;
-  }
-  .wine-info {
-    width: auto;
-  }
-  .like-btn {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    width: 32px;
-    height: 32px;
-    font-size: 1.2rem;
-  }
-}
-
-@media (max-width: 900px) {
-  .wine-card {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 16px 12px;
-    min-width: 0;
-    width: 100%;
-    margin-bottom: 18px;
-  }
-  .wine-img {
-    margin: 0 auto 18px auto;
-    display: block;
-    width: 90px;
-    height: 150px;
-  }
-  .wine-info {
-    width: 100%;
-  }
-  .wine-type-abv-row {
-    margin-top: 0;
-    margin-bottom: 8px;
-  }
-  .wine-name {
-    font-size: 1.25rem;
-    margin-bottom: 6px;
-  }
-  .wine-price {
-    font-size: 1.1rem;
-    margin-bottom: 10px;
-  }
-  .wine-country {
-    font-size: 1.05rem;
-    margin-bottom: 6px;
-  }
-  .wine-rating {
-    position: static;
-    margin-top: 8px;
-    font-size: 1.1rem;
-    justify-content: flex-start;
-  }
-  .like-btn {
-    top: 10px;
-    right: 10px;
-    width: 32px;
-    height: 32px;
-    font-size: 1.2rem;
-  }
-}
-
-@media (max-width: 600px) {
-  .wine-card {
-    padding: 10px 4px;
-    border-radius: 12px;
-  }
-  .wine-img {
-    width: 70px;
-    height: 110px;
-    margin-bottom: 10px;
-  }
-  .wine-type, .wine-abv-badge {
-    height: 26px;
-    font-size: 0.98rem;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .wine-name {
-    font-size: 1.05rem;
-  }
-  .wine-price {
-    font-size: 0.98rem;
-  }
-  .wine-country {
-    font-size: 0.92rem;
-  }
-  .wine-rating {
-    font-size: 0.95rem;
-  }
 }
 </style>

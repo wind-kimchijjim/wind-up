@@ -4,6 +4,8 @@
   font-size: 1.13rem;
   margin-bottom: 10px;
   cursor: pointer;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
 }
 .custom-checkbox input[type="checkbox"] {
   display: none;
@@ -64,6 +66,13 @@
   font-size: 1.5rem;
   margin-bottom: 12px;
   color: #7c5e3b;
+  font-family: 'ONEMobileOTFBold', sans-serif !important;
+  font-weight: 700 !important;
+}
+.filter-group .checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .checkbox-group label {
   display: block;
@@ -134,6 +143,7 @@
   align-items: center;
   margin-bottom: 6px;
   font-size: 1.08rem;
+  margin-bottom: 16px;
 }
 .taste-group .dots {
   margin-left: 12px;
@@ -188,6 +198,8 @@
   display: flex;
   flex-direction: column;
   gap: 36px;
+  overflow-x: auto;
+  min-width: 650px;
 }
 .wine-card {
   display: flex;
@@ -547,4 +559,12 @@
   font-size: 1.05rem;
   color: #222;
   cursor: pointer;
+}
+/* 필터 내 한글 라벨에만 폰트 적용 */
+.filter-group label,
+.filter-group h3,
+.filter-group span,
+.filter-group option {
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
 }
