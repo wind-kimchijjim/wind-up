@@ -4,7 +4,8 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import './assets/global.css'
-import { useAuthStore } from '@/stores/auth'
+import './assets/fonts/fonts.css'
+
 
 const app = createApp(App)
 app.use(createPinia())
