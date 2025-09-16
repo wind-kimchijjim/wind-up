@@ -52,15 +52,14 @@ services:
     ports:
       - "6379:6379"
     command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --save
-      - "60 1000"
-      - --protected-mode
-      - "yes"
-      - --requirepass
-      - "${REDIS_PASSWORD}"
+      - sh
+      - -lc
+      - >
+        exec redis-server
+        --appendonly yes
+        --save "60 1000"
+        --protected-mode yes
+        --requirepass "$REDIS_PASSWORD"
     volumes:
       - ./redis-data:/data
     healthcheck:
