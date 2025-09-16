@@ -1,185 +1,96 @@
 <template>
-  <div class="wine-card">
-    <img :src="wine.image" class="wine-img" />
-    <div class="wine-info">
-      <div class="wine-type-abv-row">
-        <span class="wine-type" :class="wine.type">{{ wine.type }}</span>
-        <span class="wine-abv-badge">도수 {{ wine.abv }}%</span>
+  <article class="wine-card" :class="{ clickable }" @click="onCardClick">
+    <img :src="image" alt="" class="thumb" loading="lazy" />
+
+    <div class="meta">
+      <div class="pill" :class="pillClass">{{ type }}</div>
+      <h4 class="name">{{ name }}</h4>
+
+      <div class="sub">
+        <span aria-label="별점">★ {{ displayRating }}</span>
+        <span class="price" v-if="displayPrice">₩{{ displayPrice }}</span>
       </div>
-      <h4 class="wine-name">{{ wine.name }}</h4>
-      <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
-      <div class="wine-country">
-        <span v-if="wine.flag" class="flag">{{ wine.flag }}</span>
-        {{ wine.country }}
-      </div>
-      <div class="wine-rating">
-        <span class="rating-num">{{ wine.rating }}</span>
-        <span class="stars">
-          <span v-for="n in 5" :key="n" :style="{color: n <= Math.round(wine.rating) ? '#d94a4a' : '#e2b97f'}">★</span>
-        </span>
-      </div>
+
+      <button
+        class="cta"
+        type="button"
+        @click.stop="emit('detail', id)"
+        v-if="showButton"
+      >
+        상세 보기
+      </button>
     </div>
-    <button class="like-btn" :class="{liked: liked}" @click="toggleLike">
-  <span v-if="liked" style="position: relative; top: -2px;">❤️</span>
-  <span v-else style="font-weight:bold; font-size:1.5rem;">♡</span>
-    </button>
-  </div>
+  </article>
 </template>
 
 <script setup>
+import { computed } from 'vue'   // ✅ 누락되면 렌더 실패
+
 const props = defineProps({
-  wine: Object
+  id:         { type: [String, Number], required: true },
+  name:       { type: String, required: true },
+  type:       { type: String, required: true },  // '레드' | '화이트' | '스파클링' ...
+  rating:     { type: Number, default: null },
+  price:      { type: Number, default: null },
+  image:      { type: String, required: true },
+  clickable:  { type: Boolean, default: false },
+  showButton: { type: Boolean, default: true },
 })
-import { ref } from 'vue'
-const liked = ref(false)
-function toggleLike() {
-  liked.value = !liked.value
+
+const emit = defineEmits(['detail', 'click'])
+
+const pillClass = computed(() => {
+  if (/레드/i.test(props.type)) return 'pill-red'
+  if (/화이트/i.test(props.type)) return 'pill-white'
+  if (/스파클링/i.test(props.type)) return 'pill-spark'
+  return 'pill-default'
+})
+
+const displayRating = computed(() =>
+  props.rating != null ? props.rating.toFixed(1) : '–'
+)
+const displayPrice = computed(() =>
+  props.price != null ? props.price.toLocaleString() : ''
+)
+
+function onCardClick() {
+  if (props.clickable) emit('click', props.id)
 }
 </script>
 
 <style scoped>
-.wine-card {
-  display: flex;
-  align-items: center;
-  background: #fdf8f1;
-  border: 2.5px solid #cdbb9b;
-  border-radius: 20px;
-  padding-top: 2.4rem !important;
-  padding-bottom: 2.1rem !important;
-  box-shadow: none;
-  position: relative;
-  margin-bottom: 24px;
-  min-width: 600px;
-  min-height: unset;
-  justify-content: flex-start;
-  gap: 18px;
+.wine-card{
+  min-width: 260px;
+  background:#fff;
+  border:1px solid rgba(60,40,40,.08);
+  border-radius:12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.05);
+  overflow:hidden;
+  transition: transform .12s ease, box-shadow .12s ease;
 }
-.wine-img {
-  width: 110px;
-  height: 200px;
-  object-fit: contain;
-  margin-right: 40px;
-}
-.wine-info {
-  flex: 1;
-}
-.wine-type,
-.wine-abv-badge {
-  font-family: 'ONEMobileOTFRegular', sans-serif;
-  font-weight: 500;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  font-size: 1.13rem;
-  font-weight: 700;
-  padding-left: 28px;
-  padding-right: 28px;
-  padding-top: 6px;
-  padding-bottom: 0;
-  box-sizing: border-box;
-}
-.wine-type {
-  margin-top: -10px;
-  margin-bottom: 20px;
-  color: #fff;
-  background: #e2b97f;
-  letter-spacing: -1px;
-}
-.wine-type.레드 { background: #a80000; color: #fff; }
-.wine-type.화이트 { background: #fff; color: #222; border: 1.5px solid #eee; }
-.wine-type.로제 { background: #ffc6c6; color: #222; }
-.wine-type.스파클링 { background: #ffeccc; color: #222; }
-.wine-type.디저트 { background: #43a2e4; color: #fff; }
-.wine-type.주정강화 { background: #232e7a; color: #fff; }
-.wine-abv-badge {
-  background: #e5e6e9;
-  color: #222;
-  font-family: 'ONEMobileOTFRegular', sans-serif;
-  font-weight: 500;
-  font-size: 1.1rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  border-radius: 20px;
-  margin-left: 10px;
-  padding-left: 16px;
-  padding-right: 16px;
-  padding-top: 6px;
-  box-sizing: border-box;
-}
-.wine-name {
-  font-size: 1.8rem;
-  font-weight: normal;
-  margin: 0.2rem 0 4px 0;
-  font-family: 'Cafe24Classictype', serif;
-  margin-top: 0rem;
-  margin-bottom: 0.4rem;
-  color: #151515;
-}
-.wine-price {
-  font-size: 1.4rem;
-  margin: 4px 0 18px 0;
-  color: #222;
-  font-weight: 500;
-}
-.wine-country {
-  font-size: 1.1rem;
-  color: #222;
-  margin-top: 0.5rem;
-  margin-bottom: 2px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: 'ONEMobileOTFRegular', sans-serif;
-  font-weight: 500;
-}
-.wine-country .flag {
-  font-size: 1.2rem;
-}
-.wine-type-abv-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 4px;
-  margin-top: -8px;
-}
-.wine-rating {
-  position: absolute;
-  top: 150px;
-  right: 70px;
-  font-size: 1.5rem;
-  color: #b94a4a;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: transparent;
-}
-.wine-rating .rating-num {
-  font-size: 1.7rem;
-  font-weight: bold;
-  color: #b94a4a;
-}
-.stars {
-  font-size: 1.3rem;
-  letter-spacing: 1px;
-}
-.like-btn {
-  position: absolute;
-  top: 25px;
-  right: 32px;
-  background: none;
-  border: 2.5px solid #cdbb9b;
-  border-radius: 0;
-  font-size: 1.7rem;
-  color: #b6a48a;
+.wine-card.clickable:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0,0,0,.08);
   cursor: pointer;
-  width: 45px;
-  height: 45px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
+}
+
+.thumb{ width:100%; height:160px; object-fit:cover; display:block; }
+
+.meta{ padding:10px 12px 12px; }
+.name{ margin:4px 0 6px; font-size:16px; }
+.sub{ display:flex; justify-content:space-between; color:#6b5f58; font-size:12px; }
+
+.pill{
+  display:inline-block; padding:2px 8px; border-radius:999px;
+  font-size:12px; font-weight:700; margin-bottom:6px;
+  background:#eee; color:#333;
+}
+.pill-red   { background:#fde3e3; color:#7b2020; }
+.pill-white { background:#f1ffe8; color:#2e6e2e; }
+.pill-spark { background:#eaf7ff; color:#0b5c7d; }
+
+.cta{
+  width:100%; margin-top:10px; padding:8px 0; border:none;
+  background:#3e2f2f; color:#fff; border-radius:8px; cursor:pointer;
 }
 </style>

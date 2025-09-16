@@ -1,5 +1,14 @@
-/* 브라우저 기본 여백 제거 */
-html, body {
+/* =========================
+   Global Reset / Layout Guard
+   ========================= */
+
+/* 브라우저 기본 여백 제거 + 전역 배경 + 가로 스크롤 차단 */
+html {
+  overflow-y: scroll;   /* 세로 스크롤 항상 확보 */
+  overflow-x: hidden;   /* 가로 스크롤 금지 */
+}
+
+body {
   margin: 0;
   padding: 0;
   background-color: #f8f1e4; /* 원하는 전역 배경색 */

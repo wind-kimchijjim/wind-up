@@ -1,13 +1,11 @@
-<script setup>
-  import Navbar from "@/components/Navbar.vue"
-</script>
-
+<!-- src/App.vue -->
 <template>
-  <Navbar />
-  <router-view />
+  <div>
+    <Navbar v-if="!$route.meta.hideNavbar" />
+    <router-view />
+  </div>
 </template>
 
-<style>
-</style>
-
-
+<script setup>
+import Navbar from '@/components/Navbar.vue'
+</script>
