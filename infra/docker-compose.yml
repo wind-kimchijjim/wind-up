@@ -55,7 +55,7 @@ services:
       sh -lc 'exec redis-server
       --appendonly yes
       --save "60 1000"
-      --requirepass "$REDIS_PASSWORD"'
+      --requirepass "$$REDIS_PASSWORD"'
     volumes:
       - ./redis-data:/data
     healthcheck:
