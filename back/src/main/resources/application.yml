@@ -36,7 +36,7 @@ spring:
               - profile
               - https://www.googleapis.com/auth/user.birthday.read
               - https://www.googleapis.com/auth/user.gender.read
-            redirect-uri: "http://j13e201.p.ssafy.io/login/oauth2/code/google" # 프록시 사용하면 baseUrl, registrationId 직접 설정
+            redirect-uri: "https://j13e201.p.ssafy.io/login/oauth2/code/google" # 프록시 사용하면 baseUrl, registrationId 직접 설정
         provider:
           google:
             user-name-attribute: sub  # Google의 고유 사용자 ID
