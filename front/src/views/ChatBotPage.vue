@@ -153,6 +153,7 @@ function goDetail(id){
   min-height: calc(100vh - 64px);
   background: var(--ivory);
   color: var(--text);
+  font-family: 'Cafe24SsurroundAir', sans-serif;
 }
 
 /* 전역 바닥 */
