@@ -116,8 +116,9 @@ function onCardClick() {
   padding: 4px 10px;
   border-radius: 6px;
   font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 6px;
+  font-weight: 500;
+  margin-top: 10px;
+  margin-bottom: 10px;
   color: #fff;
 }
 .pill-red   { background: #b71c1c; }
@@ -133,7 +134,7 @@ function onCardClick() {
 .name {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   color: #111;
 }
 .rating {
@@ -144,7 +145,7 @@ function onCardClick() {
 
 /* 가격 */
 .price {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
   color: #333;
   margin-top: 4px;
