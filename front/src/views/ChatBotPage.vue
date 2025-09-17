@@ -160,7 +160,7 @@ function goDetail(id){
   grid-template-columns: 240px 130px 1fr;
   gap: 0;
   min-height: calc(100vh - 64px);
-  margin-top: 64px;
+  margin-top: 70px;
   background: var(--ivory);
   color: var(--text);
   font-family: 'Cafe24SsurroundAir', sans-serif;
