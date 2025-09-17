@@ -22,14 +22,11 @@ const router = createRouter({
       component: () => import('@/views/ProfileSetup.vue'),
       meta: { hideNavbar: true },
     },
-    { path: '/chatbot',
-      name: 'ChatBot', 
-      component: ChatBotPage 
-    },
-    { 
+    { path: '/chatbot', name: 'ChatBot', component: ChatBotPage },
+    {
       path: '/mypage',
-      name: 'Mypage', 
-      component: Mypage 
+      name: 'Mypage',
+      component: Mypage,
     },
   ],
 })

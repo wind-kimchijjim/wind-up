@@ -16,3 +16,7 @@ body {
   max-width: 100%;
   background-color: #f8f1e4; /* 전역 배경색 */
 }
+
+body.no-login-padding {
+  padding-top: 0 !important;
+}
