@@ -4,8 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
+from .routers import chat
 
-from database import create_tables
+from app.database import create_tables
 # from routers.wine import router as wine_router
 # 로깅 설정
 logging.basicConfig(
@@ -56,6 +57,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(chat.router)
 
 # 루트 엔드포인트
 @app.get("/")
