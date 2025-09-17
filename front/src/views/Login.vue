@@ -156,6 +156,8 @@ function goNext() {
   filter: drop-shadow(0 8px 14px rgba(0,0,0,.35));
   z-index: 2;
 }
+
+
 @media (max-width: 1024px){ .ham-mascot{ top:-44px; right:-8px;  width:140px; } }
 @media (max-width: 768px) { .ham-mascot{ top:-36px; right:-6px;  width:124px; } }
 @media (max-width: 480px) { .ham-mascot{ top:-28px; right:-4px;  width:110px; } }
