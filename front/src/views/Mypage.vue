@@ -207,6 +207,7 @@ function closeWineModal() { isWineModalOpen.value = false }
 }
 .avatar,
 .avatar.placeholder {
+  margin-top: 30px;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -236,7 +237,7 @@ function closeWineModal() { isWineModalOpen.value = false }
   border-radius: 12px;
   padding: 12px 8px;
 }
-.num { font-size: 20px; font-weight: 800; color: #fff; }
+.num { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 10px;}
 .label { font-size: 13px; color: #e8d8cc; }
 
 /* ===== 메인 ===== */
@@ -268,7 +269,7 @@ function closeWineModal() { isWineModalOpen.value = false }
 }
 .wine-set { height: 140px; object-fit: contain; opacity: .95; margin-left: 10px;}
 .hello-wrap { text-align: right; margin-bottom: 15px;}
-.hello { margin:0; font-size:20px; color:#3a2c28; font-weight:700; }
+.hello { margin:0; font-size:25px; color:#3a2c28; font-weight:700; }
 .username { margin:0; font-size:clamp(24px,3.6vw,40px); font-weight:900; color:#3a2c28; }
 
 /* ===== 패널 ===== */
@@ -277,9 +278,9 @@ function closeWineModal() { isWineModalOpen.value = false }
   border-radius:14px;
   border:1px solid #f0e6dc;
   box-shadow:0 6px 18px rgba(34,22,17,.08);
-  padding:14px 16px 16px;
+  padding:14px 16px 12px;
   margin-top: 0;
-  margin-bottom: 10px;
+  margin-bottom: 5px;
   width:100%;
   box-sizing: border-box;
 }
