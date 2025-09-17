@@ -120,6 +120,15 @@ import ivyImg     from '@/assets/Mypage/tree.png'
 import wineSetImg from '@/assets/Mypage/wineset.png'
 import avatarPng  from '@/assets/Mypage/ham_modal.png'
 
+import { onMounted, onUnmounted } from 'vue'
+
+onMounted(() => {
+  document.body.style.overflow = 'hidden'
+})
+onUnmounted(() => {
+  document.body.style.overflow = ''
+})
+
 const avatarSrc = ref(avatarPng)
 const favoriteCount = ref(28)
 const reviewCount   = ref(12)
@@ -143,6 +152,7 @@ function closeReviewModal() { isReviewModalOpen.value = false }
 
 function openWineModal() { isWineModalOpen.value = true }
 function closeWineModal() { isWineModalOpen.value = false }
+
 </script>
 
 <style scoped>
@@ -151,6 +161,7 @@ function closeWineModal() { isWineModalOpen.value = false }
   grid-template-columns: 320px 1fr;
   height: calc(100vh - 64px); /* 헤더 빼고 딱 맞게 */
   padding-top: 0;                        /* 패딩 절대 주면 안됨 */
+  margin-top: 64px;
   overflow: hidden;                      /* 내부 넘치는 거 잘라내기 */
   font-family: 'Cafe24SsurroundAir', sans-serif;
 }
