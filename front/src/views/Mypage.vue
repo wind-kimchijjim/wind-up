@@ -163,7 +163,7 @@ function closeWineModal() { isWineModalOpen.value = false }
   padding-top: 0;                        /* 패딩 절대 주면 안됨 */
   margin-top: 70px;
   overflow: hidden;                      /* 내부 넘치는 거 잘라내기 */
-  font-family: 'Cafe24SsurroundAir', sans-serif;
+  font-family: 'ONEMobileLight', sans-serif;
 }
 .hello, .username {
   font-family: 'Cafe24Classic', sans-serif;
@@ -243,7 +243,7 @@ function closeWineModal() { isWineModalOpen.value = false }
 .main {
   position: relative;
   padding: 0px 20px 0px 0px;
-  margin-top: 20px;
+  margin-top: 10px;
   overflow: hidden;
   z-index: 1;
 }
@@ -291,8 +291,8 @@ function closeWineModal() { isWineModalOpen.value = false }
   padding:0 6px;
 }
 .panel-head h3 { 
-  margin:0; 
-  font-size:16px; 
+  margin: 10px; 
+  font-size:20px; 
   font-weight:800; 
   line-height: 1.2;
   display: flex;

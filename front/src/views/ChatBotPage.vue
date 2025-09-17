@@ -163,7 +163,7 @@ function goDetail(id){
   margin-top: 70px;
   background: var(--ivory);
   color: var(--text);
-  font-family: 'Cafe24SsurroundAir', sans-serif;
+  font-family: 'ONEMobileLight', sans-serif;
 }
 
 /* 전역 바닥 */
