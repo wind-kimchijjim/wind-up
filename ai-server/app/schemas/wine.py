@@ -1,77 +1,10 @@
 """
 Pydantic Schemas for Wine API
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, conint
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from decimal import Decimal
-
-# ==================== Base Schemas ====================
-
-class TasteProfileBase(BaseModel):
-    """맛 프로필 기본 스키마"""
-    light_bold: int
-    dry_sweet: int
-    soft_acidic: int
-    smooth_tannic: int
-    gentle_fizzy: int
-
-class TasteProfile(TasteProfileBase):
-    """맛 프로필 응답 스키마"""
-    wine_id: int
-    
-    class Config:
-        from_attributes = True
-
-class WineNoteBase(BaseModel):
-    """와인 노트 기본 스키마"""
-    aroma: Optional[str] = None
-
-class WineNote(WineNoteBase):
-    """와인 노트 응답 스키마"""
-    id: int
-    wine_id: int
-    created_at: datetime
-    
-    class Config:
-        from_attributes = True
-
-class GrapeVarietyBase(BaseModel):
-    """포도 품종 기본 스키마"""
-    name: str
-
-class GrapeVariety(GrapeVarietyBase):
-    """포도 품종 응답 스키마"""
-    id: int
-    
-    class Config:
-        from_attributes = True
-
-class WineGrapeVariety(BaseModel):
-    """와인-포도품종 관계 스키마"""
-    grape_variety: GrapeVariety
-    percent: int
-    
-    class Config:
-        from_attributes = True
-
-class FoodBase(BaseModel):
-    """음식 기본 스키마"""
-    name: str
-
-class Food(FoodBase):
-    """음식 응답 스키마"""
-    id: int
-    
-    class Config:
-        from_attributes = True
-
-class PairingBase(BaseModel):
-    """페어링 기본 스키마"""
-    food: Food
-    
-    class Config:
-        from_attributes = True
 
 # ==================== Wine Schemas ====================
 
@@ -79,40 +12,60 @@ class WineBase(BaseModel):
     """와인 기본 스키마"""
     name: str
     vintage: Optional[int] = None
+    winery: str
     country: str
     region: str
-    winery: str
+    type: str
     price: Decimal = Field(..., max_digits=10, decimal_places=2, description="가격 (원)")
     img_url: Optional[str] = None
-    rating: Decimal = Field(..., max_digits=3, decimal_places=2, ge=0, le=5, description="평점 (0-5)")
-    rating_count: Optional[int] = None
-    type: str
-    description: Optional[str] = None
     abv: Optional[Decimal] = Field(None, max_digits=4, decimal_places=2, ge=0, le=100, description="알코올 도수 (%)")
+    description: Optional[str] = None
+    rating: Decimal = Field(..., max_digits=3, decimal_places=2, ge=0, le=5, description="평점 (0-5)")
     expert_rating: Optional[Decimal] = Field(None, max_digits=3, decimal_places=1, ge=0, le=5, description="전문가 평점")
+    expert_rating_count: Optional[int] = None
+
+    sweet: int
+    acidic: int
+    tannic: int
+    bold: int
+    fizzy: int
+
+    notes: Optional[str] = None
+    pairings: Optional[str] = None
+    grapes: Optional[str] = None
 
 class WineCreate(WineBase):
     """와인 생성 스키마"""
-    taste_profile: TasteProfileBase
-    wine_notes: List[WineNoteBase] = []
-    grape_varieties: List[str] = []
-    food_pairings: List[str] = []
+    pass
 
 class WineUpdate(BaseModel):
     """와인 업데이트 스키마"""
     name: Optional[str] = None
     vintage: Optional[int] = None
+    winery: Optional[str] = None
     country: Optional[str] = None
     region: Optional[str] = None
-    winery: Optional[str] = None
+    type: Optional[str] = None
     price: Optional[Decimal] = Field(None, max_digits=10, decimal_places=2)
     img_url: Optional[str] = None
-    rating: Optional[Decimal] = Field(None, max_digits=3, decimal_places=2, ge=0, le=5)
-    rating_count: Optional[int] = None
-    type: Optional[str] = None
-    description: Optional[str] = None
     abv: Optional[Decimal] = Field(None, max_digits=4, decimal_places=2, ge=0, le=100)
+    description: Optional[str] = None
+    rating: Optional[Decimal] = Field(None, max_digits=3, decimal_places=2, ge=0, le=5)
     expert_rating: Optional[Decimal] = Field(None, max_digits=3, decimal_places=1, ge=0, le=5)
+    expert_rating_count: Optional[int] = None
+
+    sweet: Optional[int] = None
+    acidic: Optional[int] = None
+    tannic: Optional[int] = None
+    bold: Optional[int] = None
+    fizzy: Optional[int] = None
+
+    notes: Optional[str] = None
+    pairings: Optional[str] = None
+    grapes: Optional[str] = None
+
+
+# ==================== Read Models ====================
 
 class WineList(WineBase):
     """와인 목록 조회용 스키마 (간단한 정보만)"""
@@ -128,10 +81,6 @@ class WineDetail(WineBase):
     id: int
     created_at: datetime
     updated_at: datetime
-    taste_profile: Optional[TasteProfile] = None
-    wine_notes: List[WineNote] = []
-    grape_varieties: List[WineGrapeVariety] = []
-    pairings: List[PairingBase] = []
     
     class Config:
         from_attributes = True
@@ -151,6 +100,7 @@ class WineSimple(BaseModel):
     
     class Config:
         from_attributes = True
+
 
 # ==================== Query Schemas ====================
 
@@ -175,16 +125,12 @@ class WineSortParams(BaseModel):
     sort_by: str = "id"  # id, name, price, rating, created_at
     order: str = "asc"   # asc, desc
 
+
 # ==================== Response Schemas ====================
 
 class WineImportStats(BaseModel):
     """데이터 가져오기 통계"""
     wines: int
-    taste_profiles: int
-    grape_varieties: int
-    foods: int
-    wine_notes: int
-    pairings: int
     by_type: List[Dict[str, Any]]
 
 class WineImportResult(BaseModel):
@@ -209,6 +155,7 @@ class APIResponse(BaseModel):
     message: str
     data: Optional[Any] = None
     error: Optional[str] = None
+
 
 # ==================== Statistics Schemas ====================
 
