@@ -37,7 +37,7 @@ class WineImportService:
                         country=str(row["country"]),
                         region=str(row["region"]),
                         type=str(row["type"]),
-                        price=int(row["price"]),  # KRW, int 확정
+                        price=int(row["price"]),
                         img_url=(row["img_url"] if str(row["img_url"]).strip() else None),
                         abv=float(row["abv"]),
                         description=str(row.get("description", "") or ""),
