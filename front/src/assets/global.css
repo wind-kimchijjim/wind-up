@@ -11,7 +11,11 @@ html {
 body {
   margin: 0;
   padding: 0;
-  background-color: #f8f1e4; /* 원하는 전역 배경색 */
+  background-color: #f8f1e4; /* 원하는 전역 배경색 */ 
+}
+
+body.no-login-padding {
+  padding-top: 0 !important;
 }
 /* Cafe24Classictype 웹폰트 등록 */
 @font-face {

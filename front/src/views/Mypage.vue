@@ -7,13 +7,24 @@
 
       <div class="profile">
         <div class="avatar-wrap">
-          <img v-if="avatarSrc" class="avatar" :src="avatarSrc" alt="프로필 아바타" />
+  <!-- 저장된 아바타(시드 기반) -->
+          <Avatar
+            v-if="avatarSeed"
+            class="avatar"
+            :size="170"
+            :name="avatarSeed"
+            :variant="avatarVariant"
+            :colors="avatarColors"
+            :square="false"
+          />
+          <!-- 없을 때만 플레이스홀더 -->
           <div v-else class="avatar placeholder" aria-hidden="true"></div>
+
           <div class="avatar-ring"></div>
         </div>
 
-        <h2 class="nickname">김치찜맛 와인</h2>
-        <p class="email">ssafy1234@gmail.com</p>
+        <h2 class="nickname">{{ nickname }}</h2>
+        <p class="email">{{ email }}</p>
 
         <div class="stats">
           <div class="stat">
@@ -113,17 +124,34 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import WineCard from '@/components/WineCard.vue'
+import Avatar from 'vue-boring-avatars'
 
 import ivyImg     from '@/assets/Mypage/tree.png'
 import wineSetImg from '@/assets/Mypage/wineset.png'
-import avatarPng  from '@/assets/Mypage/ham_modal.png'
 
-const avatarSrc = ref(avatarPng)
-const favoriteCount = ref(28)
-const reviewCount   = ref(12)
+const auth = useAuthStore()
+
+// 프로필(닉네임/이메일/아바타) - 셋업에서 saveProfile 한 값 사용
+const nickname = computed(() =>
+  auth.user?.nickname ||
+  auth.user?.name ||
+  auth.user?.email?.split('@')[0] ||
+  'WindUp Guest'
+)
+const email = computed(() => auth.user?.email || 'guest@windup.app')
+
+const avatarSeed    = computed(() => auth.user?.avatar || null)              // 시드 문자열
+const avatarVariant = computed(() => auth.user?.avatarVariant || 'beam')     // 저장 안했으면 기본
+const avatarColors  = computed(() => auth.user?.avatarColors || ["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
+
+// 나머지 기존 코드 그대로
+const favoriteCount   = ref(28)
+const reviewCount     = ref(12)
 const isWineModalOpen = ref(false)
+const isReviewModalOpen = ref(false)
 
 const wines = ref([
   { id: 1, name: '와인3', type: '레드', rating: 4.3, price: 32000, image: '' },
@@ -131,19 +159,17 @@ const wines = ref([
   { id: 3, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
   { id: 4, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
 ])
-
 const reviews = ref([
   { id: 1, title: '가볍고 과실향 상큼! 입문자 추천', rate: 4.5 },
   { id: 2, title: '치즈랑 찰떡… 디저트와도 굿', rate: 4.2 },
 ])
 
-const isReviewModalOpen = ref(false)
 function openReviewModal() { isReviewModalOpen.value = true }
 function closeReviewModal() { isReviewModalOpen.value = false }
-
-function openWineModal() { isWineModalOpen.value = true }
-function closeWineModal() { isWineModalOpen.value = false }
+function openWineModal()   { isWineModalOpen.value = true }
+function closeWineModal()  { isWineModalOpen.value = false }
 </script>
+
 
 <style scoped>
 .mypage {
@@ -194,6 +220,12 @@ function closeWineModal() { isWineModalOpen.value = false }
   height: 170px;
   margin: 6px auto 16px;
 }
+.avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+}
 .avatar,
 .avatar.placeholder {
   width: 100%;
@@ -206,14 +238,7 @@ function closeWineModal() { isWineModalOpen.value = false }
 .avatar.placeholder { 
   background: linear-gradient(135deg,#d94b4b 0%,#e86565 100%); 
 }
-.avatar-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 10px solid #f8d36a;
-  box-sizing: border-box;
-  pointer-events: none;
-}
+
 
 .nickname { font-size: 20px; font-weight: 800; margin: 40px 0 6px; }
 .email    { font-size: 13px; color: #e8d8cc; margin-bottom: 18px; }
