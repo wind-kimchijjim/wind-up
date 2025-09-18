@@ -5,6 +5,7 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from .routers import chat
+from .services.recommendation_service import RecommendationService
 
 from app.database import create_tables
 # from routers.wine import router as wine_router
@@ -26,6 +27,10 @@ async def lifespan(app: FastAPI):
     port = os.getenv("API_PORT", "8001")
     print(f"📖 API 문서: http://{host}:{port}/docs")
 
+    # RecommendationService 인스턴스 생성 및 앱 상태에 저장
+    recommendation_service = RecommendationService()
+    app.state.recommendation_service = recommendation_service
+
     # 데이터베이스 테이블 생성
     try:
         create_tables()
@@ -33,6 +38,18 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"❌ 데이터베이스 초기화 실패: {e}")
         raise e
+    
+    try:
+        print("🍷 와인 추천 시스템 초기화 중...")
+        result = app.state.recommendation_service.initialize_knn_model()
+        
+        if result['status'] == 'success':
+            print(f"✅ {result['message']}")
+        else:
+            print(f"❌ KNN 모델 초기화 실패: {result['message']}")
+    except Exception as e:
+        print(f"❌ 시스템 초기화 중 오류: {e}")
+        logger.error(f"Startup 초기화 실패: {e}")
     
     yield  # 서버 실행 중
     
