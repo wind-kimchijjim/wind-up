@@ -14,11 +14,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
 # 2) 환경변수 읽기
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = os.getenv("DB_PORT", "3306")
-DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "")
-DB_NAME = os.getenv("DB_NAME", "wine_db")
+DB_HOST = os.getenv("DB_HOST")
+DB_PORT = os.getenv("DB_PORT")
+DB_USER = os.getenv("DB_USER")
+DB_PASSWORD = os.getenv("DB_PASSWORD")
+DB_NAME = os.getenv("DB_NAME")
 
 # 3) DB URL 구성
 if DB_PASSWORD:
@@ -31,7 +31,7 @@ print(f"🔌 데이터베이스 연결: {DB_USER}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 # 4) 엔진/세션/Base
 engine = create_engine(
     DATABASE_URL,
-    echo=os.getenv("DEBUG", "false").lower() == "true",
+    echo=False,
     pool_pre_ping=True,
     pool_recycle=300,
 )
