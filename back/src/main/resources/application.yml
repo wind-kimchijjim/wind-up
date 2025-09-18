@@ -47,3 +47,7 @@ jwt:
     expiration: 900000         # 15분 (1000 * 60 * 15)
   refresh-token:
     expiration: 1209600000    # 14일 (1000 * 60 * 60 * 24 * 14)
+
+python:
+  service:
+    url: http://ai-server:8001
