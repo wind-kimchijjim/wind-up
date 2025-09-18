@@ -39,7 +39,7 @@ class PromptTemplates:
             사용자의 요청과 잘 어울리는 와인 특성을 추출해주세요. 다음 JSON 형식으로 와인 특성을 추출해주세요:
             {{
             "extracted_preferences": {{
-                "type": "White wine|Red wine|Sparkling wine|Rosé wine|Dessert wine|Fortified Wine",
+                "type": "White|Red|Sparkling|Rosé|Dessert|Fortified",
                 "price": 가격(원),
                 "abv": 알코올도수,
                 "rating": 평점(1-5),
