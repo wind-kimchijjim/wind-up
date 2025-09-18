@@ -80,7 +80,10 @@
     <!-- 관심 와인 모달 -->
     <div v-if="isWineModalOpen" class="modal-backdrop" @click.self="closeWineModal">
       <div class="modal">
-        <h3>내 관심 와인</h3>
+        <div class="modal-head">
+          <h3>내 관심 와인</h3>
+          <button class="close-btn" @click="closeWineModal">×</button>
+        </div>
         <div class="cards">
           <WineCard
             v-for="w in wines"
@@ -90,7 +93,6 @@
             :show-button="false"
           />
         </div>
-        <button class="close-btn" @click="closeWineModal">닫기</button>
       </div>
 
       <!-- 🔑 모달 바깥으로 튀어나오는 존햄 -->
@@ -105,18 +107,71 @@
     <!-- 리뷰 모달 -->
     <div v-if="isReviewModalOpen" class="modal-backdrop" @click.self="closeReviewModal">
       <div class="modal">
-        <h3>내가 작성한 리뷰</h3>
+        <div class="modal-head">
+          <h3>내가 작성한 리뷰</h3>
+          <button class="close-btn" @click="closeReviewModal">×</button>
+        </div>
+
         <ul class="review-list">
-          <li v-for="r in reviews" :key="r.id" class="review-item">
-            <span class="review-title">{{ r.title }}</span>
-            <span class="review-rate">★ {{ r.rate.toFixed(1) }}</span>
+          <li v-for="r in reviews" :key="r.id" class="review-card">
+            <template v-if="editingId !== r.id">
+            <!-- 상단: 와인 이름 + 별점 -->
+            <div class="review-header">
+              <h4 class="wine-name">{{ r.wineName }}</h4>
+              <div class="stars">
+                <i 
+                  v-for="i in 5" 
+                  :key="i" 
+                  class="fa-star fa-solid"
+                  :class="{ on: i <= r.rate }"
+                ></i>
+              </div>
+            </div>
+
+            <!-- 리뷰 내용 -->
+            <p class="content">{{ r.title }}</p>
+
+            <!-- 하단: 날짜 + 수정/삭제 -->
+            <div class="review-footer">
+              <span class="date">{{ r.date }}</span>
+              <div class="review-actions">
+                <button class="edit" @click="startEdit(r)">수정</button>
+                <button class="danger" @click="deleteReview(r.id)">삭제</button>
+              </div>
+            </div>
+            </template>
+            
+            <!-- 수정 상태 -->
+            <template v-else>
+              <div class="review-top">
+                <div class="stars editable">
+                  <i
+                    v-for="i in 5"
+                    :key="i"
+                    class="fa-star fa-solid"
+                    :class="{ on: i <= (hoverRate || editRate) }"
+                    @mouseenter="hoverStar(i)"
+                    @mouseleave="hoverStar(0)"
+                    @click="setStar(i)"
+                  ></i>
+                </div>
+              </div>
+
+              <textarea v-model="editText" class="review-edit-textarea"></textarea>
+              <div class="edit-actions">
+                <button class="btn save" @click="saveEdit(r.id)">저장</button>
+                <button class="btn cancel" @click="cancelEdit">취소</button>
+              </div>
+            </template>
           </li>
         </ul>
-        <button class="close-btn" @click="closeReviewModal">닫기</button>
       </div>
-
-      <div class="hamster-bubble-review">
-        <div class="bubble">당신이 경험한 와인들에 대한<br />생각들은 흥미롭군요.</div>
+      
+      <!-- 🔑 모달 바깥으로 튀어나오는 존햄 -->
+      <div class="hamster-bubble">
+        <div class="bubble">
+          당신이 경험한 와인들에 대한<br />생각은 흥미롭군요.
+        </div>
         <img class="hamster" :src="avatarSrc" alt="햄스터" />
       </div>
     </div>
@@ -129,9 +184,9 @@ import { useAuthStore } from '@/stores/auth'
 import WineCard from '@/components/WineCard.vue'
 import Avatar from 'vue-boring-avatars'
 
-import avatarPng  from '@/assets/Mypage/ham_modal.png'
-import ivyImg     from '@/assets/Mypage/tree.png'
-import wineSetImg from '@/assets/Mypage/wineset.png'
+import ivyImg     from '@/assets/MyPage/tree.png'
+import wineSetImg from '@/assets/MyPage/wineset.png'
+import avatarPng  from '@/assets/MyPage/ham_modal.png'
 
 import { onMounted, onUnmounted } from 'vue'
 
@@ -164,20 +219,69 @@ const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
 
 const wines = ref([
-  { id: 1, name: '와인3', type: '레드', rating: 4.3, price: 32000, image: '' },
-  { id: 2, name: '와인3', type: '디저트', rating: 4.1, price: 32000, image: '' },
+  { id: 1, name: '와인1', type: '레드', rating: 4.3, price: 32000, image: '' },
+  { id: 2, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
   { id: 3, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-  { id: 4, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-])
-const reviews = ref([
-  { id: 1, title: '가볍고 과실향 상큼! 입문자 추천', rate: 4.5 },
-  { id: 2, title: '치즈랑 찰떡… 디저트와도 굿', rate: 4.2 },
+  { id: 4, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' },
 ])
 
-function openReviewModal() { isReviewModalOpen.value = true }
-function closeReviewModal() { isReviewModalOpen.value = false }
-function openWineModal()   { isWineModalOpen.value = true }
-function closeWineModal()  { isWineModalOpen.value = false }
+// 더미 리뷰
+const reviews = ref([
+  { id: 1, wineName: '와인1', rate: 4, title: '가볍고 과실향 상큼! 입문자 추천', date: '2025-09-18' },
+  { id: 2, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+])
+
+/* ===== 리뷰 수정 상태 ===== */
+const editingId = ref(null)
+const editText = ref('')
+const editRate = ref(0)
+const hoverRate = ref(0)
+
+/* ===== 함수 ===== */
+function startEdit(r) {
+  editingId.value = r.id
+  editText.value = r.title
+  editRate.value = r.rate
+  hoverRate.value = 0
+}
+function cancelEdit() {
+  editingId.value = null
+  editText.value = ''
+  editRate.value = 0
+  hoverRate.value = 0
+}
+function hoverStar(i) {
+  hoverRate.value = i
+}
+function setStar(i) {
+  editRate.value = i
+}
+function saveEdit(id) {
+  const idx = reviews.value.findIndex(r => r.id === id)
+  if (idx !== -1) {
+    reviews.value[idx].title = editText.value
+    reviews.value[idx].rate = editRate.value
+  }
+  cancelEdit()
+}
+function deleteReview(id) {
+  reviews.value = reviews.value.filter(r => r.id !== id)
+}
+
+
+function openWineModal() { 
+  isWineModalOpen.value = true 
+}
+function closeWineModal() { 
+  isWineModalOpen.value = false 
+}
+
+function openReviewModal() { 
+  isReviewModalOpen.value = true 
+}
+function closeReviewModal() { 
+  isReviewModalOpen.value = false 
+}
 </script>
 
 
@@ -372,42 +476,238 @@ function closeWineModal()  { isWineModalOpen.value = false }
   padding: 10px;
   box-sizing: border-box;
 }
+.modal-head {
+  color:#3a2c28;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  margin-left: 13px;
+  border-bottom: 1px solid #dccbbf7a;
+}
+
 .close-btn {
-  margin-top: 12px;
-  background: #8a6f5d;
-  color: #fff;
+  background: transparent;
   border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #333;
   cursor: pointer;
 }
-.review-list { list-style:none; margin:0; padding:2px 6px 0; display:grid; gap:10px; }
-.review-item {
-  display:flex; align-items:center; justify-content:space-between;
-  background:#fffaf2; border:1px solid #f0e6dc;
-  border-radius:10px; padding:10px 12px;
+.close-btn:hover {
+  color: #8a6f5d;
 }
-.review-title { font-size:14px; font-weight:600; }
-.review-rate { font-size:13px; font-weight:700; color:#8a6f5d; }
+
+.modal, 
+.modal button, 
+.modal textarea {
+  font-family: 'ONEMobileLight', sans-serif;
+}
+
+/* ===== 리뷰 카드 ===== */
+.review-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 12px 25px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  border: 1px solid #dccbbf7a;
+}
+
+/* 리뷰 상단 */
+/* 상단: 와인 이름 + 별점 */
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0px;
+  margin-bottom: 10px;
+}
+.wine-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #3a2c28;
+  margin: 0;
+}
+
+/* 하단: 날짜 + 버튼 */
+.review-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 13px;
+}
+.review-footer .date {
+  font-size: 12px;
+  color: #999;
+}
+.review-footer .review-actions {
+  display: flex;
+  gap: 6px;
+}
+.review-footer .review-actions button {
+  background: none;
+  border: none;
+  font-size: 12px;
+  color: #5a463a;
+  cursor: pointer;
+  padding: 0;
+}
+
+.review-footer .review-actions button:hover {
+  color: inherit; /* 기본색 유지 */
+}
+
+/* 수정 버튼만 따로 */
+.review-footer .review-actions button.edit:hover {
+  color: #8a6f5d; /* 갈색 톤 (예시) */
+}
+
+/* 삭제 버튼은 여전히 빨간색 */
+.review-footer .review-actions .danger:hover {
+  color: #c83232;
+}
+
+
+/* 별점 공통 */
+.stars {
+  display: flex;
+  gap: 4px;
+  font-size: 20px;
+}
+
+.fa-star {
+  color: #ccc;
+  transition: transform 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+
+.fa-star.on {
+  color: #f5a623; /* 기본 별 색 */
+}
+
+.fa-star:hover {
+  transform: scale(1.2);
+  color: #ffb84d; /* 호버 시 색상 */
+}
+
+
+/* 리뷰 본문 */
+.review-card .content {
+  font-size: 17px;
+  color: #3a2c28;
+  margin: 0 0 6px;
+}
+.review-card .date {
+  font-size: 12px;
+  color: #999;
+}
+
+/* 리스트 점 제거 */
+.review-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* textarea 개선 */
+.review-edit-textarea {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 10px 12px;
+  border: 1.5px solid #e0d4c7;
+  border-radius: 10px;
+  font-size: 14px;
+  resize: vertical;
+  background: #fffdfa;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+.review-edit-textarea:focus {
+  outline: none;
+  border-color: #b5a3a3;
+  box-shadow: 0 0 0 2px rgba(228, 228, 228, 0.2);
+}
+
+/* 버튼 디자인 */
+.edit-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.edit-actions .btn {
+  width: 70px;
+  padding: 8px 0;
+  font-size: 14px;
+  /* font-weight: 600; */
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  border: none;
+  text-align: center;
+}
+.edit-actions .btn.save {
+  background: #615555;
+  color: #fff;
+}
+.edit-actions .btn.save:hover {
+  background: #b93d3d;
+}
+.edit-actions .btn.cancel {
+  background: #f0e6dc;
+  color: #3a2c28;
+}
+.edit-actions .btn.cancel:hover {
+  background: #e4d8ce;
+}
+
+.review-actions button {
+  background: none;       /* 배경 제거 */
+  border: none;           /* 테두리 제거 */
+  color: #5a463a;         /* 기본 텍스트 색 */
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 8px;
+  transition: color 0.2s ease;
+}
+
+.review-actions button:hover {
+  color: #d94b4b;         /* 호버 시 포인트 컬러 */
+}
+
+.review-actions .danger {
+  color: #b33a3a;         /* 삭제 버튼은 조금 더 강한 색 */
+}
+
+.review-actions .danger:hover {
+  color: #ff4d4d;
+}
 
 /* ===== 존햄 모달 뿅 ===== */
 .hamster-bubble {
   position: absolute;
-  top: 18.5%;     /* 모달 위 살짝 */
+  top: 14.5%;     /* 모달 위 살짝 */
   right: 12%;   /* 모달 오른쪽 살짝 */
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  /* gap: 2px; */
   z-index: 20;
 }
 .hamster-bubble .bubble {
-  background: #fff;
+  background: #ffeb9b;
   border-radius: 12px;
-  padding: 8px 12px;
+  padding: 16px 24px;
   box-shadow: 0 4px 8px rgba(0,0,0,0.15);
   font-size: 14px;
   line-height: 1.4;
+  margin-bottom: 10px;
+  color:#3a2c28;
+  text-align: center;
 }
+
 .hamster-bubble .hamster {
   width: 50px;
   height: auto;
@@ -430,9 +730,8 @@ function closeWineModal()  { isWineModalOpen.value = false }
   font-size: 14px;
   line-height: 1.4;
 }
-.hamster-bubble-review .hamster {
-
-  width: 50px;
+:deep(.hamster-bubble .hamster) {
+  width: 100px;
   height: auto;
 }
 </style>

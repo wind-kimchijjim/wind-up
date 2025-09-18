@@ -32,8 +32,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import wine1 from '@/assets/Mypage/wine1.png'
-import wine2 from '@/assets/Mypage/wine2.png'
+import wine1 from '@/assets/MyPage/wine1.png'
+import wine2 from '@/assets/MyPage/wine2.png'
 
 const props = defineProps({
   id:         { type: [String, Number], required: true },
