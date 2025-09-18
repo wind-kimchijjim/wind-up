@@ -407,3 +407,4 @@ watch(showModal, (val) => { if (typeof document === 'undefined') return; documen
 
 <!-- CSS는 외부 파일로 분리 -->
 <style scoped src="../styles/WineDetail.css"></style>
+<!-- eee -->
