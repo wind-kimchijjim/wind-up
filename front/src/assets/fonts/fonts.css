@@ -1,0 +1,72 @@
+/* Cafe24Classic */
+@font-face {
+  font-family: 'Cafe24Classic';
+  src: url('./Cafe24Classictype-v1.1.woff2') format('woff2'),
+       url('./Cafe24Classictype-v1.1.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Cafe24Danjunghae */
+@font-face {
+  font-family: 'Cafe24Danjunghae';
+  src: url('./Cafe24Danjunghae-v2.0.woff2') format('woff2'),
+       url('./Cafe24Danjunghae-v2.0.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Cafe24OhsquareAir */
+@font-face {
+  font-family: 'Cafe24OhsquareAir';
+  src: url('./Cafe24OhsquareAir-v2.0.woff2') format('woff2'),
+       url('./Cafe24OhsquareAir-v2.0.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Cafe24Ssurround */
+@font-face {
+  font-family: 'Cafe24Ssurround';
+  src: url('./Cafe24Ssurround-v2.0.woff2') format('woff2'),
+       url('./Cafe24Ssurround-v2.0.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Cafe24SsurroundAir */
+@font-face {
+  font-family: 'Cafe24SsurroundAir';
+  src: url('./Cafe24SsurroundAir-v1.1.woff2') format('woff2'),
+       url('./Cafe24SsurroundAir-v1.1.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* ONEMobile Light */
+@font-face {
+  font-family: 'ONEMobileLight';
+  src: url('./ONEMobileOTFLight.woff2') format('woff2'),
+       url('./ONEMobileOTFLight.woff') format('woff'),
+       url('./ONEMobileLight.woff') format('woff');
+  font-weight: 300;
+  font-style: normal;
+}
+
+/* ONEMobile Regular */
+@font-face {
+  font-family: 'ONEMobileRegular';
+  src: url('./ONEMobileOTFRegular.woff2') format('woff2'),
+       url('./ONEMobileOTFRegular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* ONEMobile Bold */
+@font-face {
+  font-family: 'ONEMobileBold';
+  src: url('./ONEMobileOTFBold.woff2') format('woff2'),
+       url('./ONEMobileOTFBold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+}

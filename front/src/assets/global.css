@@ -1,0 +1,65 @@
+/* =========================
+   Global Reset / Layout Guard
+   ========================= */
+
+/* 브라우저 기본 여백 제거 + 전역 배경 + 가로 스크롤 차단 */
+html {
+  overflow-y: scroll;   /* 세로 스크롤 항상 확보 */
+  overflow-x: hidden;   /* 가로 스크롤 금지 */
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #f8f1e4; /* 원하는 전역 배경색 */
+}
+/* Cafe24Classictype 웹폰트 등록 */
+@font-face {
+  font-family: 'Cafe24Classictype';
+  src: url('./fonts/Cafe24Classictype-v1.1.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Cafe24OhsquareAir 웹폰트 등록 */
+@font-face {
+  font-family: 'Cafe24OhsquareAir';
+  src: url('./fonts/Cafe24OhsquareAir-v2.0.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ONEMobileLight 웹폰트 등록 */
+@font-face {
+  font-family: 'ONEMobileLight';
+  src: url('./fonts/ONEMobileLight.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ONEMobileOTFRegular 웹폰트 등록 */
+@font-face {
+  font-family: 'ONEMobileOTFRegular';
+  src: url('./fonts/ONEMobileOTFRegular.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ONEMobileOTFBold 웹폰트 등록 */
+@font-face {
+  font-family: 'ONEMobileOTFBold';
+  src: url('./fonts/ONEMobileOTFBold.woff') format('woff');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* h3에만 font-family, font-weight 명확히 지정 */
+h3 {
+  font-family: 'ONEMobileOTFBold', sans-serif;
+  font-weight: bold;
+}
