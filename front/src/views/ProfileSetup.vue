@@ -130,7 +130,7 @@ function confirm() {
     nickname: nickname.value,
     avatar: avatarSeed.value,     // 시드 문자열 저장
     avatarVariant: variant.value, // (선택)
-    avatarColors: colors          // (선택)
+    avatarColors: colors
   })
   router.push('/')
 }
