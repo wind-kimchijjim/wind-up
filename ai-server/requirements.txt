@@ -1,3 +1,4 @@
+
 # Web Framework
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
@@ -16,6 +17,7 @@ cryptography==41.0.7  # MySQL 연결에 필요
 
 # Environment & Config
 python-dotenv==1.0.0
+requests==2.31.0
 
 # Data Visualization (optional)
 matplotlib==3.8.2
