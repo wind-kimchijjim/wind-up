@@ -8,7 +8,22 @@
 
       <!-- 항상 보이는 도구(검색/챗봇) -->
       <div class="tools">
-        <img :src="searchIcon" alt="search" class="search-img" />
+        <div class="searchbar-wrap">
+          <img :src="searchIcon" alt="search" class="search-img" @click="toggleSearch" />
+          <transition name="searchbar-fade">
+            <form v-if="showSearch" class="searchbar" @submit.prevent="onSearch">
+              <input
+                ref="searchInput"
+                v-model="searchQuery"
+                type="text"
+                placeholder="와인 검색..."
+                class="search-input"
+                @blur="hideSearch"
+                @keydown.esc="hideSearch"
+              />
+            </form>
+          </transition>
+        </div>
         <router-link to="/chatbot" aria-label="chatbot">
           <img :src="chatIcon" alt="chatbot" class="chat-img" />
         </router-link>
@@ -41,12 +56,34 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import logo from '@/assets/screens/wind_up.png'
-import searchIcon from '@/assets/screens/mag_big.png'
+import searchIcon from '@/assets/메인페이지/새로운_돋보기.png'
 import chatIcon from '@/assets/screens/chatbot_icon.png'
 
 const open = ref(false)
+const showSearch = ref(false)
+const searchQuery = ref('')
+const searchInput = ref(null)
+const router = useRouter()
+
+function toggleSearch() {
+  showSearch.value = !showSearch.value
+  if (showSearch.value) {
+    nextTick(() => searchInput.value && searchInput.value.focus())
+  }
+}
+function hideSearch() {
+  showSearch.value = false
+}
+function onSearch() {
+  if (searchQuery.value.trim()) {
+    router.push({ path: '/wines', query: { query: searchQuery.value.trim() } })
+    showSearch.value = false
+    searchQuery.value = ''
+  }
+}
 </script>
 
 <style scoped>
@@ -68,7 +105,7 @@ const open = ref(false)
   max-width: 1280px;
   width: 100%;
   margin: 0 auto;
-  padding: 12px 16px;
+  padding: 4px 16px;
   display: grid;
   grid-template-columns: auto 1fr auto; /* 로고 | 공간 | 도구/메뉴/햄버거 */
   align-items: center;
@@ -82,7 +119,7 @@ const open = ref(false)
 
 /* 로고 */
 .logo { display: flex; align-items: center; line-height: 0; }
-.logo img { height: 48px; display: block; transform: translateY(3px); }
+.logo img { height: 60px; display: block; transform: translateY(3px); }
 
 /* 항상 보이는 도구 */
 .tools {
@@ -91,7 +128,54 @@ const open = ref(false)
   gap: 1.25rem;
   justify-self: end;
 }
-.search-img { height: 24px; cursor: pointer; opacity: .9; }
+.searchbar-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-img {
+  height: 24px;
+  cursor: pointer;
+  opacity: .9;
+  z-index: 2;
+}
+.searchbar {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  padding: 0 12px;
+  height: 36px;
+  min-width: 180px;
+  max-width: 240px;
+  border: 1.5px solid #e2b97f;
+  animation: searchbar-expand 0.2s cubic-bezier(.4,1.6,.6,1) both;
+  z-index: 1;
+}
+.search-input {
+  border: none;
+  outline: none;
+  font-size: 1.08rem;
+  background: transparent;
+  width: 100%;
+  padding: 0 4px;
+  color: #222;
+}
+@keyframes searchbar-expand {
+  from { min-width: 36px; opacity: 0; }
+  to   { min-width: 180px; opacity: 1; }
+}
+.searchbar-fade-enter-active, .searchbar-fade-leave-active {
+  transition: opacity 0.18s;
+}
+.searchbar-fade-enter-from, .searchbar-fade-leave-to {
+  opacity: 0;
+}
 .chat-img   { height: 28px; cursor: pointer; }
 
 /* 메뉴 공통 */

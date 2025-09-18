@@ -2,7 +2,7 @@
 .wine-page {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 16px 24px 80px;
+  padding: 100px 12px 80px 40px; /* 상단바 높이만큼 top 패딩 추가 */
 }
 .top-grid {
   display: grid;
