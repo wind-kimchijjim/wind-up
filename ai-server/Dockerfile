@@ -10,8 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # 의존성
-COPY app/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r app/requirements.txt
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # 앱 소스
 COPY . /app
