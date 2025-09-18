@@ -32,8 +32,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import wine1 from '@/assets/MyPage/wine1.png'
-import wine2 from '@/assets/MyPage/wine2.png'
+import wine2 from '@/assets/마이페이지/와인2.png'
 
 const props = defineProps({
   id:         { type: [String, Number], required: true },
@@ -56,11 +55,7 @@ const pillClass = computed(() => {
 })
 
 /* 이미지 매핑 */
-const wineImage = computed(() => {
-  if (/레드/i.test(props.type)) return wine2
-  if (/화이트/i.test(props.type)) return wine1
-  return wine1
-})
+const wineImage = computed(() => wine2)
 
 /* 별점/가격 표시 */
 const displayRating = computed(() =>
