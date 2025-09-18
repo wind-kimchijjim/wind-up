@@ -21,4 +21,4 @@ EXPOSE 8001
 
 # .env에서 API_HOST, API_PORT 읽는 구조(당신 코드에 이미 있음)
 # 기본값: 0.0.0.0:8001
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
