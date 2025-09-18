@@ -42,3 +42,31 @@
   font-weight: normal;
   font-style: normal;
 }
+
+/* ONEMobile Light */
+@font-face {
+  font-family: 'ONEMobileLight';
+  src: url('./ONEMobileOTFLight.woff2') format('woff2'),
+       url('./ONEMobileOTFLight.woff') format('woff'),
+       url('./ONEMobileLight.woff') format('woff');
+  font-weight: 300;
+  font-style: normal;
+}
+
+/* ONEMobile Regular */
+@font-face {
+  font-family: 'ONEMobileRegular';
+  src: url('./ONEMobileOTFRegular.woff2') format('woff2'),
+       url('./ONEMobileOTFRegular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* ONEMobile Bold */
+@font-face {
+  font-family: 'ONEMobileBold';
+  src: url('./ONEMobileOTFBold.woff2') format('woff2'),
+       url('./ONEMobileOTFBold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+}

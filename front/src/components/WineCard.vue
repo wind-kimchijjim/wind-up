@@ -1,21 +1,28 @@
 <template>
   <article class="wine-card" :class="{ clickable }" @click="onCardClick">
-    <img :src="image" alt="" class="thumb" loading="lazy" />
+    <!-- 와인 이미지 -->
+    <img :src="wineImage" alt="" class="thumb" loading="lazy" />
 
     <div class="meta">
+      <!-- 타입 pill -->
       <div class="pill" :class="pillClass">{{ type }}</div>
-      <h4 class="name">{{ name }}</h4>
 
-      <div class="sub">
-        <span aria-label="별점">★ {{ displayRating }}</span>
+      <!-- 이름 + 별점 -->
+      <div class="row name-row">
+        <h4 class="name">{{ name }}</h4>
+        <span class="rating">★ {{ displayRating }}</span>
+      </div>
+
+      <!-- 가격 -->
+      <div class="row">
         <span class="price" v-if="displayPrice">₩{{ displayPrice }}</span>
       </div>
 
+      <!-- 버튼 -->
       <button
         class="cta"
         type="button"
         @click.stop="emit('detail', id)"
-        v-if="showButton"
       >
         상세 보기
       </button>
@@ -24,21 +31,23 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'   // ✅ 누락되면 렌더 실패
+import { computed } from 'vue'
+import wine1 from '@/assets/Mypage/wine1.png'
+import wine2 from '@/assets/Mypage/wine2.png'
 
 const props = defineProps({
   id:         { type: [String, Number], required: true },
   name:       { type: String, required: true },
-  type:       { type: String, required: true },  // '레드' | '화이트' | '스파클링' ...
+  type:       { type: String, required: true },  // '레드' | '화이트' | ...
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
-  image:      { type: String, required: true },
   clickable:  { type: Boolean, default: false },
   showButton: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['detail', 'click'])
 
+/* pill 색상 */
 const pillClass = computed(() => {
   if (/레드/i.test(props.type)) return 'pill-red'
   if (/화이트/i.test(props.type)) return 'pill-white'
@@ -46,6 +55,14 @@ const pillClass = computed(() => {
   return 'pill-default'
 })
 
+/* 이미지 매핑 */
+const wineImage = computed(() => {
+  if (/레드/i.test(props.type)) return wine2
+  if (/화이트/i.test(props.type)) return wine1
+  return wine1
+})
+
+/* 별점/가격 표시 */
 const displayRating = computed(() =>
   props.rating != null ? props.rating.toFixed(1) : '–'
 )
@@ -59,38 +76,95 @@ function onCardClick() {
 </script>
 
 <style scoped>
-.wine-card{
-  min-width: 260px;
-  background:#fff;
-  border:1px solid rgba(60,40,40,.08);
-  border-radius:12px;
+.wine-card {
+  min-width: 200px;
+  background: #fff;
+  border: 1px solid rgba(60,40,40,.08);
+  border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0,0,0,.05);
-  overflow:hidden;
+  overflow: hidden;
   transition: transform .12s ease, box-shadow .12s ease;
+  text-align: center;
+  padding: 12px;
+
+  font-family: 'ONEMobileLight', sans-serif;
 }
-.wine-card.clickable:hover{
+.wine-card.clickable:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 14px rgba(0,0,0,.08);
   cursor: pointer;
 }
 
-.thumb{ width:100%; height:160px; object-fit:cover; display:block; }
-
-.meta{ padding:10px 12px 12px; }
-.name{ margin:4px 0 6px; font-size:16px; }
-.sub{ display:flex; justify-content:space-between; color:#6b5f58; font-size:12px; }
-
-.pill{
-  display:inline-block; padding:2px 8px; border-radius:999px;
-  font-size:12px; font-weight:700; margin-bottom:6px;
-  background:#eee; color:#333;
+/* 병 이미지 */
+.thumb {
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
+  margin: 0 auto;
+  display: block;
 }
-.pill-red   { background:#fde3e3; color:#7b2020; }
-.pill-white { background:#f1ffe8; color:#2e6e2e; }
-.pill-spark { background:#eaf7ff; color:#0b5c7d; }
 
-.cta{
-  width:100%; margin-top:10px; padding:8px 0; border:none;
-  background:#3e2f2f; color:#fff; border-radius:8px; cursor:pointer;
+/* meta */
+.meta {
+  margin-top: 10px;
+  text-align: left;   /* 전체 왼쪽 정렬 */
+}
+
+/* pill */
+.pill {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  color: #fff;
+}
+.pill-red   { background: #b71c1c; }
+.pill-white { background: #f3c96b; color:#000; }
+.pill-spark { background: #0b5c7d; }
+
+/* 이름 + 별점 한 줄 */
+.name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #111;
+}
+.rating {
+  font-size: 13px;
+  color: #f0a500;
+  margin-left: 8px;
+}
+
+/* 가격 */
+.price {
+  font-weight: 500;
+  font-size: 14px;
+  color: #333;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+/* 버튼 */
+.cta {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 0;
+  border: none;
+  background: #d8d8d898;
+  color: #281e1eff;
+  border-radius: 8px;
+  cursor: pointer;
+
+  font-family: 'ONEMobileLight', sans-serif;
+  font-size: 14Spx;   /* 크기 조정 */
+  letter-spacing: 0.5px; /* 자간 살짝 */
 }
 </style>

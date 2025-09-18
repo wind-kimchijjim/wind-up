@@ -77,6 +77,15 @@ import chairham  from '@/assets/chat_bot/chairham.png'
 import sendIcon    from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
+import { onMounted, onUnmounted } from 'vue'
+
+onMounted(() => {
+  document.body.style.overflow = 'hidden'
+})
+onUnmounted(() => {
+  document.body.style.overflow = ''
+})
+
 /* 텍스트/태그 */
 const sideChips = [
   '크리스마스에 …', '쓰지 않은 와인 …', '저녁에 마실 와인 …',
@@ -151,9 +160,10 @@ function goDetail(id){
   grid-template-columns: 240px 130px 1fr;
   gap: 0;
   min-height: calc(100vh - 64px);
+  margin-top: 70px;
   background: var(--ivory);
   color: var(--text);
-  font-family: 'Cafe24SsurroundAir', sans-serif;
+  font-family: 'ONEMobileLight', sans-serif;
 }
 
 /* 전역 바닥 */

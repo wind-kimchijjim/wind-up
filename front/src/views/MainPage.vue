@@ -150,7 +150,7 @@ body {
 
 .search-input-wrapper {
   position: relative;
-  width: 1100px;
+  width: 940px; /* 기존보다 좁게 */
   display: flex;
   align-items: center;
 }

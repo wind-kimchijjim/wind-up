@@ -59,6 +59,8 @@ const open = ref(false)
   z-index: 50;
   background-color: rgba(227, 212, 193, 0.5);
   backdrop-filter: blur(6px);
+  font-family: 'Cafe24OhsquareAir', sans-serif;
+  font-size: 18px
 }
 
 /* 내부 컨테이너 */
@@ -80,7 +82,7 @@ const open = ref(false)
 
 /* 로고 */
 .logo { display: flex; align-items: center; line-height: 0; }
-.logo img { height: 42px; display: block; transform: translateY(3px); }
+.logo img { height: 48px; display: block; transform: translateY(3px); }
 
 /* 항상 보이는 도구 */
 .tools {
@@ -104,7 +106,7 @@ const open = ref(false)
 .menu a {
   text-decoration: none;
   color: #1d1d1f;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
 }
 .menu .router-link-active { color: #7a4a2a; font-weight: 800; }
