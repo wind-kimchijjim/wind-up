@@ -1,11 +1,27 @@
-<script setup></script>
-
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <div>
+    <Navbar v-if="!$route.meta.hideNavbar" />
+    <router-view />
+  </div>
 </template>
 
-<style scoped></style>
+<script setup>
+import { watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Navbar from '@/components/Navbar.vue'
+
+const route = useRoute()
+
+// meta.hideNavbar === true (로그인 등)일 때 body 패딩 제거
+watch(
+  () => route.meta.hideNavbar,
+  (hide) => {
+    if (hide) {
+      document.body.classList.add('no-login-padding')
+    } else {
+      document.body.classList.remove('no-login-padding')
+    }
+  },
+  { immediate: true }
+)
+</script>

@@ -1,0 +1,571 @@
+.custom-checkbox {
+  display: flex;
+  align-items: center;
+  font-size: 1.13rem;
+  margin-bottom: 10px;
+  cursor: pointer;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
+}
+.custom-checkbox input[type="checkbox"] {
+  display: none;
+}
+.custom-checkbox .cbx {
+  width: 22px;
+  height: 22px;
+ 
+  border-radius: 4px;
+  background: #fff;
+  margin-right: 8px;
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  box-sizing: border-box;
+  transition: border-color 0.2s, background 0.2s;
+}
+.custom-checkbox .cbx.checked {
+  background: #3c3c3c;
+  border: 2.5px solid #3c3c3c;
+}
+.custom-checkbox .cbx.checked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background-image: url('data:image/svg+xml;utf8,<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="12" height="12" rx="2" fill="%23222" stroke="%23222" stroke-width="2"/><path d="M4 7.5L6.2 10L10 4" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  background-size: 14px 14px;
+  background-repeat: no-repeat;
+  z-index: 2;
+}
+
+.wine-list-page {
+  background: #F8F1E4;
+  min-height: 100vh;
+  padding-top: 80px; /* 상단바 높이만큼 패딩 추가로 겹침 방지 */
+}
+.container {
+  display: flex;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 0;
+}
+.sidebar {
+  width: 300px;
+  background: #f7ebdf;
+  border-radius: 16px;
+  padding: 25px 24px;
+  margin-right: 120px;
+  box-sizing: border-box;
+}
+.filter-group {
+  margin-bottom: 80px;
+}
+.filter-group h3 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+  color: #7c5e3b;
+  font-family: 'ONEMobileOTFBold', sans-serif !important;
+  font-weight: 700 !important;
+}
+.filter-group .checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.checkbox-group label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 1.13rem;
+}
+
+/* 맛 항목 텍스트 크기 */
+.taste-group > div > span:first-child {
+  font-size: 1.2rem;
+  font-weight: normal;
+  margin-right: 8px;
+}
+.taste-group .dots {
+  font-size: 1.5rem;
+}
+
+/* 평점 별 크기 및 텍스트 크기 */
+.checkbox-group span {
+  font-size: 1.18rem !important;
+}
+
+/* 평점 라디오 버튼(선택원)만 크기 크게 */
+.checkbox-group input[type="radio"] {
+  width: 24px;
+  height: 24px;
+  margin-right: 12px;
+  vertical-align: middle;
+  appearance: none;
+  border: 2.5px solid #3c3c3c;
+  border-radius: 50%;
+  background: #fff;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  position: relative;
+}
+.checkbox-group input[type="radio"]:checked {
+  border: 2.5px solid #3c3c3c;
+  background: #fff;
+}
+.checkbox-group input[type="radio"]:checked::before {
+  content: '';
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #3c3c3c;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+/* 혹은 평점 라벨에 별도의 클래스 부여 시 아래처럼 더 명확하게 적용 가능 */
+
+.slider-group {
+  margin-bottom: 8px;
+}
+.price-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  color: #ffffff;
+  margin-top: 30px;
+}
+.taste-group > div {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 1.08rem;
+  margin-bottom: 16px;
+}
+.taste-group .dots {
+  margin-left: 12px;
+  display: flex;
+  gap: 4px;
+}
+.dot-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #c6c6c6;
+  background: #fff7e7;
+  cursor: pointer;
+  transition: background 0.15s, border 0.15s;
+  margin: 0 1px;
+  padding: 0;
+  outline: none;
+}
+.dot-btn.active {
+  background: rgb(236, 186, 186);
+}
+.dot-btn {
+  position: relative;
+}
+.dot-btn.active:nth-child(1) { background: #f8e6e6; }
+.dot-btn.active:nth-child(2) { background: #ffd1d1; }
+.dot-btn.active:nth-child(3) { background: #ffa9a9; }
+.dot-btn.active:nth-child(4) { background: #f46e6e; }
+.dot-btn.active:nth-child(5) { background: #dd2727; }
+.main-content {
+  flex: 1;
+}
+.top-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 18px;
+  gap: 8px;
+}
+.top-bar select {
+  width: 130px;
+  height: 30px;
+  padding-top: 4px;
+  padding-bottom: 6px;
+  padding-left: 6px;
+  font-size: 1.1rem;
+}
+.top-bar select {
+  width: 130px;
+}
+ .wine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  overflow-x: auto;
+  min-width: 650px;
+}
+.wine-card {
+  display: flex;
+  align-items: center;
+  background: #fdf8f1;
+  border: 2.5px solid #cdbb9b;
+  border-radius: 20px;
+  padding: 48px 40px;
+  box-shadow: none;
+  position: relative;
+  margin-bottom: 24px;
+  min-width: 420px;
+}
+.wine-img {
+  width: 110px;
+  height: 210px;
+  object-fit: contain;
+  margin-right: 40px;
+}
+.wine-info {
+  flex: 1;
+}
+.wine-type {
+  display: inline-block;
+  font-size: 1.05rem;
+  padding: 4px 18px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  color: #fff;
+  background: #e2b97f;
+  font-weight: 600;
+}
+.wine-type.레드 { background: #b94a4a; }
+.wine-type.화이트 { background: #e2b97f; color: #7c5e3b; }
+.wine-type.로제 { background: #e2b9c6; color: #7c5e3b; }
+.wine-name {
+  font-size: 1.6rem;
+  font-weight: bold;
+  margin: 0 0 8px 0;
+  font-family: 'Cafe24Classictype', serif;
+}
+.wine-price {
+  font-size: 1.15rem;
+  margin: 8px 0 4px 0;
+  color: #222;
+  font-weight: 500;
+}
+.wine-country {
+  font-size: 1.08rem;
+  color: #222;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wine-country .flag {
+  font-size: 1.2rem;
+}
+.wine-rating {
+  font-size: 1.35rem;
+  color: #b94a4a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.wine-rating .rating-num {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #b94a4a;
+}
+.stars {
+  font-size: 1.3rem;
+  letter-spacing: 1px;
+}
+.like-btn {
+  position: absolute;
+  top: 22px;
+  right: 32px;
+  background: none;
+  border: 2px solid #cdbb9b;
+  border-radius: 50%;
+  font-size: 1.7rem;
+  color: #b6a48a;
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.like-btn.liked {
+  color: #d94a4a;
+  background: #fbe6e6;
+  border-color: #d94a4a;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 32px;
+}
+.pagination button {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: #7c5e3b;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pagination .active {
+  background: #e2b97f;
+  color: #fff;
+}
+/* Price slider custom UI */
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.2rem;
+}
+.slider-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #222;
+}
+.slider-value s {
+  color: #222;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.slider-block {
+  width: 100%;
+  margin-bottom: 0.7rem;
+}
+.custom-slider {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+}
+.slider-thumb {
+  position: absolute;
+  width: 100%;
+  pointer-events: none;
+  background: transparent;
+  height: 36px;
+  margin: 0;
+  z-index: 4;
+/* 여기서 중괄호가 한 번만 닫혀야 함! */
+
+/* ---- 슬라이더 썸(동그라미) 완전 빨간색, 모든 브라우저 대응 ---- */
+.slider-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #d94a4a;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb::-webkit-slider-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.slider-thumb::-moz-range-thumb {
+  -moz-appearance: none;
+  appearance: none;
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #d94a4a;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb::-moz-range-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.slider-thumb::-ms-thumb {
+  appearance: none;
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #d94a4a;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb::-ms-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+}
+.slider-thumb::-webkit-slider-thumb {
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb::-webkit-slider-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+/* Firefox */
+.slider-thumb::-moz-range-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+/* IE/Edge */
+.slider-thumb::-ms-thumb:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: #d94a4a;
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+  border-radius: 50%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.slider-thumb::-moz-range-thumb {
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb::-ms-thumb {
+  pointer-events: all;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d94a4a;
+  border: 4px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  z-index: 10;
+  position: relative;
+  outline: 2px solid #d94a4a;
+}
+.slider-thumb:focus {
+  outline: none;
+}
+.slider-thumb::-webkit-slider-runnable-track {
+  height: 10px;
+  background: #e0e0e0;
+  border-radius: 5px;
+}
+.slider-thumb::-moz-range-track {
+  height: 10px;
+  background: #e0e0e0;
+  border-radius: 5px;
+}
+.slider-thumb::-ms-fill-lower,
+.slider-thumb::-ms-fill-upper {
+  height: 10px;
+  background: #e0e0e0;
+  border-radius: 5px;
+}
+.slider-thumb {
+  background: transparent;
+}
+.slider-active-bar {
+  position: absolute;
+  height: 10px;
+  background: #3a3a3a;
+  border-radius: 5px;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.slider-checkbox-row {
+  display: flex;
+  align-items: center;
+  margin-top: 0.7rem;
+  margin-bottom: 0.5rem;
+}
+.slider-checkbox-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-right: 0.6rem;
+}
+.slider-checkbox-row label {
+  font-size: 1.05rem;
+  color: #222;
+  cursor: pointer;
+}
+/* 필터 내 한글 라벨에만 폰트 적용 */
+.filter-group label,
+.filter-group h3,
+.filter-group span,
+.filter-group option {
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-weight: 500;
+}
