@@ -251,7 +251,7 @@ const wines = ref([
     country: w.country,
     rating: (4.0 + idx * 0.1).toFixed(1),
     abv: 10 + idx * 2,
-    image: '/src/assets/MyPage/wine1.png',
+  image: '/src/assets/마이페이지/와인2.png',
     flag: w.flag,
   })),
   ...Array.from({ length: 62 }, (_, i) => {
@@ -269,7 +269,7 @@ const wines = ref([
       country: t.country,
       rating: (4.3 + (i % 5) * 0.1).toFixed(1),
       abv,
-      image: '/src/assets/MyPage/wine1.png',
+  image: '/src/assets/마이페이지/와인2.png',
       flag: t.flag,
     };
   })
