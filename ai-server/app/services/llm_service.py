@@ -38,12 +38,12 @@ class LLMService:
         # 2단계: 의도별 처리
         if intent == UserIntent.WINE_RECOMMENDATION:
             return self._handle_wine_recommendation(message, context)
-        elif intent == UserIntent.FOOD_TO_WINE:
-            return self._handle_food_to_wine(message, context)
-        elif intent == UserIntent.WINE_TO_FOOD:
-            return self._handle_wine_to_food(message, context)
-        elif intent == UserIntent.WINE_KNOWLEDGE:
-            return self._handle_wine_knowledge(message, context)
+        # elif intent == UserIntent.FOOD_TO_WINE:
+        #     return self._handle_food_to_wine(message, context)
+        # elif intent == UserIntent.WINE_TO_FOOD:
+        #     return self._handle_wine_to_food(message, context)
+        # elif intent == UserIntent.WINE_KNOWLEDGE:
+        #     return self._handle_wine_knowledge(message, context)
         else:  # GENERAL_TO_WINE
             return self._handle_general_to_wine(message, context)
     
@@ -151,9 +151,7 @@ class LLMService:
             result = self._parse_json_response(response)
             return {
                 "intent": UserIntent.GENERAL_TO_WINE.value,
-                "situation_analysis": result.get("situation_analysis"),
                 "ai_response": result.get("ai_response"),
-                "wine_suggestion": result.get("wine_suggestion"),
                 "needs_wine_recommendation": False
             }
         except Exception as e:
@@ -264,31 +262,44 @@ class LLMService:
             raise
     
     def _parse_json_response(self, response_text: str) -> Dict:
-        """API 응답에서 JSON 추출 및 파싱"""
+        """API 응답에서 JSON 추출, 파싱 및 정제"""
         if not response_text or not isinstance(response_text, str):
             raise ValueError(f"유효하지 않은 응답: {response_text}")
-            
+
+        def _sanitize_data(data: Any) -> Any:
+            """재귀적으로 NaN, Infinity, -Infinity를 None으로 변환"""
+            if isinstance(data, dict):
+                return {k: _sanitize_data(v) for k, v in data.items()}
+            if isinstance(data, list):
+                return [_sanitize_data(item) for item in data]
+            if isinstance(data, float):
+                # NaN, Infinity, -Infinity 체크
+                if data != data or data == float('inf') or data == float('-inf'):
+                    return None  # JSON null로 변환
+            return data
+
         try:
-            # 완전한 JSON 형태인 경우
+            # 응답에서 JSON 부분 추출
             response_text = response_text.strip()
-            if response_text.startswith('{') and response_text.endswith('}'):
-                return json.loads(response_text)
-            
-            # 응답에서 JSON 부분 추출 시도
             start_idx = response_text.find('{')
             end_idx = response_text.rfind('}') + 1
             
-            if start_idx != -1 and end_idx != 0:
-                json_str = response_text[start_idx:end_idx]
-                return json.loads(json_str)
-            else:
+            if start_idx == -1 or end_idx == 0:
                 raise ValueError("JSON 형식을 찾을 수 없음")
-                
+
+            json_str = response_text[start_idx:end_idx]
+            
+            # JSON 파싱
+            parsed_data = json.loads(json_str)
+            
+            # 데이터 정제
+            return _sanitize_data(parsed_data)
+            
         except json.JSONDecodeError as e:
             logging.error(f"JSON 파싱 실패: {e}, 응답: {response_text}")
             raise
         except Exception as e:
-            logging.error(f"응답 처리 실패: {e}, 응답: {response_text}")
+            logging.error(f"응답 처리 및 정제 실패: {e}, 응답: {response_text}")
             raise
     
     def _format_context(self, context: List[Dict]) -> str:
