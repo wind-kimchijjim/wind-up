@@ -129,9 +129,18 @@ import { useAuthStore } from '@/stores/auth'
 import WineCard from '@/components/WineCard.vue'
 import Avatar from 'vue-boring-avatars'
 
+import avatarPng  from '@/assets/Mypage/ham_modal.png'
 import ivyImg     from '@/assets/Mypage/tree.png'
 import wineSetImg from '@/assets/Mypage/wineset.png'
 
+import { onMounted, onUnmounted } from 'vue'
+
+onMounted(() => {
+  document.body.style.overflow = 'hidden'
+})
+onUnmounted(() => {
+  document.body.style.overflow = ''
+})
 const auth = useAuthStore()
 
 // 프로필(닉네임/이메일/아바타) - 셋업에서 saveProfile 한 값 사용
@@ -148,6 +157,7 @@ const avatarVariant = computed(() => auth.user?.avatarVariant || 'beam')     // 
 const avatarColors  = computed(() => auth.user?.avatarColors || ["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
 
 // 나머지 기존 코드 그대로
+const avatarSrc = ref(avatarPng)
 const favoriteCount   = ref(28)
 const reviewCount     = ref(12)
 const isWineModalOpen = ref(false)
@@ -176,9 +186,10 @@ function closeWineModal()  { isWineModalOpen.value = false }
   display: grid;
   grid-template-columns: 320px 1fr;
   height: calc(100vh - 64px); /* 헤더 빼고 딱 맞게 */
-  padding-top: 0;                        /* 패딩 절대 주면 안됨 */
+  padding-top: 0;
+  margin-top: 70px;                        /* 패딩 절대 주면 안됨 */
   overflow: hidden;                      /* 내부 넘치는 거 잘라내기 */
-  font-family: 'Cafe24SsurroundAir', sans-serif;
+  font-family: 'ONEMobileLight', sans-serif;
 }
 .hello, .username {
   font-family: 'Cafe24Classic', sans-serif;
@@ -220,14 +231,10 @@ function closeWineModal()  { isWineModalOpen.value = false }
   height: 170px;
   margin: 6px auto 16px;
 }
-.avatar {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: block;
-}
+
 .avatar,
 .avatar.placeholder {
+  margin-top: 30px;
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -250,14 +257,14 @@ function closeWineModal()  { isWineModalOpen.value = false }
   border-radius: 12px;
   padding: 12px 8px;
 }
-.num { font-size: 20px; font-weight: 800; color: #fff; }
+.num { font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 10px;}
 .label { font-size: 13px; color: #e8d8cc; }
 
 /* ===== 메인 ===== */
 .main {
   position: relative;
   padding: 0px 20px 0px 0px;
-  margin-top: 20px;
+  margin-top: 10px;
   overflow: hidden;
   z-index: 1;
 }
@@ -291,9 +298,9 @@ function closeWineModal()  { isWineModalOpen.value = false }
   border-radius:14px;
   border:1px solid #f0e6dc;
   box-shadow:0 6px 18px rgba(34,22,17,.08);
-  padding:14px 16px 16px;
+  padding:14px 16px 12px;
   margin-top: 0;
-  margin-bottom: 10px;
+  margin-bottom: 5px;
   width:100%;
   box-sizing: border-box;
 }
@@ -305,8 +312,8 @@ function closeWineModal()  { isWineModalOpen.value = false }
   padding:0 6px;
 }
 .panel-head h3 { 
-  margin:0; 
-  font-size:16px; 
+  margin:10px; 
+  font-size:20px; 
   font-weight:800; 
   line-height: 1.2;
   display: flex;
@@ -406,7 +413,6 @@ function closeWineModal()  { isWineModalOpen.value = false }
   height: auto;
 }
 
-
 .hamster-bubble-review {
   position: absolute;
   top: 18.5%;     /* 모달 위 살짝 */
@@ -425,6 +431,7 @@ function closeWineModal()  { isWineModalOpen.value = false }
   line-height: 1.4;
 }
 .hamster-bubble-review .hamster {
+
   width: 50px;
   height: auto;
 }

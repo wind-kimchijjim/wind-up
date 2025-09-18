@@ -44,6 +44,7 @@
 .wine-list-page {
   background: #f8f5ef;
   min-height: 100vh;
+  padding-top: 80px; /* 상단바 높이만큼 패딩 추가로 겹침 방지 */
 }
 .container {
   display: flex;
