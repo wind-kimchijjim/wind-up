@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 from ..services.llm_service import LLMService  
 from ..services.recommendation_service import RecommendationService
 from ..services.wine_knn_evaluator import WineKnnEvaluator
 import logging
+import numpy as np
 
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -12,6 +13,34 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # 의존성 주입 함수
 def get_recommendation_service(request: Request) -> RecommendationService:
     return request.app.state.recommendation_service
+
+def _sanitize_for_json(data: Any) -> Any:
+    """
+    재귀적으로 데이터를 순회하며 JSON으로 직렬화할 수 없는 값을 처리합니다.
+    - NaN, Infinity, -Infinity를 None으로 변환합니다.
+    - Numpy 숫자 유형을 표준 파이썬 유형으로 변환합니다.
+    """
+    if isinstance(data, dict):
+        return {k: _sanitize_for_json(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [_sanitize_for_json(item) for item in data]
+    
+    # 표준 float 처리
+    if isinstance(data, float):
+        if np.isnan(data) or np.isinf(data):
+            return None
+            
+    # Numpy float 처리
+    if isinstance(data, np.floating):
+        if np.isnan(data) or np.isinf(data):
+            return None
+        return float(data) # 표준 float으로 변환
+        
+    # Numpy int 처리
+    if isinstance(data, np.integer):
+        return int(data) # 표준 int로 변환
+        
+    return data
 
 class ChatMessage(BaseModel):
     role: str
@@ -46,7 +75,8 @@ async def get_wine_recommendation(request: ChatRequest, recommendation_service: 
         # 통합 추천 서비스 실행
         result = recommendation_service.get_wine_recommendation(request.message, context_dict)
         
-        return result
+        # 최종 JSON 정제 단계
+        return _sanitize_for_json(result)
         
     except Exception as e:
         logging.error(f"와인 추천 실패: {e}")
@@ -55,12 +85,15 @@ async def get_wine_recommendation(request: ChatRequest, recommendation_service: 
 @router.get("/stats")
 async def get_wine_stats(recommendation_service: RecommendationService = Depends(get_recommendation_service)):
     """와인 데이터베이스 통계 정보"""
-    return recommendation_service.get_wine_stats()
+    result = recommendation_service.get_wine_stats()
+    return _sanitize_for_json(result)
 
 @router.post("/initialize")
 async def initialize_system(recommendation_service: RecommendationService = Depends(get_recommendation_service)):
     """KNN 모델 초기화"""
-    return recommendation_service.initialize_knn_model()
+    result = recommendation_service.initialize_knn_model()
+    return _sanitize_for_json(result)
+
 @router.post("/test-accuracy")
 async def test_knn_accuracy(
     recommendation_service: RecommendationService = Depends(get_recommendation_service)
@@ -73,7 +106,7 @@ async def test_knn_accuracy(
             similarity_samples=100,
             k=5
         )
-        return results
+        return _sanitize_for_json(results)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"평가 실패: {str(e)}")
 
@@ -85,7 +118,7 @@ async def quick_accuracy_test(
     try:
         evaluator = WineKnnEvaluator(recommendation_service.wine_knn_service)
         results = evaluator.quick_test(samples=20)
-        return results
+        return _sanitize_for_json(results)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"테스트 실패: {str(e)}")
 

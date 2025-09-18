@@ -16,14 +16,30 @@ class PromptTemplates:
 
             의도 분류 옵션:
             1. wine_recommendation: 와인 추천 요청 (예: "해변에서 마실 와인 추천해줘", "3만원대 레드와인 찾아줘")
-            2. food_to_wine: 음식을 기반으로 와인 추천 요청 (예: "스테이크 먹을 건데 어떤 와인?", "파스타와 어울리는 와인")
-            3. wine_to_food: 와인을 기반으로 음식 추천 요청 (예: "이 와인이랑 어울리는 음식은?", "샤르도네랑 먹을 음식")
-            4. wine_knowledge: 와인 지식 질문 (예: "피노 그리지오가 뭐야?", "타닌이 뭔가요?")
-            5. general_to_wine: 일반 대화이지만 와인으로 연결 가능 (예: "오늘 날씨 좋네", "친구 만나러 가")
+            5. general_to_wine: 와인 추천 외의 대화이지만 와인으로 연결 가능 (예: "오늘 날씨 좋네", "친구 만나러 가")
 
             JSON 형식으로만 응답해주세요:
             {{"intent": "분류결과"}}
         """
+        # return f"""
+        #     다음 대화 맥락과 사용자 메시지를 보고 사용자의 의도를 정확히 분류해주세요.
+
+        #     대화 맥락:
+        #     {context_str}
+
+        #     현재 사용자 메시지: "{message}"
+
+        #     의도 분류 옵션:
+        #     1. wine_recommendation: 와인 추천 요청 (예: "해변에서 마실 와인 추천해줘", "3만원대 레드와인 찾아줘")
+        #     2. food_to_wine: 음식을 기반으로 와인 추천 요청 (예: "스테이크 먹을 건데 어떤 와인?", "파스타와 어울리는 와인")
+        #     3. wine_to_food: 와인을 기반으로 음식 추천 요청 (예: "이 와인이랑 어울리는 음식은?", "샤르도네랑 먹을 음식")
+        #     4. wine_knowledge: 와인 지식 질문 (예: "피노 그리지오가 뭐야?", "타닌이 뭔가요?")
+        #     5. general_to_wine: 일반 대화이지만 와인으로 연결 가능 (예: "오늘 날씨 좋네", "친구 만나러 가")
+
+        #     JSON 형식으로만 응답해주세요:
+        #     {{"intent": "분류결과"}}
+        # """
+    
 
     @staticmethod
     def get_wine_recommendation_prompt(message: str, context_str: str) -> str:
@@ -133,8 +149,6 @@ class PromptTemplates:
 
             JSON 형식으로 응답:
             {{
-            "situation_analysis": "상황 분석",
-            "ai_response": "자연스러운 와인 제안",
-            "wine_suggestion": "구체적인 와인 추천 방향"
+            "ai_response": "자연스러운 와인 제안"
             }}
         """
