@@ -28,6 +28,25 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
     networks: [appnet]
 
+  ai-server:
+    build:
+      context: ../ai-server
+      dockerfile: Dockerfile
+    container_name: ai-server
+    env_file:
+      - ../ai-server/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    # ports:
+    #   - "8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8001/docs > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [appnet]
+
   db:
     image: mysql:8
     container_name: db
