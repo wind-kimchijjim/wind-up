@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
 import WineCard from '@/components/WineCard.vue'
 
@@ -99,6 +99,10 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 const messages = ref([])
 const draft = ref('')
 
+watch(messages, () => {
+  scrollToBottom()
+})
+
 /* 공통 */
 function useQuick(text) {
   draft.value = text.replace(/^#\s?/, '')
@@ -106,8 +110,10 @@ function useQuick(text) {
 function scrollToBottom() {
   nextTick(() => {
     const el = document.querySelector('.chat-area')
-    if (el) el.scrollTop = el.scrollHeight
-  })
+    if (el) {
+      el.scrollTop = el.scrollHeight   // 항상 맨 아래로
+    }
+  }, 30)
 }
 
 /* ✅ 서버 호출로 바꾼 send() */
@@ -141,10 +147,6 @@ async function send() {
     }
 
     if (data.needsWineRecommendation && data.wineRecommendations) {
-      messages.value.push({
-        role: 'bot',
-        text: `🍷 추천 와인 4개를 찾았어요!`
-      })
 
       // 카드도 메시지 안에 추가
       messages.value.push({
@@ -158,6 +160,7 @@ async function send() {
           price: w.price
         }))
       })
+      scrollToBottom()
     }
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
@@ -261,11 +264,12 @@ function goDetail(id) {
 .chat-area {
   background: var(--ivory);
   border-radius: 12px;
-  padding: 18px;
-  height: 56vh;
+  padding: 16px;
+  height: 66vh;
   overflow: auto;
   box-shadow: none;
   border: none;
+  scroll-behavior: smooth;
 }
 
 .msg {
@@ -308,7 +312,7 @@ function goDetail(id) {
 
 /* 태그 + 입력 */
 .quick-tags {
-  margin: 10px 0 4px;
+  margin: 0px;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -319,6 +323,9 @@ function goDetail(id) {
   background: #ebedf0;
   border: 0;
   cursor: pointer;
+    font-family: 'ONEMobileLight', sans-serif;  
+  font-size: 14px;                            
+  color: #333;                               
 }
 
 .composer {
