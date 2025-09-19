@@ -37,15 +37,15 @@
             <h1 class="wine-section-title">지금 인기있는 와인</h1>
           </div>
           <div class="wine-card-list">
-            <div v-for="n in 5" :key="'popular'+n" class="wine-card" @click="goToWineDetail(n)">
-              <img src="@/assets/메인페이지/john_ham.png" class="wine-img" />
+            <div v-for="(wine, idx) in wineTypesPopular" :key="'popular'+idx" class="wine-card" @click="goToWineDetail(idx+1)">
+              <img :src="getWineImage(wine.type)" class="wine-img" />
               <div class="wine-info">
-                <div class="wine-type-badge" :class="{red: n===1, blue: n===2, yellow: n>2}">
-                  {{ n===1 ? '레드' : n===2 ? '디저트' : '스파클링' }}
+                <div class="wine-type-badge" :class="{red: wine.type==='레드', blue: wine.type==='디저트', yellow: wine.type==='스파클링'}">
+                  {{ wine.type }}
                 </div>
-                <div class="wine-name">와인{{n}}</div>
-                <div class="wine-price">₩32,000</div>
-                <div class="wine-rating"><span class="star">★</span> {{ n===1 ? '4.3' : n===2 ? '4.1' : '4.7' }}</div>
+                <div class="wine-name">{{ wine.name }}</div>
+                <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
+                <div class="wine-rating"><span class="star">★</span> {{ wine.rating }}</div>
               </div>
             </div>
           </div>
@@ -61,15 +61,15 @@
             <h1 class="wine-section-title">이 와인도 마음에 쏙 드실 거 같아요!</h1>
           </div>
           <div class="wine-card-list">
-            <div v-for="n in 5" :key="'similar'+n" class="wine-card" @click="goToWineDetail(n)">
-              <img src="@/assets/메인페이지/john_ham.png" class="wine-img" />
+            <div v-for="(wine, idx) in wineTypesSimilar" :key="'similar'+idx" class="wine-card" @click="goToWineDetail(idx+1)">
+              <img :src="getWineImage(wine.type)" class="wine-img" />
               <div class="wine-info">
-                <div class="wine-type-badge" :class="{red: n===1, blue: n===2, yellow: n>2}">
-                  {{ n===1 ? '레드' : n===2 ? '디저트' : '스파클링' }}
+                <div class="wine-type-badge" :class="{red: wine.type==='레드', blue: wine.type==='디저트', yellow: wine.type==='스파클링'}">
+                  {{ wine.type }}
                 </div>
-                <div class="wine-name">와인{{n}}</div>
-                <div class="wine-price">₩32,000</div>
-                <div class="wine-rating"><span class="star">★</span> {{ n===1 ? '4.3' : n===2 ? '4.1' : '4.7' }}</div>
+                <div class="wine-name">{{ wine.name }}</div>
+                <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
+                <div class="wine-rating"><span class="star">★</span> {{ wine.rating }}</div>
               </div>
             </div>
             <!-- 로그인 안내 오버레이 -->
@@ -86,10 +86,44 @@
 
 <script>
 import { ref } from 'vue'
+import redWineImg from '@/assets/와인 목록 페이지/레드와인.png'
+import whiteWineImg from '@/assets/와인 목록 페이지/화이트와인.png'
+import roseWineImg from '@/assets/와인 목록 페이지/로제와인.png'
+import sparklingWineImg from '@/assets/와인 목록 페이지/스파클링와인.png'
+import dessertWineImg from '@/assets/와인 목록 페이지/디저트와인.png'
+import fortifiedWineImg from '@/assets/와인 목록 페이지/주정강화와인.png'
+
+function getWineImage(type) {
+  switch (type) {
+    case '레드': return redWineImg
+    case '화이트': return whiteWineImg
+    case '로제': return roseWineImg
+    case '스파클링': return sparklingWineImg
+    case '디저트': return dessertWineImg
+    case '주정강화': return fortifiedWineImg
+    default: return redWineImg
+  }
+}
+
+const wineTypesPopular = [
+  { type: '레드', name: '와인1', price: 32000, rating: '4.3' },
+  { type: '디저트', name: '와인2', price: 32000, rating: '4.1' },
+  { type: '스파클링', name: '와인3', price: 32000, rating: '4.7' },
+  { type: '스파클링', name: '와인4', price: 32000, rating: '4.7' },
+  { type: '스파클링', name: '와인5', price: 32000, rating: '4.7' },
+]
+const wineTypesSimilar = [
+  { type: '레드', name: '와인1', price: 32000, rating: '4.3' },
+  { type: '디저트', name: '와인2', price: 32000, rating: '4.1' },
+  { type: '스파클링', name: '와인3', price: 32000, rating: '4.7' },
+  { type: '스파클링', name: '와인4', price: 32000, rating: '4.7' },
+  { type: '스파클링', name: '와인5', price: 32000, rating: '4.7' },
+]
+
 export default {
   name: "MainPage",
   setup() {
-  const page = ref(1)
+    const page = ref(1)
     const onSearchClick = function() {
       if (typeof window !== 'undefined' && window.location) {
         window.location.href = '/loading';
@@ -112,14 +146,13 @@ export default {
       }
     }
     const goToWineDetail = function(n) {
-      // 실제로는 wine id 등으로 이동해야 함. 예시로 /wine/ + n
       if (typeof window !== 'undefined' && window.location) {
         window.location.href = `/wine/${n}`;
       } else if (this && this.$router) {
         this.$router.push(`/wine/${n}`);
       }
     }
-    return { page, onSearchClick, goToLoading, goToLogin, goToWineDetail }
+    return { page, onSearchClick, goToLoading, goToLogin, goToWineDetail, getWineImage, wineTypesPopular, wineTypesSimilar }
   }
 };
 </script>
