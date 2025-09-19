@@ -21,6 +21,25 @@ pipeline {
       }
     }
 
+    stage('Prepare .env') {
+      steps {
+        dir("${INFRA_DIR}") {
+          withCredentials([
+            file(credentialsId: 'back-dotenv',  variable: 'BACK_ENV'),
+            file(credentialsId: 'infra-dotenv', variable: 'INFRA_ENV')
+          ]) {
+            sh '''
+              set -eu
+              # back/.env
+              install -D -m 600 "$BACK_ENV" ../back/.env
+              # infra/.env
+              install -D -m 600 "$INFRA_ENV" ./.env
+            '''
+          }
+        }
+      }
+    }
+
     stage('Build with Docker Compose') {
       when { anyOf { branch 'master'; branch 'develop' } }
       steps {
@@ -51,6 +70,10 @@ pipeline {
   }
 
   post {
+    always {
+      // 보안상 정리(워크스페이스에 남기지 않기)
+      sh 'rm -f back/.env infra/.env || true'
+    }
     success { echo '성공' }
     failure { echo '실패 - Jenkins 콘솔 로그 확인' }
   }
