@@ -98,7 +98,7 @@ class WineKnnService:
         # 1. Type 원-핫 인코딩 (6차원)
         type_mapping = {
             'Dessert': 0, 'Fortified': 1, 'Red': 2,
-            'Rose': 3, 'Sparkling': 4, 'White': 5
+            'Rosé': 3, 'Sparkling': 4, 'White': 5
         }
         type_vector = [0] * 6
         wine_type = row['type']
@@ -173,12 +173,17 @@ class WineKnnService:
                 wine = self.wine_data[idx]
                 similarity_score = 1 / (1 + distance)
                 
+                try:
+                    vintage = int(wine['vintage'])
+                except (ValueError, TypeError):
+                    vintage = None
+                
                 recommendations.append({
                     'rank': i + 1,
                     'wine_id': wine['id'],
                     'name': wine['name'],
                     'type': wine['type'],
-                    'vintage': wine['vintage'],
+                    'vintage': vintage,
                     'country': wine['country'],
                     'region': wine['region'],
                     'winery': wine['winery'],
@@ -204,13 +209,13 @@ class WineKnnService:
         # 1. Type 원-핫 인코딩 (6차원) - _create_feature_vector_simple과 동일한 로직
         type_mapping = {
             'Dessert': 0, 'Fortified': 1, 'Red': 2,
-            'Rose': 3, 'Sparkling': 4, 'White': 5
+            'Rosé': 3, 'Sparkling': 4, 'White': 5
         }
         type_vector = [0] * 6
         # LLM이 생성하는 타입('Red wine')과 데이터 타입('Red') 간의 매핑 추가
         llm_to_data_type_map = {
             'Dessert wine': 'Dessert', 'Fortified Wine': 'Fortified', 'Red wine': 'Red',
-            'Rosé wine': 'Rose', 'Sparkling wine': 'Sparkling', 'White wine': 'White'
+            'Rosé wine': 'Rosé', 'Sparkling wine': 'Sparkling', 'White wine': 'White'
         }
 
         wine_type_from_pref = preferences.get('type', 'White')

@@ -12,9 +12,9 @@ public class ExtractedPreferencesDto {
     private Double price;
     private Double abv;
     private Integer rating;
-    private Integer lightBold;
-    private Integer drySweet;
-    private Integer softAcidic;
-    private Integer smoothTannic;
-    private Integer gentleFizzy;
+    private Integer bold;
+    private Integer sweet;
+    private Integer acidic;
+    private Integer tannic;
+    private Integer fizzy;
 }
