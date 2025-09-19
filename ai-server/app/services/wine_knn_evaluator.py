@@ -53,17 +53,18 @@ class WineKnnEvaluator:
         return results
 
     def _wine_to_preferences(self, wine: Dict) -> Dict:
-        """와인 객체를 선호도 사전으로 변환 (안전성 강화)"""
+        """와인 객체를 선호도 사전으로 변환 (새로운 컬럼명 반영)"""
         return {
             "type": wine.get("type"),
             "price": wine.get("price"),
             "abv": wine.get("abv"),
             "rating": wine.get("rating"),
-            "light_bold": wine.get("light_bold", 50),
-            "dry_sweet": wine.get("dry_sweet", 50),
-            "soft_acidic": wine.get("soft_acidic", 50),
-            "smooth_tannic": wine.get("smooth_tannic", 50),
-            "gentle_fizzy": wine.get("gentle_fizzy", 5),
+            # 새로운 컬럼명 사용
+            "bold": wine.get("bold", 50),
+            "sweet": wine.get("sweet", 50),
+            "acidic": wine.get("acidic", 50),
+            "tannic": wine.get("tannic", 50),
+            "fizzy": wine.get("fizzy", 5),
         }
     
     def _safe_float(self, value: Any) -> float:
@@ -174,11 +175,12 @@ class WineKnnEvaluator:
                     'price': random.randint(10000, 100000),
                     'abv': random.uniform(8, 15),
                     'rating': random.uniform(3.5, 4.5),
-                    'light_bold': random.randint(20, 80),
-                    'dry_sweet': random.randint(20, 80),
-                    'soft_acidic': random.randint(30, 70),
-                    'smooth_tannic': random.randint(20, 70),
-                    'gentle_fizzy': random.randint(5, 20)
+                    # 새로운 컬럼명 사용
+                    'bold': random.randint(20, 80),
+                    'sweet': random.randint(20, 80),
+                    'acidic': random.randint(30, 70),
+                    'tannic': random.randint(20, 70),
+                    'fizzy': random.randint(5, 20)
                 }
                 
                 recommendations = self.wine_service.recommend_wines(preferences, k=10)
@@ -218,15 +220,16 @@ class WineKnnEvaluator:
         }
     
     def _analyze_feature_importance(self) -> Dict:
-        """특성별 영향도 분석 - 안전 처리 버전"""
+        """특성별 영향도 분석 - 업데이트된 특성명 반영"""
         if self.wine_service.feature_vectors is None:
             return {"error": "특성 벡터가 없음"}
         
         try:
+            # 새로운 컬럼명으로 업데이트
             feature_names = [
                 'dessert_type', 'fortified_type', 'red_type', 'rose_type', 
                 'sparkling_type', 'white_type', 'price', 'abv', 'rating',
-                'light_bold', 'dry_sweet', 'soft_acidic', 'smooth_tannic', 'gentle_fizzy'
+                'bold', 'sweet', 'acidic', 'tannic', 'fizzy'
             ]
             
             variances = np.var(self.wine_service.feature_vectors, axis=0)
