@@ -69,6 +69,7 @@
 
 <script setup>
 import { ref, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import WineCard from '@/components/WineCard.vue'
 
 /* 에셋 */
@@ -79,8 +80,20 @@ const img = { light, chairham, sendIcon }
 
 import { onMounted, onUnmounted } from 'vue'
 
+const route = useRoute()
+
 onMounted(() => {
   document.body.style.overflow = 'hidden'
+  
+  // 라우터 쿼리에서 메시지가 있으면 자동으로 전송
+  const initialMessage = route.query.message
+  if (initialMessage) {
+    draft.value = initialMessage
+    // 잠시 후 자동으로 전송
+    setTimeout(() => {
+      send()
+    }, 100)
+  }
 })
 onUnmounted(() => {
   document.body.style.overflow = ''

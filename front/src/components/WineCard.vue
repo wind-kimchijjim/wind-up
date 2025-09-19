@@ -13,6 +13,12 @@
         <span class="rating">★ {{ displayRating }}</span>
       </div>
 
+      <!-- 국가 정보 -->
+      <div class="row country-row" v-if="country">
+        <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
+        <span class="country-text">{{ country.split('(')[0] }}</span>
+      </div>
+
       <!-- 가격 -->
       <div class="row">
         <span class="price" v-if="displayPrice">₩{{ displayPrice }}</span>
@@ -33,11 +39,13 @@
 <script setup>
 import { computed } from 'vue'
 import wine2 from '@/assets/마이페이지/와인2.png'
+import { getCountryImagePath } from '@/utils/countryUtils.js'
 
 const props = defineProps({
   id:         { type: [String, Number], required: true },
   name:       { type: String, required: true },
   type:       { type: String, required: true },  // '레드' | '화이트' | ...
+  country:    { type: String, default: null },   // 나라 정보 추가
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
   clickable:  { type: Boolean, default: false },
@@ -56,6 +64,11 @@ const pillClass = computed(() => {
 
 /* 이미지 매핑 */
 const wineImage = computed(() => wine2)
+
+/* 국기 이미지 */
+const countryImage = computed(() => {
+  return props.country ? getCountryImagePath(props.country) : null
+})
 
 /* 별점/가격 표시 */
 const displayRating = computed(() =>
@@ -136,6 +149,26 @@ function onCardClick() {
   font-size: 13px;
   color: #f0a500;
   margin-left: 8px;
+}
+
+/* 국가 정보 */
+.country-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  gap: 8px;
+}
+.country-flag {
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.1);
+}
+.country-text {
+  font-size: 12px;
+  color: #666;
 }
 
 /* 가격 */
