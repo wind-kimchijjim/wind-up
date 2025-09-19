@@ -46,7 +46,7 @@ class PromptTemplates:
 
 출력 형식:
 반드시 JSON으로만 응답
-예시) {"intent": "wine_recommendation"}
+예시) {{"intent": "wine_recommendation"}}
 
         """
         # return f"""
