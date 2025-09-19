@@ -13,7 +13,7 @@ class WineKnnService:
         self.wine_data = []
         self.feature_vectors = None
         self.knn_model = None
-        self.csv_path = "app/processed_wine_data.csv"
+        self.csv_path = "app/wines.csv"
         self.price_scaler = MinMaxScaler()
         
         # 정규화 파라미터
@@ -23,127 +23,55 @@ class WineKnnService:
         self.rating_max = 4.9
         
     def load_wine_data(self):
-        """CSV 파일에서 와인 데이터 로드 및 KNN 모델 구성"""
+        """전처리된 CSV 파일에서 와인 데이터 로드 및 KNN 모델 구성"""
         try:
-            # 인코딩 시도 순서 (특수문자 처리 가능한 순서)
-            encodings = ['utf-8-sig', 'utf-8', 'cp1252', 'iso-8859-1', 'latin1']
-            df = None
-            used_encoding = None
+            # 단순 CSV 로드 (전처리된 데이터)
+            df = pd.read_csv(self.csv_path, encoding='utf-8')
+            print(f"CSV 파일 로드 완료: {len(df)}개 와인 데이터")
             
-            for encoding in encodings:
-                try:
-                    df = pd.read_csv(self.csv_path, encoding=encoding)
-                    used_encoding = encoding
-                    print(f"CSV 파일 로드 완료 (인코딩: {encoding}): {len(df)}개 와인 데이터")
-                    break
-                except (UnicodeDecodeError, UnicodeError):
-                    continue
-                except Exception as e:
-                    print(f"인코딩 {encoding} 시도 중 오류: {e}")
-                    continue
-            
-            if df is None:
-                # 마지막 수단: 에러 문자 무시하고 읽기
-                try:
-                    df = pd.read_csv(self.csv_path, encoding='utf-8', errors='ignore')
-                    print("UTF-8 에러 무시 모드로 CSV 로드 성공")
-                except Exception as e:
-                    raise ValueError(f"모든 인코딩 시도 실패: {e}")
-            
-            # 데이터 정제 (특수문자 문제 해결)
-            if 'type' in df.columns:
-                # Rosé를 Rose로 변환하여 매핑 문제 해결
-                df['type'] = df['type'].str.replace('Rosé', 'Rose', regex=False)
-                df['type'] = df['type'].str.replace('é', 'e', regex=False)
-            
-            # 데이터 전처리 및 벡터 생성
+            # 데이터 처리
             self.wine_data = []
             feature_vectors_list = []
             
-            print(f"처리 시작: 총 {len(df)}개 행")
-            
             for idx, row in df.iterrows():
-                try:
-                    # 디버깅용 출력 (처음 5개와 문제가 생긴 행들)
-                    if idx < 5 or idx % 5000 == 0:
-                        print(f"행 {idx} 처리 중: type={row.get('type')}, abv={row.get('abv')}, rating={row.get('rating')}")
-                    
-                    # 맛 특성 파싱
-                    taste_data = self._parse_taste_data(row['_taste_data'])
-                    if taste_data is None:
-                        if idx < 10:  # 처음 몇 개만 로그
-                            print(f"행 {idx}: 맛 데이터 파싱 실패")
-                        continue
-                    
-                    # 14차원 벡터 생성
-                    feature_vector = self._create_feature_vector(row, taste_data)
-                    
-                    wine_info = {
-                        'id': idx,
-                        'name': row['name'],
-                        'type': row['type'],
-                        'vintage': row.get('vintage', ''),
-                        'country': row['country'],
-                        'region': row['region'],
-                        'winery': row['winery'],
-                        'price': row['price'],
-                        'rating': row['rating'],
-                        'abv': row['abv'],
-                        'description': row['description'],
-                        'img_url': row['img_url'],
-                        'grapes': row.get('grapes', ''),
-                        'pairing': row.get('pairing', ''),
-                        'feature_vector': feature_vector,
-                        **taste_data
-                    }
-                    
-                    self.wine_data.append(wine_info)
-                    feature_vectors_list.append(feature_vector)
-                    
-                except Exception as e:
-                    if idx < 20 or idx % 1000 == 0:  # 너무 많은 로그 방지
-                        print(f"행 {idx} 처리 실패: {e}")
-                    continue
+                # 맛 특성 데이터 (새로운 컬럼 구조)
+                taste_data = {
+                    'bold': row['bold'],
+                    'sweet': row['sweet'],
+                    'acidic': row['acidic'],
+                    'tannic': row['tannic'],
+                    'fizzy': row['fizzy']
+                }
+                
+                # 14차원 벡터 생성
+                feature_vector = self._create_feature_vector_simple(row, taste_data)
+                
+                wine_info = {
+                    'id': row['id'],
+                    'name': row['name'],
+                    'type': row['type'],
+                    'vintage': row.get('vintage', ''),
+                    'country': row['country'],
+                    'region': row['region'],
+                    'winery': row['winery'],
+                    'price': row['price'],
+                    'rating': row['rating'],
+                    'abv': row['abv'],
+                    'description': row['description'],
+                    'img_url': row['img_url'],
+                    'grapes': row.get('grapes', ''),
+                    'pairing': row.get('pairing', ''),
+                    'feature_vector': feature_vector,
+                    **taste_data
+                }
+                
+                self.wine_data.append(wine_info)
+                feature_vectors_list.append(feature_vector)
             
-            print(f"처리 완료: {len(self.wine_data)}개 와인 데이터 생성")
-            
-            if not feature_vectors_list:
-                raise ValueError("처리된 와인 데이터가 없습니다.")
+            print(f"데이터 처리 완료: {len(self.wine_data)}개 와인")
             
             # 특성 벡터를 numpy 배열로 변환
             self.feature_vectors = np.array(feature_vectors_list)
-            
-            # NaN 값 검사 및 처리
-            final_nan_mask = np.isnan(self.feature_vectors)
-            if np.any(final_nan_mask):
-                total_nan_count = np.sum(final_nan_mask)
-                nan_rows = np.sum(np.any(final_nan_mask, axis=1))
-                print(f"⚠️ 최종 벡터에 NaN 발견: 총 {total_nan_count}개 (영향받는 행: {nan_rows}개)")
-                
-                # NaN이 있는 컬럼별 개수 확인
-                nan_per_column = np.sum(final_nan_mask, axis=0)
-                feature_names = ['dessert', 'fortified', 'red', 'rose', 'sparkling', 'white', 
-                                'price', 'abv', 'rating', 'light_bold', 'dry_sweet', 
-                                'soft_acidic', 'smooth_tannic', 'gentle_fizzy']
-                
-                for i, (name, count) in enumerate(zip(feature_names, nan_per_column)):
-                    if count > 0:
-                        print(f"  - {name}: {count}개 NaN")
-                
-                # NaN이 있는 행 제거
-                valid_mask = ~np.any(final_nan_mask, axis=1)
-                self.feature_vectors = self.feature_vectors[valid_mask]
-                self.wine_data = [wine for i, wine in enumerate(self.wine_data) if valid_mask[i]]
-                
-                print(f"NaN 제거 완료: {len(self.wine_data)}개 와인 데이터 유지")
-            else:
-                print("✅ 최종 벡터에 NaN 없음")
-            
-            # 무한대 값 검사
-            inf_mask = ~np.isfinite(self.feature_vectors)
-            if np.any(inf_mask):
-                print(f"⚠️ 무한대 값 발견, 클리핑 처리")
-                self.feature_vectors = np.clip(self.feature_vectors, -1000, 1000)
             
             # 가격 정규화를 위한 scaler 학습
             prices = [wine['price'] for wine in self.wine_data]
@@ -152,14 +80,6 @@ class WineKnnService:
             
             # 모든 벡터 재생성 (가격 정규화 적용)
             self._update_feature_vectors()
-            
-            # 최종 NaN 검사
-            if np.any(np.isnan(self.feature_vectors)):
-                print("⚠️ 최종 벡터에 NaN이 있어서 제거합니다")
-                valid_mask = ~np.any(np.isnan(self.feature_vectors), axis=1)
-                self.feature_vectors = self.feature_vectors[valid_mask]
-                self.wine_data = [wine for i, wine in enumerate(self.wine_data) if valid_mask[i]]
-                print(f"최종 데이터: {len(self.wine_data)}개 와인")
             
             # KNN 모델 학습
             n_neighbors = min(20, len(self.wine_data))
@@ -172,47 +92,8 @@ class WineKnnService:
             logging.error(f"와인 데이터 로드 실패: {e}")
             raise
     
-    def _parse_taste_data(self, taste_str: str) -> Optional[Dict]:
-        """_taste_data 컬럼의 JSON 문자열 파싱 - 개선된 버전"""
-        if pd.isna(taste_str) or not taste_str.strip():
-            return None
-        
-        try:
-            # 기본 파싱 시도
-            taste_dict = ast.literal_eval(taste_str)
-            return taste_dict
-        except (ValueError, SyntaxError) as e:
-            # 파싱 실패 시 정규식으로 추출 시도
-            try:
-                patterns = {
-                    'light_bold': r"'light_bold':\s*(\d+)",
-                    'dry_sweet': r"'dry_sweet':\s*(\d+)",
-                    'soft_acidic': r"'soft_acidic':\s*(\d+)",
-                    'smooth_tannic': r"'smooth_tannic':\s*(\d+)",
-                    'gentle_fizzy': r"'gentle_fizzy':\s*(\d+)"
-                }
-                
-                result = {}
-                for key, pattern in patterns.items():
-                    match = re.search(pattern, taste_str)
-                    if match:
-                        result[key] = int(match.group(1))
-                    else:
-                        result[key] = 50 if key != 'gentle_fizzy' else 5  # 기본값
-                
-                if result:
-                    return result
-            except:
-                pass
-                
-            # 완전 실패 시 기본값 반환
-            return {
-                'light_bold': 50, 'dry_sweet': 50, 'soft_acidic': 50,
-                'smooth_tannic': 50, 'gentle_fizzy': 5
-            }
-    
-    def _create_feature_vector(self, row: pd.Series, taste_data: Dict) -> np.ndarray:
-        """와인 데이터를 14차원 벡터로 변환 (초기 버전 - 가격 정규화 전)"""
+    def _create_feature_vector_simple(self, row: pd.Series, taste_data: Dict) -> np.ndarray:
+        """전처리된 데이터를 14차원 벡터로 변환 (간소화 버전)"""
         
         # 1. Type 원-핫 인코딩 (6차원)
         type_mapping = {
@@ -220,60 +101,36 @@ class WineKnnService:
             'Rose': 3, 'Sparkling': 4, 'White': 5
         }
         type_vector = [0] * 6
-        wine_type = str(row['type']).strip()
+        wine_type = row['type']
         if wine_type in type_mapping:
             type_vector[type_mapping[wine_type]] = 1
         else:
-            # 기본값으로 White 설정
-            type_vector[5] = 1
+            type_vector[5] = 1  # 기본값 White
         
         # 2. 가격 (임시 - 나중에 업데이트)
-        price_normalized = 0.5  # 임시값
+        price_normalized = 0.5
         
-        # 3. ABV 정규화 (안전한 변환)
-        try:
-            abv = pd.to_numeric(row['abv'], errors='coerce')
-            if pd.isna(abv):
-                abv = 13.0  # 기본값
-        except:
-            abv = 13.0
-        
+        # 3. ABV 정규화
+        abv = row['abv']
         abv_normalized = (abv - self.abv_min) / (self.abv_max - self.abv_min)
         abv_normalized = max(0, min(1, abv_normalized))
         
-        # 4. Rating 정규화 (안전한 변환)
-        try:
-            rating = pd.to_numeric(row['rating'], errors='coerce')
-            if pd.isna(rating):
-                rating = 4.1  # 기본값
-        except:
-            rating = 4.1
-        
+        # 4. Rating 정규화
+        rating = row['rating']
         rating_normalized = (rating - self.rating_min) / (self.rating_max - self.rating_min)
         rating_normalized = max(0, min(1, rating_normalized))
         
-        # 5. 맛 특성 정규화 (5차원) - 안전한 변환
-        taste_features = []
-        taste_keys = ['light_bold', 'dry_sweet', 'soft_acidic', 'smooth_tannic', 'gentle_fizzy']
-        default_values = [50, 50, 50, 50, 5]
-        
-        for key, default in zip(taste_keys, default_values):
-            try:
-                value = taste_data.get(key, default)
-                value = pd.to_numeric(value, errors='coerce')
-                if pd.isna(value):
-                    value = default
-                taste_features.append(value / 100.0)
-            except:
-                taste_features.append(default / 100.0)
+        # 5. 맛 특성 정규화 (5차원)
+        taste_features = [
+            taste_data['bold'] / 100.0,
+            taste_data['sweet'] / 100.0,
+            taste_data['acidic'] / 100.0,
+            taste_data['tannic'] / 100.0,
+            taste_data['fizzy'] / 100.0
+        ]
         
         # 14차원 벡터 구성
         vector = np.array(type_vector + [price_normalized, abv_normalized, rating_normalized] + taste_features)
-        
-        # NaN 검사 및 처리
-        if np.any(np.isnan(vector)):
-            print(f"⚠️ NaN 벡터 생성됨, 기본값으로 대체")
-            vector = np.nan_to_num(vector, nan=0.5)
         
         return vector
     
@@ -344,7 +201,7 @@ class WineKnnService:
     def _create_user_vector(self, preferences: Dict) -> np.ndarray:
         """사용자 선호도를 14차원 벡터로 변환 (데이터 생성 로직과 통일)"""
         
-        # 1. Type 원-핫 인코딩 (6차원) - _create_feature_vector와 동일한 로직
+        # 1. Type 원-핫 인코딩 (6차원) - _create_feature_vector_simple과 동일한 로직
         type_mapping = {
             'Dessert': 0, 'Fortified': 1, 'Red': 2,
             'Rose': 3, 'Sparkling': 4, 'White': 5
@@ -375,41 +232,27 @@ class WineKnnService:
         except:
             price_normalized = 0.5
 
-        # 3. ABV 정규화 (안전한 변환 추가)
-        try:
-            abv = pd.to_numeric(preferences.get('abv', 13.0), errors='coerce')
-            if pd.isna(abv):
-                abv = 13.0
-        except:
-            abv = 13.0
+        # 3. ABV 정규화
+        abv = preferences.get('abv', 13.0)
         abv_normalized = (abv - self.abv_min) / (self.abv_max - self.abv_min)
         abv_normalized = max(0, min(1, abv_normalized))
 
-        # 4. Rating 정규화 (안전한 변환 추가)
-        try:
-            rating = pd.to_numeric(preferences.get('rating', 4.1), errors='coerce')
-            if pd.isna(rating):
-                rating = 4.1
-        except:
-            rating = 4.1
+        # 4. Rating 정규화
+        rating = preferences.get('rating', 4.1)
         rating_normalized = (rating - self.rating_min) / (self.rating_max - self.rating_min)
         rating_normalized = max(0, min(1, rating_normalized))
 
         # 5. 맛 특성 정규화 (5차원)
         taste_features = [
-            preferences.get('light_bold', 50) / 100.0,
-            preferences.get('dry_sweet', 50) / 100.0,
-            preferences.get('soft_acidic', 50) / 100.0,
-            preferences.get('smooth_tannic', 50) / 100.0,
-            preferences.get('gentle_fizzy', 5) / 100.0
+            preferences.get('bold', 50) / 100.0,
+            preferences.get('sweet', 50) / 100.0,
+            preferences.get('acidic', 50) / 100.0,
+            preferences.get('tannic', 50) / 100.0,
+            preferences.get('fizzy', 5) / 100.0
         ]
 
         # 14차원 벡터 구성
         vector = np.array(type_vector + [price_normalized, abv_normalized, rating_normalized] + taste_features)
-        
-        # 안전성 검사
-        if np.any(np.isnan(vector)):
-            vector = np.nan_to_num(vector, nan=0.5)
         
         return vector
     
