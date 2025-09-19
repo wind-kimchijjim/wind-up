@@ -17,8 +17,8 @@
         <!-- 웰컴 버블 (둥근 사각형, 꼬리 없음) -->
         <div class="msg bot">
           <div class="bubble">
-            <p>안녕하세요 존이에요 🐹</p>
-            <p>상황·분위기·맛을 말해주면 딱 맞는 와인을 골라드릴게요!</p>
+            <p>안녕하세요 존 햄이에요 🐹</p>
+            <p>상황·분위기·맛을 말해주면 당신이 푹 빠질만한 와인을 골라드릴게요.</p>
             <p class="hint">예: 친구랑 해변에서 마실 상큼한 와인 추천해줘</p>
           </div>
         </div>
@@ -38,6 +38,13 @@
               @detail="goDetail"
               @click="goDetail"
             />
+          </div>
+        </div>
+
+        <!-- ✅ 로딩 버블 추가 위치 -->
+        <div v-if="loading" class="msg bot">
+          <div class="bubble hamster-typing">
+            <span>🐹</span><span>🐹</span><span>🐹</span>
           </div>
         </div>
       </section>
@@ -98,6 +105,7 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 /* 상태 */
 const messages = ref([])
 const draft = ref('')
+const loading = ref(false)
 
 watch(messages, () => {
   scrollToBottom()
@@ -106,6 +114,7 @@ watch(messages, () => {
 /* 공통 */
 function useQuick(text) {
   draft.value = text.replace(/^#\s?/, '')
+  send()
 }
 function scrollToBottom() {
   nextTick(() => {
@@ -127,6 +136,9 @@ async function send() {
   messages.value.push({ role: 'user', text })
   draft.value = ''
   scrollToBottom()
+
+  // 🔴 로딩 시작
+  loading.value = true
 
   try {
     const res = await axios.post(
@@ -165,9 +177,11 @@ async function send() {
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
+  }  finally {
+    // 🟢 로딩 종료
+    loading.value = false
+    scrollToBottom()
   }
-
-  scrollToBottom()
 }
 
 /* 카드 클릭 */
@@ -366,5 +380,27 @@ function goDetail(id) {
   width: 18px;
   height: 18px;
   object-fit: contain;
+}
+
+/* 로딩햄 */
+.hamster-typing {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.hamster-typing span {
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  animation: bounce 0.6s infinite;
+}
+
+.hamster-typing span:nth-child(2) { animation-delay: 0.2s; }
+.hamster-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
 }
 </style>
