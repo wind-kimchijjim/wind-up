@@ -26,33 +26,35 @@
 
         <div class="price">₩{{ wine.price.toLocaleString() }}</div>
 
-        <!-- ★ CHANGED: desc 바로 아래부터 2열 레이아웃(왼쪽 내용 / 오른쪽 스펙) -->
+        <!-- desc 아래부터 2열: desc/feature는 양 열 전체, 그 아래는 왼쪽/오른쪽 -->
         <div class="content-two-col">
-          <!-- 왼쪽 컬럼 -->
-          <div class="left-col">
-            <p class="desc">{{ wine.description }}</p>
+          <!-- 양 열 전체: 설명 -->
+          <p class="desc bleed">
+            {{ wine.description }}
+          </p>
 
-            <!-- 특징 (가로 한줄) — 기존 블록을 이 위치로 이동 -->
-            <div class="features-clip">
-              <div class="features-row">
-                <div
-                  v-for="(val, key) in wine.features"
-                  :key="key"
-                  class="feature"
-                >
-                  <span class="label">{{ key }}</span>
-                  <div class="dots">
-                    <span
-                      v-for="i in 5"
-                      :key="i"
-                      :class="['dot', { active: i <= val }]"
-                    ></span>
-                  </div>
+          <!-- 양 열 전체: 특징 한 줄 -->
+          <div class="features-clip bleed">
+            <div class="features-row">
+              <div
+                v-for="(val, key) in wine.features"
+                :key="key"
+                class="feature"
+              >
+                <span class="label">{{ key }}</span>
+                <div class="dots">
+                  <span
+                    v-for="i in 5"
+                    :key="i"
+                    :class="['dot', { active: i <= val }]"
+                  ></span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- 아로마 & 음식매칭 -->
+          <!-- 왼쪽 컬럼: 아로마/음식/비슷한 와인 -->
+          <div class="left-col">
             <div class="tags-blocks">
               <div class="tag-block">
                 <h4>아로마</h4>
@@ -73,7 +75,6 @@
               </div>
             </div>
 
-            <!-- 이 와인과 비슷한 와인 -->
             <h4 class="similar-title">이 와인과 비슷한 와인</h4>
             <div class="cards detail-cards">
               <WineCard
@@ -86,7 +87,7 @@
             </div>
           </div>
 
-          <!-- 오른쪽 컬럼: 스펙 카드 (sticky 해제됨) -->
+          <!-- 오른쪽 컬럼: 스펙 카드 -->
           <aside class="specs-card">
             <ul class="specs">
               <li><span>알콜</span><b>13.5%</b></li>
@@ -267,7 +268,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import wineImage from '@/assets/chat_bot/sample.png'
-import WineCard from '@/components/WineCard.vue' // ★ CHANGED: 비슷한 와인 카드 사용
+import WineCard from '@/components/WineCard.vue'
 
 /* 샘플 비슷한 와인 데이터 */
 const wines = ref([
@@ -405,6 +406,4 @@ function submitReview() {
 watch(showModal, (val) => { if (typeof document === 'undefined') return; document.body.style.overflow = val ? 'hidden' : '' })
 </script>
 
-<!-- CSS는 외부 파일로 분리 -->
 <style scoped src="../styles/WineDetail.css"></style>
-<!-- eee -->
