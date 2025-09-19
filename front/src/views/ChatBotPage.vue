@@ -7,7 +7,7 @@
 
     <!-- 2) 가운데: 데코(조명 + 의자위 햄스터) -->
     <div class="decor-rail" aria-hidden="true">
-      <img :src="img.light"    alt="" class="dec dec-light" />
+      <img :src="img.light" alt="" class="dec dec-light" />
       <img :src="img.chairham" alt="" class="dec dec-chairham" />
     </div>
 
@@ -24,26 +24,27 @@
         </div>
 
         <!-- 메시지들 -->
-        <div v-for="(m,idx) in messages" :key="idx" class="msg" :class="m.role">
-          <div class="bubble" v-html="m.text"></div>
-        </div>
+        <div v-for="(m, idx) in messages" :key="idx" class="msg" :class="m.role">
+          <!-- 일반 텍스트 -->
+          <div v-if="!m.type" class="bubble" v-html="m.text"></div>
 
-        <!-- 추천 카드 -->
-        <div v-if="cards.length" class="cards-row">
-          <WineCard
-            v-for="c in cards"
-            :key="c.id"
-            v-bind="c"
-            clickable
-            @detail="goDetail"
-            @click="goDetail"
-          />
+          <!-- 카드 메시지 -->
+          <div v-else-if="m.type === 'cards'" class="cards-row">
+            <WineCard
+              v-for="c in m.cards"
+              :key="c.id"
+              v-bind="c"
+              clickable
+              @detail="goDetail"
+              @click="goDetail"
+            />
+          </div>
         </div>
       </section>
 
       <!-- 빠른 질문 -->
       <section class="quick-tags">
-        <button v-for="(q,i) in quick" :key="i" class="tag" @click="useQuick(q)">
+        <button v-for="(q, i) in quick" :key="i" class="tag" @click="useQuick(q)">
           {{ q }}
         </button>
       </section>
@@ -57,7 +58,7 @@
           @keydown.enter="send"
         />
         <button class="send" @click="send">
-          <img :src="img.sendIcon" alt="send"/>
+          <img :src="img.sendIcon" alt="send" />
         </button>
       </section>
     </main>
@@ -68,17 +69,17 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 import WineCard from '@/components/WineCard.vue'
 
 /* 에셋 */
-import light     from '@/assets/chat_bot/light.png'
-import chairham  from '@/assets/chat_bot/chairham.png'
-import sendIcon    from '@/assets/chat_bot/sendIcon.png'
+import light from '@/assets/chat_bot/light.png'
+import chairham from '@/assets/chat_bot/chairham.png'
+import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
-import { onMounted, onUnmounted } from 'vue'
-
+/* 페이지 스크롤 고정 */
 onMounted(() => {
   document.body.style.overflow = 'hidden'
 })
@@ -87,10 +88,6 @@ onUnmounted(() => {
 })
 
 /* 텍스트/태그 */
-const sideChips = [
-  '크리스마스에 …', '쓰지 않은 와인 …', '저녁에 마실 와인 …',
-  '입문자용 와인 …', '데이트할 때 좋은 …', '와인 추천 …'
-]
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
   '# 친구들과 피크닉용 로제',
@@ -101,60 +98,96 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 /* 상태 */
 const messages = ref([])
 const draft = ref('')
-const cards = ref([])
 
-/* 액션 */
-function useQuick(text) { draft.value = text.replace(/^#\s?/, '') }
+/* 공통 */
+function useQuick(text) {
+  draft.value = text.replace(/^#\s?/, '')
+}
 function scrollToBottom() {
   nextTick(() => {
     const el = document.querySelector('.chat-area')
-    el && (el.scrollTop = el.scrollHeight)
+    if (el) el.scrollTop = el.scrollHeight
   })
 }
 
-/* 더미 응답 */
-function mockReply(userText) {
-  messages.value.push({
-    role: 'bot',
-    text: `요청을 이해했어요 🍷<br/><small>(${userText})</small><br/>분위기와 맛을 반영해 3가지를 추천할게요. 아래 카드를 확인해봐!`
-  })
-  cards.value = [
-    { id: 1, type: '레드',     name: '알피노',         rating: 4.3, price: 32900, image: 'https://picsum.photos/seed/red/480/320' },
-    { id: 2, type: '스파클링', name: '브리오 스푸만테', rating: 4.7, price: 34200, image: 'https://picsum.photos/seed/spark/480/320' },
-    { id: 3, type: '화이트',   name: '디아볼로',       rating: 4.1, price: 26900, image: 'https://picsum.photos/seed/white/480/320' },
-  ]
-  scrollToBottom()
-}
-function send() {
+/* ✅ 서버 호출로 바꾼 send() */
+async function send() {
+  console.log('📩 send() 실행됨') // 디버깅 로그
+
   const text = draft.value.trim()
-  if (!text) return
+  if (!text) return console.log('❌ draft 비어있음, 종료')
+
+  // 유저 메시지 추가
   messages.value.push({ role: 'user', text })
   draft.value = ''
   scrollToBottom()
-  setTimeout(() => mockReply(text), 300)
+
+  try {
+    const res = await axios.post(
+      'https://j13e201.p.ssafy.io/api/v1/chat/sessions/1/messages',
+      {
+        message: text,
+        context: []
+      }
+    )
+
+    console.log('✅ 서버 응답:', res.data)
+
+    // Spring에서 BaseResponse 구조
+    const data = res.data.result
+
+    if (data.aiResponse) {
+      messages.value.push({ role: 'bot', text: data.aiResponse })
+    }
+
+    if (data.needsWineRecommendation && data.wineRecommendations) {
+      messages.value.push({
+        role: 'bot',
+        text: `🍷 추천 와인 4개를 찾았어요!`
+      })
+
+      // 카드도 메시지 안에 추가
+      messages.value.push({
+        role: 'bot',
+        type: 'cards',
+        cards: data.wineRecommendations.slice(0, 4).map((w) => ({
+          id: w.wineId,
+          name: w.name,
+          type: w.type,
+          rating: w.rating,
+          price: w.price
+        }))
+      })
+    }
+  } catch (err) {
+    console.error('❌ API 호출 에러:', err)
+    messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
+  }
+
+  scrollToBottom()
 }
 
-/* 카드 클릭/상세 */
-function goDetail(id){
+/* 카드 클릭 */
+function goDetail(id) {
   console.log('go detail:', id)
 }
 </script>
 
 <style>
-:root{
-  --ivory:#f8f1e4;
-  --ivory-2:#efe6d8;   /* 남겨둠(필요 시 그라데이션 복귀용) */
-  --brown:#3e2f2f;
-  --brown-2:#5a4242;
-  --chip:#e9ecef;
-  --text:#1d1d1f;
-  --floor-h: 64px;     /* 바닥 높이 */
+:root {
+  --ivory: #f8f1e4;
+  --ivory-2: #efe6d8; /* 남겨둠(필요 시 그라데이션 복귀용) */
+  --brown: #3e2f2f;
+  --brown-2: #5a4242;
+  --chip: #e9ecef;
+  --text: #1d1d1f;
+  --floor-h: 64px; /* 바닥 높이 */
 }
 </style>
 
 <style scoped>
 /* ===== 레이아웃: 3컬럼(사이드바 / 데코 / 메인) ===== */
-.chat-page{
+.chat-page {
   position: relative;
   display: grid;
   grid-template-columns: 240px 130px 1fr;
@@ -167,108 +200,137 @@ function goDetail(id){
 }
 
 /* 전역 바닥 */
-.floor-global{
+.floor-global {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: var(--floor-h);
   background: #443333;
   z-index: 4;
 }
 
 /* ---- 1) 사이드바 ---- */
-.sidebar{
-  background:#514040;
+.sidebar {
+  background: #514040;
   padding: 16px 12px calc(8px + var(--floor-h));
   position: relative;
   z-index: 3;
   overflow: visible;
 }
-.shelf{
+.shelf {
   background: #432f2f url('@/assets/chat_bot/wines.png') center/contain no-repeat;
-  border-radius:12px;
-  width:100%;
-  height:190px;
+  border-radius: 12px;
+  width: 100%;
+  height: 190px;
 }
 
 /* ---- 2) 데코 레일 ---- */
-.decor-rail{
-  position: relative; 
-  overflow: visible; 
-  pointer-events: none; 
+.decor-rail {
+  position: relative;
+  overflow: visible;
+  pointer-events: none;
   z-index: 6;
   --dec-offset: 12px;
 }
-.dec{ 
+.dec {
   position: absolute;
-  user-select: none; 
-  left: 50%; 
-  transform: translateX(-50%); 
+  user-select: none;
+  left: 50%;
+  transform: translateX(-50%);
 }
-.dec-light{ 
-  top: 0px; 
-  height: 190px; 
+.dec-light {
+  top: 0px;
+  height: 190px;
 }
-.dec-chairham{ 
-  bottom: 30px; 
-  height: 300px; 
+.dec-chairham {
+  bottom: 30px;
+  height: 300px;
 }
 
 /* ---- 3) 메인 ---- */
-.stage{
-  /* 입력창을 바닥과 더 가깝게 */
+.stage {
   padding: 24px 32px calc(6px + var(--floor-h));
-  display:flex; flex-direction:column;
-  position: relative; z-index: 5;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 5;
 }
 
-/* 채팅영역: 페이지 배경과 동일한 톤, 테두리/그라데이션 제거 */
-.chat-area{
+/* 채팅영역 */
+.chat-area {
   background: var(--ivory);
-  border-radius: 12px;     /* 완전 일체화 원하면 0 */
+  border-radius: 12px;
   padding: 18px;
-  height: 56vh;            /* 살짝 키워 공간 채움 */
-  overflow:auto;
+  height: 56vh;
+  overflow: auto;
   box-shadow: none;
   border: none;
 }
 
-.msg{ display:flex; gap:10px; margin: 10px 4px; align-items:flex-end; }
-.msg.user{ justify-content:flex-end; }
-
-/* 둥근 사각형 버블 (봇/유저 색만 살짝 다르게) */
-.msg .bubble{
-  background: #fff;
-  border:1px solid rgba(60,40,40,.08);
-  padding:12px 14px;
-  border-radius:14px;
-  max-width: 720px;
-  box-shadow: 0 2px 4px rgba(0,0,0,.04);
+.msg {
+  display: flex;
+  gap: 10px;
+  margin: 10px 4px;
+  align-items: flex-end;
 }
-.msg.user .bubble{ background:hsl(50, 95%, 69%); }
+.msg.user {
+  justify-content: flex-end;
+}
 
-/* 꼬리용 삼각형 완전 제거 */
-.lamp{ display:none !important; }
+/* 버블 */
+.msg .bubble {
+  background: #fff;
+  border: 1px solid rgba(60, 40, 40, 0.08);
+  padding: 12px 14px;
+  border-radius: 14px;
+  max-width: 720px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+.msg.user .bubble {
+  background: hsl(50, 95%, 69%);
+}
 
-.hint{ color:#7a6f67; font-size:12px; margin-top:6px; }
+.hint {
+  color: #7a6f67;
+  font-size: 12px;
+  margin-top: 6px;
+}
 
 /* 카드 행 */
-.cards-row{
-  display:flex; gap:18px; padding:14px 4px; margin-top: 8px; overflow-x:auto;
+.cards-row {
+  display: flex;
+  gap: 18px;
+  padding: 14px 4px;
+  margin-top: 8px;
+  overflow-x: auto;
 }
 
 /* 태그 + 입력 */
-.quick-tags{ margin: 10px 0 4px; display:flex; gap:10px; flex-wrap: wrap; }
-.tag{ padding:8px 12px; border-radius:999px; background:#ebedf0; border:0; cursor:pointer; }
-.composer{
-  position: relative;             /* 버튼 absolute 기준 */
-  margin-top: 8px;
-  z-index: 10;
+.quick-tags {
+  margin: 10px 0 4px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tag {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #ebedf0;
+  border: 0;
+  cursor: pointer;
 }
 
-.composer input{
+.composer {
+  position: relative;
+  margin-top: 8px;
+  z-index: 50;
+}
+
+.composer input {
   box-sizing: border-box;
   width: 100%;
-  padding: 14px 56px 14px 16px;   /* 오른쪽 공간 확보 */
+  padding: 14px 56px 14px 16px;
   border: 1.5px solid #cbb8a2;
   border-radius: 999px;
   background: #fff;
@@ -276,8 +338,7 @@ function goDetail(id){
   color: var(--text);
 }
 
-/* 버튼은 composer 내부일 때만 스타일 지정 (전역 오염 방지) */
-.composer button.send{
+.composer button.send {
   position: absolute;
   right: 10px;
   top: 50%;
@@ -290,19 +351,13 @@ function goDetail(id){
   display: grid;
   place-items: center;
   cursor: pointer;
-  appearance: none;               /* 브라우저 기본 제거 */
+  appearance: none;
+  z-index: 100;
 }
 
-.composer button.send img{
+.composer button.send img {
   width: 18px;
   height: 18px;
   object-fit: contain;
-  filter: none;                   /* 아이콘 원본 색 */
-}
-
-/* 반응형(선택) */
-@media (max-width: 1200px){
-  .dec-light{ height: 170px; }
-  .dec-chairham{ height: 220px; }
 }
 </style>
