@@ -5,6 +5,8 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from .routers import chat
+from .routers import wine_recommendation as wine_reco_router
+
 from .services.recommendation_service import RecommendationService
 
 from app.database import create_tables
@@ -76,6 +78,7 @@ app.add_middleware(
 )
 
 app.include_router(chat.router)
+app.include_router(wine_reco_router.router)
 
 # 루트 엔드포인트
 @app.get("/")
