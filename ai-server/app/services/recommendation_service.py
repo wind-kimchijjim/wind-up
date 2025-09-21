@@ -22,7 +22,7 @@ class RecommendationService:
                 if preferences:
                     try:
                         # KNN 모델로 와인 추천
-                        wine_recommendations = self.wine_knn_service.recommend_wines(preferences, k=5)
+                        wine_recommendations = self.wine_knn_service.recommend_wines(preferences, k=4)
                         llm_result['wine_recommendations'] = wine_recommendations
                         llm_result['recommendation_count'] = len(wine_recommendations)
                         
