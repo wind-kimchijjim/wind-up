@@ -17,8 +17,8 @@
         <!-- 웰컴 버블 (둥근 사각형, 꼬리 없음) -->
         <div class="msg bot">
           <div class="bubble">
-            <p>안녕하세요 존이에요 🐹</p>
-            <p>상황·분위기·맛을 말해주면 딱 맞는 와인을 골라드릴게요!</p>
+            <p>안녕하세요 존 햄이에요 🐹</p>
+            <p>상황·분위기·맛을 말해주면 당신이 푹 빠질만한 와인을 골라드릴게요.</p>
             <p class="hint">예: 친구랑 해변에서 마실 상큼한 와인 추천해줘</p>
           </div>
         </div>
@@ -38,6 +38,13 @@
               @detail="goDetail"
               @click="goDetail"
             />
+          </div>
+        </div>
+
+        <!-- ✅ 로딩 버블 추가 위치 -->
+        <div v-if="loading" class="msg bot">
+          <div class="bubble hamster-typing">
+            <span>🐹</span><span>🐹</span><span>🐹</span>
           </div>
         </div>
       </section>
@@ -69,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
 import WineCard from '@/components/WineCard.vue'
 
@@ -98,16 +105,24 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 /* 상태 */
 const messages = ref([])
 const draft = ref('')
+const loading = ref(false)
+
+watch(messages, () => {
+  scrollToBottom()
+})
 
 /* 공통 */
 function useQuick(text) {
   draft.value = text.replace(/^#\s?/, '')
+  send()
 }
 function scrollToBottom() {
   nextTick(() => {
     const el = document.querySelector('.chat-area')
-    if (el) el.scrollTop = el.scrollHeight
-  })
+    if (el) {
+      el.scrollTop = el.scrollHeight   // 항상 맨 아래로
+    }
+  }, 30)
 }
 
 /* ✅ 서버 호출로 바꾼 send() */
@@ -121,6 +136,9 @@ async function send() {
   messages.value.push({ role: 'user', text })
   draft.value = ''
   scrollToBottom()
+
+  // 🔴 로딩 시작
+  loading.value = true
 
   try {
     const res = await axios.post(
@@ -141,10 +159,6 @@ async function send() {
     }
 
     if (data.needsWineRecommendation && data.wineRecommendations) {
-      messages.value.push({
-        role: 'bot',
-        text: `🍷 추천 와인 4개를 찾았어요!`
-      })
 
       // 카드도 메시지 안에 추가
       messages.value.push({
@@ -158,13 +172,16 @@ async function send() {
           price: w.price
         }))
       })
+      scrollToBottom()
     }
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
+  }  finally {
+    // 🟢 로딩 종료
+    loading.value = false
+    scrollToBottom()
   }
-
-  scrollToBottom()
 }
 
 /* 카드 클릭 */
@@ -261,11 +278,12 @@ function goDetail(id) {
 .chat-area {
   background: var(--ivory);
   border-radius: 12px;
-  padding: 18px;
-  height: 56vh;
+  padding: 16px;
+  height: 66vh;
   overflow: auto;
   box-shadow: none;
   border: none;
+  scroll-behavior: smooth;
 }
 
 .msg {
@@ -308,7 +326,7 @@ function goDetail(id) {
 
 /* 태그 + 입력 */
 .quick-tags {
-  margin: 10px 0 4px;
+  margin: 0px;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -319,6 +337,9 @@ function goDetail(id) {
   background: #ebedf0;
   border: 0;
   cursor: pointer;
+    font-family: 'ONEMobileLight', sans-serif;  
+  font-size: 14px;                            
+  color: #333;                               
 }
 
 .composer {
@@ -359,5 +380,27 @@ function goDetail(id) {
   width: 18px;
   height: 18px;
   object-fit: contain;
+}
+
+/* 로딩햄 */
+.hamster-typing {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.hamster-typing span {
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  animation: bounce 0.6s infinite;
+}
+
+.hamster-typing span:nth-child(2) { animation-delay: 0.2s; }
+.hamster-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
 }
 </style>
