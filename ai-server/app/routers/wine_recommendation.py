@@ -4,6 +4,10 @@ FastAPI Router for Wine Recommendation APIs
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import text
+import pickle
+from pathlib import Path
+import numpy as np
 
 from app.database import get_db
 from app.services.recommenders.cbf_service import CBFService
@@ -20,14 +24,14 @@ router = APIRouter(prefix="/wine-recommendations", tags=["wine-recommendations"]
 @router.get("/wines/{wine_id}/similar", response_model=SimilarResponse)
 def get_similar_wines(
     wine_id: int,
-    k: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db)
 ):
     """
-    컨텐츠 기반 필터링 (CBF)으로 특정 와인의 유사 와인 Top-K 조회
+    컨텐츠 기반 필터링 (CBF)으로 특정 와인의 유사 와인 Top-5 조회
     """
+    FIXED_K = 5
     cbf = CBFService(session=db)
-    rows = cbf.similar(wine_id, k=k)
+    rows = cbf.similar(wine_id, k=FIXED_K)
 
     items = [
         NeighborItem(
@@ -48,14 +52,14 @@ def get_similar_wines(
 @router.post("/cf", response_model=CFResponse)
 def recommend_cf(payload: CFRequest):
     """
-    협업 필터링 (ALS) 기반 추천
-    - 입력: 사용자가 좋아하는 와인 목록
-    - 출력: 유사 와인 Top-K
+    협업 필터링 (ALS + fallback) 기반 추천
+    항상 Top-5만 반환
     """
+    FIXED_K = 5
     cf = CFService()
     out = cf.recommend(
         liked_wine_ids=payload.liked_wine_ids,
-        k=payload.k,
+        k=FIXED_K,
         use_mmr=payload.use_mmr,
         enforce_same_type=payload.enforce_same_type,
     )
@@ -72,3 +76,64 @@ def recommend_cf(payload: CFRequest):
             for it in out["items"]
         ]
     )
+
+# ==================== Popular Wines (LTR 기반) ====================
+
+@router.get("/popular", response_model=list[WineSummary])
+def get_popular_wines(db: Session = Depends(get_db)):
+    """
+    LightGBM Ranker로 학습된 모델을 활용하여 인기 와인 Top-5 반환
+    """
+    FIXED_K = 5  # 항상 5개만
+    model_path = Path("app/artifacts/ltr/lgbm_ranker.pkl")
+    if not model_path.exists():
+        sql = text("""
+            SELECT w.id, w.name, w.type, w.price, w.rating, w.img_url
+            FROM wines w
+            ORDER BY w.rating DESC
+            LIMIT :limit
+        """)
+        rows = db.execute(sql, {"limit": FIXED_K}).mappings().all()
+        return [WineSummary(**r) for r in rows]
+
+    with open(model_path, "rb") as f:
+        model = pickle.load(f)
+
+    sql = text("""
+        SELECT w.id, w.name, w.type, w.price, w.rating, w.img_url,
+               w.expert_rating, w.expert_rating_count,
+               (SELECT COUNT(*) FROM wine_likes wl WHERE wl.wine_id = w.id) AS like_count
+        FROM wines w
+    """)
+    rows = db.execute(sql).mappings().all()
+
+    X, wine_ids, metas = [], [], []
+    for r in rows:
+        X.append([
+            r["expert_rating"] or 0.0,
+            r["expert_rating_count"] or 0,
+            r["rating"] or 0.0,
+            r["like_count"] or 0,
+        ])
+        wine_ids.append(r["id"])
+        metas.append(r)
+
+    preds = model.predict(np.array(X))
+
+    ranked = sorted(
+        zip(wine_ids, preds, metas),
+        key=lambda x: x[1],
+        reverse=True
+    )[:FIXED_K]
+
+    return [
+        WineSummary(
+            wine_id=wid,
+            name=m["name"],
+            type=m["type"],
+            price=m["price"],
+            rating=float(m["rating"]) if m["rating"] is not None else None,
+            img_url=m["img_url"],
+        )
+        for wid, _, m in ranked
+    ]

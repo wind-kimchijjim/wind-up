@@ -6,7 +6,7 @@ class CBFService:
     def __init__(self, session: Session):
         self.session = session
 
-    def similar(self, wine_id: int, k: int = 10):
+    def similar(self, wine_id: int, k: int = 5):
         sql = text("""
         SELECT
           wn.neighbor_wine_id,
