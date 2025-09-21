@@ -55,7 +55,7 @@ class WineKnnService:
                     'region': row['region'],
                     'winery': row['winery'],
                     'price': row['price'],
-                    'rating': row['rating'],
+                    'rating': row['expert_rating'],
                     'abv': row['abv'],
                     'description': row['description'],
                     'img_url': row['img_url'],
