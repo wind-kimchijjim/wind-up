@@ -272,6 +272,7 @@ function goDetail(id) {
   flex-direction: column;
   position: relative;
   z-index: 5;
+  height: 100%;
 }
 
 /* 채팅영역 */
