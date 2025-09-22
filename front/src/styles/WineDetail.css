@@ -1,85 +1,63 @@
-/* ===== 페이지 레이아웃 ===== */
-.wine-page {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 100px 12px 80px 40px; /* 상단바 높이만큼 top 패딩 추가 */
+/* ================= 공통 변수 ================= */
+:root {
+  --imageBoxH: 500px;
+  --imageShiftX: 24px;
 }
-.top-grid {
-  display: grid;
-  grid-template-columns: 480px 1fr; /* 이미지 / 콘텐츠 */
-  gap: 32px;
-  align-items: start;
 
-  /* ← 그리드 전체를 살짝 왼쪽으로 당김 (오른쪽으로 보정해 폭 유지) */
-  margin-left: -12px;
-  margin-right: 12px;
-}
+/* ===== 페이지 레이아웃 ===== */
+.wine-page { max-width: 1440px; margin: 0 auto; padding: 100px 12px 80px 40px; }
+.top-grid { display: grid; grid-template-columns: fit-content(480px) 1fr; gap: 32px; align-items: start; margin-left: -12px; margin-right: 12px; }
 .col { min-width: 0; }
 
 /* ===== 이미지 영역 ===== */
-.image-col {
-  display: flex;
-  justify-content: flex-start;      /* 가운데 → 왼쪽 정렬 */
-}
+.image-col { display: flex; justify-content: flex-start; }
 .image-box {
-  background: #fff;
-  /* 위아래는 40px, 좌우는 넓게 */
-  padding-block: 40px;              /* top/bottom */
-  padding-inline: 110px;            /* left/right */
-  box-sizing: border-box;           /* 패딩 포함 박스 사이즈 계산 */
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.08);
-
-  max-width: 350px;
-  height: 500px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  /* 이미지 박스를 약간 더 왼쪽으로 미세 이동 */
-  margin-left: -8px;
+  background: #fff; padding-block: 40px; padding-inline: 110px; box-sizing: border-box;
+  border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  max-width: 350px; height: var(--imageBoxH); display: flex; align-items: center; justify-content: center;
+  margin-left: var(--imageShiftX);  /* 오른쪽으로 살짝 이동(좌표 기준) */
 }
-.image-box img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
+.image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-/* ===== 본문 ===== */
-.content-col {
-  /* 본문 칼럼도 살짝 왼쪽으로 */
-  margin-left: -50px;
-}
-.breadcrumbs { display: flex; gap: 10px; color: #6b6b6b; margin-bottom: 8px; }
-.pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f1efe9; }
+/* ===== 본문 상단 ===== */
+.content-col { margin-left: 0px; }
+.breadcrumbs { display: flex; gap: 10px; color: #000; margin-bottom: 8px; }
+.pill { font-size: 12px; padding: 2px 6px; border-radius: 10px; background: #fff; }
 .title { font-size: 32px; font-weight: 800; margin: 4px 0 8px; }
-.rating-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-.price { font-size: 20px; font-weight: 800; margin: 10px 0; }
-.desc { color: #444; line-height: 1.6; margin: 8px 0 18px; }
 
-/* 특징 (가로 한줄) */
-.features-row { display: flex; gap: 24px; margin: 20px 0; }
-.feature { display: flex; align-items: center; gap: 8px; }
-.feature .label { font-weight: 700; }
-.dots { display: flex; gap: 4px; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: #ddd; }
-.dot.active { background: #333; }
+/* 상단 별점(리뷰 리스트와 스타일 분리) */
+.rating-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.rating-row .stars { display: flex; gap: 2px; }
+.rating-row .star { font-size: 22px; color: #ddd; }
+.rating-row .star.on { color: #ffb400; }
+.rating-row .score { font-size: 16px; font-weight: 600; color: #333; }
+/* 값 없을 때 표시 */
+.rating-row.is-empty .star.on { color: #ddd; }
+.rating-row.is-empty .score { color: #9b9b9b; font-weight: 400; }
 
-/* ===== 아로마/음식 + 스펙 2열 ===== */
-.tags-spec-grid { display: grid; grid-template-columns: 1fr 260px; gap: 24px; margin-top: 16px; }
-.tags-blocks { display: flex; flex-direction: column; gap: 18px; }
-.tag-block h4 { margin: 0 0 8px; font-size: 14px; color: #6b5c45; }
-.chip-list { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0; }
-.chip { background: #f3f1eb; border: 1px solid #e5e1d8; color: #333; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
+.price { font-size: 20px; font-weight: 600; margin: 12px 0; }
+.desc { color: #444; line-height: 1.6; margin: 0; }
 
-/* 스펙 카드 */
-.specs-card {
-  background: #fff;
-  border: 1px solid #efe9df;
-  border-radius: 12px;
-  padding: 16px;
-  position: sticky; top: 88px;
+/* ===== desc 아래 2열 레이아웃 ===== */
+.content-two-col{
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  grid-template-areas:
+    "desc desc"
+    "features features"
+    "left specs";
+  column-gap: 24px;
+  align-items: start;
+  min-height: var(--imageBoxH);
+  margin-top: 0;
+}
+.desc.bleed{ grid-area: desc; }
+.features-clip.bleed{ grid-area: features; }
+
+/* 좌/우 */
+.left-col{ grid-area: left; display: flex; flex-direction: column; gap: 14px; }
+.specs-card{
+  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 16px; position: static; margin-top: 0;
 }
 .specs { list-style: none; padding: 0; margin: 0; }
 .specs li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; gap: 12px; }
@@ -87,166 +65,192 @@
 .specs li span { color: #6b6b6b; }
 .specs li b { color: #2c2c2c; }
 
-/* ===== 리뷰 (카드 스타일) ===== */
-.reviews-wrap { margin-top: 42px; }
-.reviews-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.reviews-header h3 { font-size: 20px; margin: 0; }
-.reviews-header h3 small { color: #888; font-weight: 400; }
-.reviews-actions { display: flex; gap: 10px; align-items: center; }
-.reviews-actions select { height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
+/* ===== 특징 (가로 한줄) ===== */
+.features-clip{ position: relative; width: 100%; }
+.features-row{
+  display: flex; flex-wrap: nowrap; white-space: nowrap;
+  gap: clamp(80px, 10vw, 280px);
+  margin-top: 20px; margin-bottom: 20px;
+}
+.feature { display: flex; align-items: center; gap: 8px; }
+.feature .label { font-weight: 700; }
+.dots { display: flex; gap: 7px; }
+.dot { width: 14px; height: 14px; border-radius: 100%;}
 
-.btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.btn.ghost { background: #fff; color: #1d1d1f; border-color: #d8d4cc; }
+/* ===== 아로마/음식매칭 ===== */
+.tags-blocks { display: flex; flex-direction: column; gap: 18px; }
+.tag-block h4 { margin: 0 0 8px; font-size: 14px; color: #6b5c45; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.chip { background: #f3f1eb; border: 1px solid #e5e1d8; color: #333; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
 
-/* 리스트 / 카드 */
-.review-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.review-card { background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
-.review-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.stars .star { color: #ddd; font-size: 18px; }
-.stars .star.on { color: #ffb400; }
-.review-card .name { color: #333; font-weight: 600; margin-left: auto; }
+/* ===== similar(비슷한 와인) ===== */
+.similar-wrap { margin-top: 10px; }
+.similar-inner { margin-left: 0; }  /* JS가 여기 margin-left를 세팅해서 image-box 왼쪽에 수직맞춤 */
+.similar-title{ margin: 6px 0 8px; font-size: 14px; color: #6b5c45; font-weight: 700; }
 
-/* 수정/삭제 버튼 */
-.review-actions {
-  display: flex;
-  gap: 6px;
-  margin-left: 8px;
+/* 카드 그리드: 5열 한 줄 */
+.cards.detail-cards{
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr)); /* 5열, 남는 공간 균등 분배 */
+  gap: 16px 18px;
 }
-.icon-btn {
-  background: #faf9f6;
-  border: 1px solid #e7e2d7;
-  color: #333;
-  font-size: 12px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.icon-btn:hover { background: #f1eee7; }
-.icon-btn.danger {
-  border-color: #f0d2cf;
-  color: #b44a43;
-  background: #fff7f6;
-}
-.icon-btn.danger:hover {
-  background: #ffeceb;
-}
-
-/* 내용/날짜 */
-.review-card .content { color: #444; line-height: 1.6; margin: 6px 0 10px; }
-.review-card .date { color: #8b8b8b; font-size: 12px; }
-
-/* 인라인 편집 UI */
-.review-edit-textarea {
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  resize: none;
-  min-height: 90px;
-  border-radius: 10px;
-  border: 1px solid #e5e1d8;
-  padding: 10px 12px;
-  background: #fff;
-  font-size: 14px;
-  color: #2d2d2d;
-}
-.review-edit-textarea:focus {
-  outline: none;
-  border-color: #d0c8ba;
-  box-shadow: 0 0 0 3px rgba(208,200,186,.25);
-}
-.edit-help {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 12px; margin-top: 6px;
-}
-.edit-actions {
-  display: flex; gap: 8px; margin-top: 10px;
-}
-
-.reviews-footer { display: flex; justify-content: center; margin-top: 18px; }
 
 /* ===== 모달 ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.34); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-.modal-card {
+.modal-overlay{
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.34);
+  z-index: 9999;
+  padding: 20px;
+}
+.modal-card{
   background: #fff; width: 100%; max-width: 560px; border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 1px solid #efe9df; outline: none;
-  display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  border: 1px solid #efe9df; outline: none;
+  display: flex; flex-direction: column;
+  max-height: 80vh; overflow: auto; box-sizing: border-box;
 }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #f1ede6; }
-.modal-header h3 { margin: 0; font-size: 20px; }
-.modal-close { background: transparent; border: 0; font-size: 20px; cursor: pointer; line-height: 1; }
-.modal-body { padding: 16px 18px; display: grid; gap: 14px; max-height: calc(80vh - 120px); overflow: auto; box-sizing: border-box; }
+.modal-header{ display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #f1ede6; }
+.modal-header h3{ margin: 0; font-size: 20px; }
+.modal-close{ background: transparent; border: 0; font-size: 20px; cursor: pointer; line-height: 1; }
+.modal-body{ padding: 16px 18px; display: grid; gap: 14px; box-sizing: border-box; }
+.modal-footer{ display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid #f1ede6; }
 
-/* 0.5 단위 별점 - 오버레이 채움 방식 + 깜빡임 최소화 */
-.rating-label { font-weight: 700; color: #6b5c45; }
+/* 별점 공통(모달용) */
+.rating-label{ font-weight: 700; color: #6b5c45; }
+.stars-wrap{ display: flex; align-items: center; gap: 8px; }
+.rating-input{ display: flex; gap: 0; }
+.star-btn{ background: transparent; border: 0; padding: 0 3px; cursor: pointer; line-height: 1; width: 32px; height: 32px; }
+.star-stack{ position: relative; display: inline-block; width: 32px; height: 32px; }
+.star-base,.star-fill{ position: absolute; inset: 0; font-size: 28px; line-height: 32px; text-align: center; pointer-events: none; }
+.star-base{ color: #ddd; }
+.star-fill{ color: #ffb400; width: 0; overflow: hidden; white-space: nowrap; transition: width .08s linear; will-change: width; }
+.rating-text{ display: inline-block; height: 32px; line-height: 32px; font-size: 14px; font-weight: 700; color: #333; margin-left: 4px; }
 
-/* 별 + 숫자 한 줄 정렬 */
-.stars-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.rating-input { display: flex; gap: 0; }
+/* 리뷰 공통 */
+.reviews-wrap{ margin-top: 42px; }
+.reviews-header{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.reviews-header h3{ font-size: 20px; margin: 0; }
+.reviews-header h3 small{ color: #888; font-weight: 400; }
+.reviews-actions{ display: flex; gap: 10px; align-items: center; }
+.reviews-actions select{ height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
+.btn{ height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
+.btn:disabled{ opacity: .4; cursor: not-allowed; }
+.btn.ghost{ background: #fff; color: #1d1d1f; border-color: #d8d4cc; }
 
-.star-btn {
-  background: transparent; border: 0; padding: 0 3px;
-  cursor: pointer; line-height: 1;
-  width: 32px; height: 32px;            /* 고정폭/높이 */
-}
-.star-stack {
-  position: relative; display: inline-block;
-  width: 32px; height: 32px;            /* 고정 */
-}
-.star-base, .star-fill {
-  position: absolute; inset: 0; font-size: 28px; line-height: 32px; text-align: center;
-  pointer-events: none;
-}
-.star-base { color: #ddd; }
-.star-fill {
-  color: #ffb400; width: 0; overflow: hidden; white-space: nowrap;
-  transition: width .08s linear;
-  will-change: width;
-}
+.review-list{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.review-card{ background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
+.review-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.stars .star{ color: #ddd; font-size: 18px; }
+.stars .star.on{ color: #ffb400; }
+.review-card .name{ color: #333; font-weight: 600; margin-left: auto; }
+.review-actions{ display: flex; gap: 6px; margin-left: 8px; }
+.icon-btn{ background: #faf9f6; border: 1px solid #e7e2d7; color: #333; font-size: 12px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.icon-btn:hover{ background: #f1eee7; }
+.icon-btn.danger{ border-color: #f0d2cf; color: #b44a43; background: #fff7f6; }
+.icon-btn.danger:hover{ background: #ffeceb; }
+.review-card .content{ color: #444; line-height: 1.6; margin: 6px 0 10px; }
+.review-card .date{ color: #8b8b8b; font-size: 12px; }
 
-/* 고정 표기 텍스트(항상 보임) */
-.rating-text {
-  display: inline-block;
-  height: 32px; line-height: 32px;
-  font-size: 14px; font-weight: 700; color: #333;
-  margin-left: 4px;
+.review-edit-textarea{
+  width: 100%; max-width: 100%; box-sizing: border-box; resize: none; min-height: 90px;
+  border-radius: 10px; border: 1px solid #e5e1d8; padding: 10px 12px; background: #fff; font-size: 14px; color: #2d2d2d;
 }
-
-.textarea-label { font-weight: 700; color: #6b5c45; }
-.review-textarea {
-  display: block; width: 100%; max-width: 100%; box-sizing: border-box;
-  resize: none; min-height: 120px; border-radius: 12px; border: 1px solid #e5e1d8; padding: 12px 14px;
-  background: #fff; font-size: 14px; color: #2d2d2d;
-}
-.review-textarea:focus { outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
-
-.field-help { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-.counter { color: #6b6b6b; }
-.counter.invalid { color: #d06b63; font-weight: 700; }
-.hint { color: #9b9b9b; }
-.error-msg { color: #d06b63; font-weight: 700; margin-top: -6px; }
-
-.modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid #f1ede6; }
+.review-edit-textarea:focus{ outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
+.edit-help{ display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 6px; }
+.edit-actions{ display: flex; gap: 8px; margin-top: 10px; }
+.reviews-footer{ display: flex; justify-content: center; margin-top: 18px; }
 
 /* ===== 반응형 ===== */
-@media (max-width: 1024px) {
-  .tags-spec-grid { grid-template-columns: 1fr; }
-  .specs-card { position: static; }
-  .review-list { grid-template-columns: 1fr; }
-
-  /* 좁은 화면에서는 좌/우 당김 원복 */
-  .top-grid { margin-left: 0; margin-right: 0; }
-  .image-col { justify-content: center; }
-  .image-box { margin-left: 0; }
-  .content-col { margin-left: 0; }
+@media (max-width: 1200px){
+  .cards.detail-cards{ grid-template-columns: repeat(3, minmax(200px,1fr)); }
 }
-@media (max-width: 480px) {
+@media (max-width: 1024px){
+  .content-two-col{
+    grid-template-columns: 1fr;
+    grid-template-areas: "desc" "features" "left" "specs";
+    min-height: auto;
+  }
+  .specs-card{ order: 2; margin-top: 8px; }
+  .cards.detail-cards{ grid-template-columns: repeat(2, minmax(200px,1fr)); }
+  .similar-inner { margin-left: 0 !important; } /* 모바일에선 보정 해제 */
+}
+@media (max-width: 480px){
+  .cards.detail-cards{ grid-template-columns: 1fr; }
   .modal-card { max-width: 94vw; }
   .star-stack { width: 28px; height: 28px; }
   .star-base, .star-fill { font-size: 26px; line-height: 28px; }
   .rating-text { height: 28px; line-height: 28px; font-size: 13px; }
 }
+
+/* ===== 특징 점(닷) 최종 패치 ===== */
+.wine-page .features-row .feature .dots > .dot{
+  width: 14px; height: 14px; border-radius: 50%;
+  background: transparent !important;
+  border: 1px solid #d6d0c6 !important;
+  box-sizing: border-box;
+}
+.wine-page .features-row .feature .dots > .dot.active { border: none !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(1){ background: rgba(208,107,99,.25) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(2){ background: rgba(208,107,99,.45) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(3){ background: rgba(208,107,99,.65) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(4){ background: rgba(208,107,99,.85) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(5){ background: rgba(208,107,99,1) !important; }
+
+/* 국기/국가 위치 미세조정 */
+.flag { width: 20px; height: auto; object-fit: contain; margin-right: 3px; margin-left: 2px; position: relative; top: 2px; }
+.country { display: inline-flex; align-items: center; gap: 4px; position: relative; bottom: 2px; }
+
+/* 반쪽 별 표시 (상단 rating-row에만 적용) */
+.rating-row .star { position: relative; display: inline-block; }
+.rating-row .star.half { color: #ddd; }
+.rating-row .star.half::before {
+  content: '★';
+  position: absolute;
+  left: 0; top: 0;
+  width: 50%;
+  overflow: hidden;
+  color: #ffb400;
+}
+
+/* 아이콘 크기 */
+.ico{ width: 40px; height: 40px; margin-bottom: 4px; object-fit: contain; }
+.icon-grid{ gap: 14px 18px; }
+
+/* 아이콘 섹션(아로마/음식매칭) */
+.left-col .icon-section{ margin: 10px 0 28px; }
+.left-col .icon-section h4{ margin: 0 0 14px; font-size:14px; color:#6b5c45; }
+.left-col .icon-grid{
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 32px;
+}
+.left-col .icon-grid > li{ display: flex; flex-direction: column; align-items: center; text-align: center; }
+.left-col .icon-grid .ico{ width: 44px; height: 44px; object-fit: contain; margin-bottom: 8px; }
+.left-col .icon-grid .ico-title{ font-weight:700; color:#2d2d2d; }
+.left-col .icon-grid .ico-desc{ font-size:13px; color:#8b8b8b; margin-top:2px; }
+
+@media (max-width:1200px){ .left-col .icon-grid{ grid-template-columns: repeat(3,1fr); } }
+@media (max-width:768px){  .left-col .icon-grid{ grid-template-columns: repeat(2,1fr); } }
+
+/* 이미지 박스가 기준점이 되도록 */
+.image-box { position: relative; }
+
+/* 상세용 하트 버튼 */
+.like-btn.detail{
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  background: #fff;
+  border: 1px solid #e6e0d6;
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0,0,0,.06);
+  cursor: pointer;
+  z-index: 2;
+}
+.like-btn.detail:hover { transform: translateY(-1px); }
+.like-btn.detail.liked { background: #fff6f5; border-color: #ffd9d4; }
+
+/* 텍스트 아이콘 크기만 정리 */
+.like-btn.detail .heart { font-size: 18px; line-height: 1; position: relative; top: -1px; }
+.like-btn.detail .heart-outline { font-weight: 700; font-size: 20px; line-height: 1; position: relative; top: 0px; }

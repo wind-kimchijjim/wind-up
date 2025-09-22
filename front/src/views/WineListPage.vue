@@ -195,12 +195,33 @@
 
 <script setup>
 // 나라 체크박스 상태
-const selectedCountries = ref([])
-const abvFilter = ref("")
+
 import { ref, computed, watch } from 'vue'
-const discountOnly = ref(false)
 import WineCard from '../components/WineCardList.vue'
 import MultiRangeSlider from '../components/MultiRangeSlider.vue'
+
+import redWineImg from '@/assets/와인 목록 페이지/레드와인.png'
+import whiteWineImg from '@/assets/와인 목록 페이지/화이트와인.png'
+import roseWineImg from '@/assets/와인 목록 페이지/로제와인.png'
+import sparklingWineImg from '@/assets/와인 목록 페이지/스파클링와인.png'
+import dessertWineImg from '@/assets/와인 목록 페이지/디저트와인.png'
+import fortifiedWineImg from '@/assets/와인 목록 페이지/주정강화와인.png'
+
+function getWineImage(type) {
+  switch (type) {
+    case '레드': return redWineImg
+    case '화이트': return whiteWineImg
+    case '로제': return roseWineImg
+    case '스파클링': return sparklingWineImg
+    case '디저트': return dessertWineImg
+    case '주정강화': return fortifiedWineImg
+    default: return redWineImg
+  }
+}
+
+const selectedCountries = ref([])
+const abvFilter = ref("")
+const discountOnly = ref(false)
 
 const priceRange = ref([0, 1000000])
 const maxPriceLabel = computed(() => priceRange.value[1] >= 1000000 ? '₩1,000,000+' : `₩${priceRange.value[1].toLocaleString()}`)
@@ -251,7 +272,7 @@ const wines = ref([
     country: w.country,
     rating: (4.0 + idx * 0.1).toFixed(1),
     abv: 10 + idx * 2,
-    image: '/src/assets/MyPage/wine1.png',
+    image: getWineImage(w.type),
     flag: w.flag,
   })),
   ...Array.from({ length: 62 }, (_, i) => {
@@ -269,7 +290,7 @@ const wines = ref([
       country: t.country,
       rating: (4.3 + (i % 5) * 0.1).toFixed(1),
       abv,
-      image: '/src/assets/MyPage/wine1.png',
+      image: getWineImage(t.type),
       flag: t.flag,
     };
   })

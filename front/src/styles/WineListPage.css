@@ -42,7 +42,7 @@
 }
 
 .wine-list-page {
-  background: #f8f5ef;
+  background: #F8F1E4;
   min-height: 100vh;
   padding-top: 80px; /* 상단바 높이만큼 패딩 추가로 겹침 방지 */
 }
@@ -54,7 +54,7 @@
 }
 .sidebar {
   width: 300px;
-  background: #f3ede3;
+  background: #f7ebdf;
   border-radius: 16px;
   padding: 25px 24px;
   margin-right: 120px;
