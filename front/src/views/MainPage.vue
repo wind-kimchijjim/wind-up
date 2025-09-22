@@ -14,7 +14,7 @@
         <section class="search-section">
           <div class="search-container">
             <div class="search-input-wrapper">
-              <textarea placeholder="ex) 오늘 저녁 파스타에 어울리는 와인 추천해줘" class="search-input"></textarea>
+              <textarea ref="searchInput" v-model="searchText" placeholder="ex) 오늘 저녁 파스타에 어울리는 와인 추천해줘" class="search-input"></textarea>
               <button class="search-icon-btn" @click="onSearchClick">
                 <img src="@/assets/메인페이지/새로운_돋보기.png" alt="Search" class="search-icon-inside" />
               </button>
@@ -22,9 +22,9 @@
           </div>
         </section>
         <section class="tags-section">
-          <button class="tag" @click="goToLoading"># 오늘 저녁에 마실 와인 추천해줘</button>
-          <button class="tag" @click="goToLoading"># 만찬용 와인 추천해줘</button>
-          <button class="tag" @click="goToLoading"># 데이트할 때 좋은 와인 추천해줘</button>
+          <button class="tag" @click="() => goToLoadingWithMessage('오늘 저녁에 마실 와인 추천해줘')"># 오늘 저녁에 마실 와인 추천해줘</button>
+          <button class="tag" @click="() => goToLoadingWithMessage('만찬용 와인 추천해줘')"># 만찬용 와인 추천해줘</button>
+          <button class="tag" @click="() => goToLoadingWithMessage('데이트할 때 좋은 와인 추천해줘')"># 데이트할 때 좋은 와인 추천해줘</button>
         </section>
         <div class="mainpage-arrow-down">
           <img src="@/assets/메인페이지/arrow_down.png" alt="아래로" @click="page = 2" />
@@ -85,7 +85,7 @@
 </template>
 
 <script>
-import { ref } from 'vue'
+import { ref, getCurrentInstance } from 'vue'
 import redWineImg from '@/assets/와인 목록 페이지/레드와인.png'
 import whiteWineImg from '@/assets/와인 목록 페이지/화이트와인.png'
 import roseWineImg from '@/assets/와인 목록 페이지/로제와인.png'
@@ -124,19 +124,26 @@ export default {
   name: "MainPage",
   setup() {
     const page = ref(1)
+    const searchText = ref('')
+    const searchInput = ref(null)
+    
+    const { $router } = getCurrentInstance().proxy
+    
     const onSearchClick = function() {
-      if (typeof window !== 'undefined' && window.location) {
-        window.location.href = '/loading';
-      } else if (this && this.$router) {
-        this.$router.push('/loading');
+      const message = searchText.value.trim()
+      if (message) {
+        $router.push({ path: '/loading', query: { message } })
+      } else {
+        $router.push('/loading')
       }
     }
+    
+    const goToLoadingWithMessage = function(message) {
+      $router.push({ path: '/loading', query: { message } })
+    }
+    
     const goToLoading = function() {
-      if (typeof window !== 'undefined' && window.location) {
-        window.location.href = '/loading';
-      } else if (this && this.$router) {
-        this.$router.push('/loading');
-      }
+      $router.push('/loading')
     }
     const goToLogin = function() {
       if (typeof window !== 'undefined' && window.location) {
@@ -152,7 +159,19 @@ export default {
         this.$router.push(`/wine/${n}`);
       }
     }
-    return { page, onSearchClick, goToLoading, goToLogin, goToWineDetail, getWineImage, wineTypesPopular, wineTypesSimilar }
+    return { 
+      page, 
+      searchText, 
+      searchInput,
+      onSearchClick, 
+      goToLoading, 
+      goToLoadingWithMessage,
+      goToLogin, 
+      goToWineDetail, 
+      getWineImage, 
+      wineTypesPopular, 
+      wineTypesSimilar 
+    }
   }
 };
 </script>

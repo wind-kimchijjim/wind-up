@@ -15,8 +15,7 @@ def main():
         logger.error(f"CSV 파일을 찾을 수 없습니다: {CSV_PATH}")
         raise SystemExit(1)
 
-    # 1) 테이블 생성/확인 (SQLAlchemy 모델 기반)
-    #    - app/models/neighbors.py 내 Wine / WineNeighbor 정의를 기준으로 생성됩니다.
+    # 1) 테이블 생성/확인 (모델 임포트는 database.create_tables 내부에서 처리)
     logger.info("테이블 생성/확인 중...")
     create_tables()
     logger.info("테이블 생성/확인 완료")

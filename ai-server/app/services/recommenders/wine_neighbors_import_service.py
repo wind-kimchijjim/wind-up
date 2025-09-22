@@ -9,10 +9,8 @@ from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 
-
-REQUIRED_COLS = [
-    "wine_id", "neighbor_wine_id", "rank", "final_score", "text_sim", "taste_sim"
-]
+# rank 제거
+REQUIRED_COLS = ["wine_id", "neighbor_wine_id", "final_score", "text_sim", "taste_sim"]
 
 class ImportResult:
     def __init__(self, total:int, inserted:int, updated:int, skipped:int):
@@ -23,11 +21,11 @@ class ImportResult:
 
 class WineNeighborsImportService:
     """
-    CSV의 (wine_id, neighbor_wine_id, rank, final_score, text_sim, taste_sim)을
+    CSV의 (wine_id, neighbor_wine_id, final_score, text_sim, taste_sim)을
     wine_neighbors 테이블에 배치 업서트로 입력.
     - 자기 자신(neighbor=w)인 행 제거
-    - 중복 페어는 rank 가장 낮은/score 높은 값으로 집계
-    - CHUNK 단위로 executemany
+    - 중복 페어는 score/sim 최대값으로 집계
+    - CHUNK 단위 executemany
     """
 
     def __init__(self, session: Session, chunk_size:int = 1000):
@@ -47,7 +45,6 @@ class WineNeighborsImportService:
         p = Path(csv_path)
         logger.info(f"[wine_neighbors] CSV 로드: {p}")
         df = pd.read_csv(p)
-        # 컬럼명 공백 제거/BOM 제거
         df.columns = [c.strip().lstrip("\ufeff") for c in df.columns]
         return df
 
@@ -61,14 +58,13 @@ class WineNeighborsImportService:
         # 타입 캐스팅
         df["wine_id"] = pd.to_numeric(df["wine_id"], errors="coerce").astype("Int64")
         df["neighbor_wine_id"] = pd.to_numeric(df["neighbor_wine_id"], errors="coerce").astype("Int64")
-        df["rank"] = pd.to_numeric(df["rank"], errors="coerce").astype("Int64")
         df["final_score"] = pd.to_numeric(df["final_score"], errors="coerce")
         df["text_sim"] = pd.to_numeric(df["text_sim"], errors="coerce")
         df["taste_sim"] = pd.to_numeric(df["taste_sim"], errors="coerce")
 
         # 기본 유효성: 필수값 결측 제거
         before = len(df)
-        df = df.dropna(subset=["wine_id", "neighbor_wine_id", "rank", "final_score"])
+        df = df.dropna(subset=["wine_id", "neighbor_wine_id", "final_score"])
         after = len(df)
         if before - after > 0:
             logger.warning(f"[wine_neighbors] 결측으로 {before - after}행 제거")
@@ -79,23 +75,20 @@ class WineNeighborsImportService:
         if before - len(df) > 0:
             logger.warning(f"[wine_neighbors] 자기 자신 페어 {before - len(df)}행 제거")
 
-        # 음수 rank 제거, 음수 score 제거
-        df = df[(df["rank"] >= 0) & (df["final_score"] >= 0)]
+        # 음수 score 제거
+        df = df[df["final_score"] >= 0]
 
-        # 중복 페어 처리: (wine_id, neighbor_wine_id) 기준
-        # - rank는 최소값(더 앞선 이웃 우선)
-        # - final_score/text_sim/taste_sim은 최대값
+        # 중복 페어 처리: (wine_id, neighbor_wine_id) 기준 score/sim 최대값
         df = (df
               .groupby(["wine_id", "neighbor_wine_id"], as_index=False)
               .agg({
-                  "rank": "min",
                   "final_score": "max",
                   "text_sim": "max",
                   "taste_sim": "max"
               }))
 
-        # Int64 -> int 변환(결측 제거 이후 안전)
-        for col in ["wine_id", "neighbor_wine_id", "rank"]:
+        # Int64 -> int 변환
+        for col in ["wine_id", "neighbor_wine_id"]:
             df[col] = df[col].astype(int)
 
         logger.info(f"[wine_neighbors] 정리된 행 수: {len(df):,}")
@@ -105,25 +98,30 @@ class WineNeighborsImportService:
         total = len(df)
         inserted, updated, skipped = 0, 0, 0
 
+        # VALUES() 대신 별칭(new) 사용 (MySQL 8.0.20+ 호환)
         sql = text("""
             INSERT INTO wine_neighbors
-                (wine_id, neighbor_wine_id, rank, final_score, text_sim, taste_sim)
+                (wine_id, neighbor_wine_id, final_score, text_sim, taste_sim)
             VALUES
-                (:wine_id, :neighbor_wine_id, :rank, :final_score, :text_sim, :taste_sim)
+                (:wine_id, :neighbor_wine_id, :final_score, :text_sim, :taste_sim)
+            AS new
             ON DUPLICATE KEY UPDATE
-                -- 더 좋은 값으로 갱신하는 정책 (필요시 조정)
-                rank = LEAST(VALUES(rank), rank),
-                final_score = GREATEST(VALUES(final_score), final_score),
-                text_sim = COALESCE(GREATEST(VALUES(text_sim), text_sim), VALUES(text_sim), text_sim),
-                taste_sim = COALESCE(GREATEST(VALUES(taste_sim), taste_sim), VALUES(taste_sim), taste_sim)
+                final_score = GREATEST(new.final_score, wine_neighbors.final_score),
+                text_sim    = COALESCE(
+                                GREATEST(new.text_sim, wine_neighbors.text_sim),
+                                new.text_sim, wine_neighbors.text_sim
+                            ),
+                taste_sim   = COALESCE(
+                                GREATEST(new.taste_sim, wine_neighbors.taste_sim),
+                                new.taste_sim, wine_neighbors.taste_sim
+                            )
         """)
 
-        # executemany에 들어갈 dict 리스트 생성
+
         rows: Iterable[Dict[str, Any]] = (
             {
                 "wine_id": int(r.wine_id),
                 "neighbor_wine_id": int(r.neighbor_wine_id),
-                "rank": int(r.rank),
                 "final_score": float(r.final_score),
                 "text_sim": None if pd.isna(r.text_sim) else float(r.text_sim),
                 "taste_sim": None if pd.isna(r.taste_sim) else float(r.taste_sim),
@@ -147,15 +145,9 @@ class WineNeighborsImportService:
         return ImportResult(total=total, inserted=inserted, updated=updated, skipped=skipped)
 
     def _exec_chunk(self, sql, chunk: list[Dict[str, Any]]) -> Tuple[int, int]:
-        """
-        MySQL은 executemany 반환값이 '전체 영향 row 수'일 수 있어 삽입/갱신 정확 분리는 어렵습니다.
-        여기서는 대략치로만 로깅합니다.
-        """
         res = self.session.execute(sql, chunk)
-        # 커밋은 큰 덩어리마다
         self.session.commit()
         rowcount = res.rowcount or 0
-        # 대략 절반을 삽입, 절반을 갱신으로 추정
         est_ins = max(0, rowcount // 2)
         est_upd = rowcount - est_ins
         return est_ins, est_upd
