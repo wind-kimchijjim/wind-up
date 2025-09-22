@@ -579,7 +579,6 @@ function closeReviewModal() {
 .fa-star {
   color: #ccc;
   transition: transform 0.2s ease, color 0.2s ease;
-  cursor: pointer;
 }
 
 .fa-star.on {
@@ -587,8 +586,28 @@ function closeReviewModal() {
 }
 
 .fa-star:hover {
-  transform: scale(1.2);
   color: #ffb84d; /* 호버 시 색상 */
+}
+
+/* 조회 모드: 그냥 보여주기만 */
+.stars .fa-star {
+  color: #ccc;
+  cursor: default;
+  pointer-events: none;   /* 마우스 이벤트 막기 */
+}
+.stars .fa-star.on {
+  color: #f5a623;
+}
+
+/* 수정 모드: 인터랙션 허용 */
+.stars.editable .fa-star {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.stars.editable .fa-star:hover {
+  transform: scale(1.2);
+  color: #ffb84d;
 }
 
 
