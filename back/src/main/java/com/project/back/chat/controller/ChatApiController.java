@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/chat")
 @RequiredArgsConstructor
@@ -22,10 +24,10 @@ public class ChatApiController {
     @PostMapping("/sessions/{sessionId}/messages")
     @Operation(summary = "채팅 메시지 전달 및 답변 수신 API")
     public BaseResponse<ClientWineRecommendationResponse> getRecommendChat(
-            @RequestBody WineRecommendationRequest request,
-            @PathVariable Integer sessionId
+            @RequestBody String message,
+            @PathVariable String sessionId
     ) {
-        ClientWineRecommendationResponse response = chatService.getRecommendChat(request);
+        ClientWineRecommendationResponse response = chatService.getRecommendChat(sessionId, message);
         return new BaseResponse<>(response);
     }
 
@@ -33,8 +35,7 @@ public class ChatApiController {
     @PostMapping("/sessions")
     @Operation(summary = "새로운 채팅 세션 생성 API")
     public BaseResponse<?> startNewRecommendChat() {
-
-        return new BaseResponse<>();
+        String sessionId = chatService.getNewSessionId();
+        return new BaseResponse<>(Map.of("sessionId", sessionId));
     }
-
 }

@@ -2,6 +2,8 @@ package com.project.back.chat.dto.request;
 
 import lombok.*;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -9,5 +11,5 @@ import lombok.*;
 @Builder
 public class WineRecommendationRequest {
     String message;
-    String[] context;
+    List<ChatMessageDto> context;
 }
