@@ -90,9 +90,18 @@ import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
 /* 페이지 스크롤 고정 */
-onMounted(() => {
+onMounted(async () => {
   document.body.style.overflow = 'hidden'
+
+  try {
+    const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions')
+    sessionId.value = res.data.result.sessionId
+    console.log('✅ 새 세션 생성:', sessionId.value)
+  } catch (err) {
+    console.error('❌ 세션 생성 실패:', err)
+  }
 })
+
 onUnmounted(() => {
   document.body.style.overflow = ''
 })
@@ -109,8 +118,10 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 const messages = ref([])
 const draft = ref('')
 const loading = ref(false)
+const sessionId = ref(null)
 
 const md = new MarkdownIt({
+  html: true,
   breaks: true // 엔터를 <br>로
 })
 
@@ -159,10 +170,8 @@ async function send() {
 
   try {
     const res = await axios.post(
-      'https://j13e201.p.ssafy.io/api/v1/chat/sessions/1/messages',
-      {
+      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/messages`,      {
         message: text,
-        context: []
       }
     )
 
