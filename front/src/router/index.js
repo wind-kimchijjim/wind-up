@@ -8,6 +8,14 @@ import LoadingPage from '@/views/LoadingPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    // 브라우저의 뒤로/앞으로 버튼을 사용한 경우 이전 스크롤 위치 유지
+    if (savedPosition) {
+      return savedPosition
+    }
+    // 그 외의 경우 페이지 맨 위로 즉시 이동
+    return { top: 0 }
+  },
   routes: [
     { path: '/', name: 'MainPage', component: () => import('@/views/MainPage.vue') },
     { path: '/wines/:id', name: 'WineDetail', component: () => import('@/views/WineDetail.vue') },

@@ -46,7 +46,7 @@
         <img class="wine-set" :src="wineSetImg" alt="" aria-hidden="true" />
         <div class="hello-wrap">
           <p class="hello">반갑습니다,</p>
-          <h1 class="username">김치찜맛 와인님!</h1>
+          <h1 class="username">{{ nickname }}님!</h1>
         </div>
       </section>
 
@@ -579,7 +579,6 @@ function closeReviewModal() {
 .fa-star {
   color: #ccc;
   transition: transform 0.2s ease, color 0.2s ease;
-  cursor: pointer;
 }
 
 .fa-star.on {
@@ -587,8 +586,174 @@ function closeReviewModal() {
 }
 
 .fa-star:hover {
-  transform: scale(1.2);
   color: #ffb84d; /* 호버 시 색상 */
+}
+
+/* 조회 모드: 그냥 보여주기만 */
+.stars .fa-star {
+  color: #ccc;
+  cursor: default;
+  pointer-events: none;   /* 마우스 이벤트 막기 */
+}
+.stars .fa-star.on {
+  color: #f5a623;
+}
+
+/* 수정 모드: 인터랙션 허용 */
+.stars.editable .fa-star {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.stars.editable .fa-star:hover {
+  transform: scale(1.2);
+  color: #ffb84d;
+}
+
+
+/* 리뷰 본문 */
+.review-card .content {
+  font-size: 17px;
+  color: #3a2c28;
+  margin: 0 0 6px;
+}
+.review-card .date {
+  font-size: 12px;
+  color: #999;
+}
+
+/* 리스트 점 제거 */
+.review-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* textarea 개선 */
+.review-edit-textarea {
+  margin-top: 12px;
+  background: #8a6f5d;
+  color: #fff;
+  border: none;
+  font-size: 22px;
+  font-weight: bold;
+  color: #333;
+  cursor: pointer;
+}
+.close-btn:hover {
+  color: #8a6f5d;
+}
+
+.modal, 
+.modal button, 
+.modal textarea {
+  font-family: 'ONEMobileLight', sans-serif;
+}
+
+/* ===== 리뷰 카드 ===== */
+.review-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 12px 25px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  border: 1px solid #dccbbf7a;
+}
+
+/* 리뷰 상단 */
+/* 상단: 와인 이름 + 별점 */
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0px;
+  margin-bottom: 10px;
+}
+.wine-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #3a2c28;
+  margin: 0;
+}
+
+/* 하단: 날짜 + 버튼 */
+.review-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 13px;
+}
+.review-footer .date {
+  font-size: 12px;
+  color: #999;
+}
+.review-footer .review-actions {
+  display: flex;
+  gap: 6px;
+}
+.review-footer .review-actions button {
+  background: none;
+  border: none;
+  font-size: 12px;
+  color: #5a463a;
+  cursor: pointer;
+  padding: 0;
+}
+
+.review-footer .review-actions button:hover {
+  color: inherit; /* 기본색 유지 */
+}
+
+/* 수정 버튼만 따로 */
+.review-footer .review-actions button.edit:hover {
+  color: #8a6f5d; /* 갈색 톤 (예시) */
+}
+
+/* 삭제 버튼은 여전히 빨간색 */
+.review-footer .review-actions .danger:hover {
+  color: #c83232;
+}
+
+
+/* 별점 공통 */
+.stars {
+  display: flex;
+  gap: 4px;
+  font-size: 20px;
+}
+
+.fa-star {
+  color: #ccc;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.fa-star.on {
+  color: #f5a623; /* 기본 별 색 */
+}
+
+.fa-star:hover {
+  color: #ffb84d; /* 호버 시 색상 */
+}
+
+/* 조회 모드: 그냥 보여주기만 */
+.stars .fa-star {
+  color: #ccc;
+  cursor: default;
+  pointer-events: none;   /* 마우스 이벤트 막기 */
+}
+.stars .fa-star.on {
+  color: #f5a623;
+}
+
+/* 수정 모드: 인터랙션 허용 */
+.stars.editable .fa-star {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.stars.editable .fa-star:hover {
+  transform: scale(1.2);
+  color: #ffb84d;
 }
 
 

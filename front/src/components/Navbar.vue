@@ -45,7 +45,7 @@
     <div class="mobile-drawer" v-show="open">
       <ul class="menu mobile">
         <li><router-link to="/" @click.native="open=false">Home</router-link></li>
-        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
+        <li><router-link to="/ChatBot" @click.native="open=false">ChatBot</router-link></li>        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
         <li><router-link to="/mypage" @click.native="open=false">Mypage</router-link></li>
         <li><router-link to="/login" @click.native="open=false">Login</router-link></li>
       </ul>
