@@ -1,0 +1,10 @@
+package com.project.back.chat.service;
+
+import com.project.back.chat.dto.response.WineRecommendationDto;
+
+import java.util.List;
+
+public interface ChatRedisService {
+    public void saveUserMessage(String sessionId, String message);
+    public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine);
+}

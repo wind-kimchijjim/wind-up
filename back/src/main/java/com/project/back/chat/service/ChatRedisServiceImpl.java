@@ -1,0 +1,43 @@
+package com.project.back.chat.service;
+
+import com.project.back.chat.dto.request.ChatMessageDto;
+import com.project.back.chat.dto.response.WineRecommendationDto;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ChatRedisServiceImpl implements ChatRedisService{
+
+    private final RedisTemplate<String, Object> redisTemplate;
+    private static final String CHAT_KEY_PREFIX = "chat-wine-recommend:";
+    private static final int MAX_CHAT_HISTORY = 100;  // 메시지는 최대 100개만 유지
+
+    private final String USER = "USER";
+    private final String AI = "ASSISTANT";
+
+
+    @Override
+    public void saveUserMessage(String sessionId, String message) {
+        ChatMessageDto userMsg = new ChatMessageDto(USER, message);
+        saveChatMessage(sessionId, userMsg);
+
+    }
+
+    @Override
+    public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine) {
+        ChatMessageDto aiMsg = new ChatMessageDto(AI, message, recommendWine);
+        saveChatMessage(sessionId, aiMsg);
+    }
+
+    private void saveChatMessage(String sessionId, ChatMessageDto message) {
+        String chatKey = CHAT_KEY_PREFIX + sessionId;
+        redisTemplate.opsForList().rightPush(chatKey, message);
+        redisTemplate.opsForList().trim(chatKey, -MAX_CHAT_HISTORY, -1);
+        redisTemplate.expire(chatKey, Duration.ofHours(24));
+    }
+}
