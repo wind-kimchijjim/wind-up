@@ -116,9 +116,9 @@
 import { ref } from 'vue'
 import WineCard from '@/components/WineCard.vue'
 
-import ivyImg     from '@/assets/Mypage/tree.png'
-import wineSetImg from '@/assets/Mypage/wineset.png'
-import avatarPng  from '@/assets/Mypage/ham_modal.png'
+import ivyImg     from '@/assets/MyPage/tree.png'
+import wineSetImg from '@/assets/MyPage/wineset.png'
+import avatarPng  from '@/assets/MyPage/ham_modal.png'
 
 import { onMounted, onUnmounted } from 'vue'
 
