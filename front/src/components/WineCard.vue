@@ -46,7 +46,7 @@ const props = defineProps({
   type:       { type: String, required: true },
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
-  imgUrl:     { type: String, default: '' },   // 👈 백엔드에서 내려주는 이미지 URL
+  imgUrl:     { type: String, default: '' }, 
   clickable:  { type: Boolean, default: false },
   showButton: { type: Boolean, default: true },
 })
@@ -89,8 +89,8 @@ const fallbackImages = {
 }
 
 const wineImage = computed(() => {
-  if (props.imageUrl && props.imageUrl.trim() !== '') {
-    return props.imageUrl
+  if (props.imgUrl && props.imgUrl.trim() !== '') {
+    return props.imgUrl
   }
   return fallbackImages[props.type] || new URL('@/assets/와인 목록 페이지/햄스터_찐한버전.png', import.meta.url).href
 })
