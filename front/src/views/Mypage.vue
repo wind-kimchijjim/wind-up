@@ -223,12 +223,21 @@ const wines = ref([
   { id: 2, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
   { id: 3, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
   { id: 4, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' },
+  { id: 5, name: '와인1', type: '레드', rating: 4.3, price: 32000, image: '' },
+  { id: 6, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
+  { id: 7, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
+  { id: 8, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' },
 ])
 
 // 더미 리뷰
 const reviews = ref([
   { id: 1, wineName: '와인1', rate: 4, title: '가볍고 과실향 상큼! 입문자 추천', date: '2025-09-18' },
   { id: 2, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+  { id: 3, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+  { id: 4, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+  { id: 5, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+  { id: 6, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
+  { id: 7, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
 ])
 
 /* ===== 리뷰 수정 상태 ===== */
@@ -455,7 +464,7 @@ function closeReviewModal() {
 .modal {
   background: #fff;
   border-radius: 14px 14px 0 0;   /* 위쪽만 둥글게 */
-  padding: 20px;
+  padding: 0 20px 20px 20px;
   width: 100%;
   max-width: 1200px;
   height: 70vh;                   /* 바텀시트 높이 */
@@ -477,12 +486,16 @@ function closeReviewModal() {
   box-sizing: border-box;
 }
 .modal-head {
+  position: sticky;
+  width: 100%;
+  top: 0;                  /* 상단 고정 */
+  background: #fff;        /* 스크롤 내려도 뒷배경 안 비치게 */
+  z-index: 20;             /* 카드보다 위에 올라오게 */
   color:#3a2c28;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  margin-left: 13px;
+  padding: 12px 12px 0px 12px;
   border-bottom: 1px solid #dccbbf7a;
 }
 
@@ -708,7 +721,7 @@ function closeReviewModal() {
 /* ===== 존햄 모달 뿅 ===== */
 .hamster-bubble {
   position: absolute;
-  top: 14.5%;     /* 모달 위 살짝 */
+  top: 17.2%;     /* 모달 위 살짝 */
   right: 12%;   /* 모달 오른쪽 살짝 */
   display: flex;
   align-items: flex-end;
