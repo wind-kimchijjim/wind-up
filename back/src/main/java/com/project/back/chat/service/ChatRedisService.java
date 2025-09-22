@@ -9,4 +9,6 @@ public interface ChatRedisService {
     public void saveUserMessage(String sessionId, String message);
     public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine);
     public List<ChatMessageDto> getRecentChatHistory(String sessionId, int limit);
+    public List<ChatMessageDto> getRecentChatHistoryWithCursor(String sessionId, int cursor, int limit);
+    public List<ChatMessageDto> getAllChatHistory(String sessionId);
 }
