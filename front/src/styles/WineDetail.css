@@ -1,52 +1,19 @@
-/* src/styles/WineDetail.css */
-
 /* ================= 공통 변수 ================= */
-/* ★ CHANGED: 왼쪽 image-box 높이를 변수로 관리 */
-:root {
-  --imageBoxH: 500px; /* 필요 시 500px 대신 원하는 값으로 조정 */
-}
+:root { --imageBoxH: 500px; }
 
 /* ===== 페이지 레이아웃 ===== */
-.wine-page {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 100px 12px 80px 40px; /* 상단바 높이만큼 top 패딩 추가 */
-}
-.top-grid {
-  display: grid;
-  grid-template-columns: 480px 1fr; /* 이미지 / 콘텐츠 */
-  gap: 32px;
-  align-items: start;
-  margin-left: -12px;
-  margin-right: 12px;
-}
+.wine-page { max-width: 1440px; margin: 0 auto; padding: 100px 12px 80px 40px; }
+.top-grid { display: grid; grid-template-columns: 480px 1fr; gap: 32px; align-items: start; margin-left: -12px; margin-right: 12px; }
 .col { min-width: 0; }
 
 /* ===== 이미지 영역 ===== */
-.image-col {
-  display: flex;
-  justify-content: flex-start;
-}
+.image-col { display: flex; justify-content: flex-start; }
 .image-box {
-  background: #fff;
-  padding-block: 40px;
-  padding-inline: 110px;
-  box-sizing: border-box;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0,0,0,.08);
-
-  max-width: 350px;
-  height: var(--imageBoxH);   /* ★ CHANGED: 고정값 → 변수 */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: -8px;
+  background: #fff; padding-block: 40px; padding-inline: 110px; box-sizing: border-box;
+  border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  max-width: 350px; height: var(--imageBoxH); display: flex; align-items: center; justify-content: center; margin-left: var(--imageShiftX);  /* <- 오른쪽으로 이동 */
 }
-.image-box img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
+.image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 /* ===== 본문 상단 ===== */
 .content-col { margin-left: -50px; }
@@ -55,71 +22,28 @@
 .title { font-size: 32px; font-weight: 800; margin: 4px 0 8px; }
 .rating-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
 .price { font-size: 20px; font-weight: 800; margin: 10px 0; }
-.desc { color: #444; line-height: 1.6; margin: 0; } /* ★ CHANGED: 아래 2열 레이아웃과 간격을 블록에서 조절 */
+.desc { color: #444; line-height: 1.6; margin: 0; }
 
-/* ===== ★ CHANGED: desc 아래부터 2열 레이아웃 ===== */
+/* ===== desc 아래 2열 레이아웃 ===== */
 .content-two-col{
   display: grid;
-  grid-template-columns: 1fr 260px;  /* 왼쪽 유동 / 오른쪽 고정 폭 */
+  grid-template-columns: 1fr 260px;
+  grid-template-areas:
+    "desc desc"
+    "features features"
+    "left specs";
   column-gap: 24px;
   align-items: start;
-  min-height: var(--imageBoxH);      /* 왼쪽 image-box 하단과 스펙카드 하단을 맞춤 */
-  margin-top: 0;                     /* desc 바로 밑에 붙임 */
+  min-height: var(--imageBoxH);
+  margin-top: 0;
 }
-.left-col{
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+.desc.bleed{ grid-area: desc; }
+.features-clip.bleed{ grid-area: features; }
 
-/* 특징 (가로 한줄) */
-.features-clip{
-  position: relative;
-  width: 520px;            /* 필요 시 조정 */
-}
-.features-clip::after{
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 520px;
-  right: 0;
-  height: 100%;
-  background: #f7f0e3;     /* 페이지 배경색과 동일 */
-  pointer-events: none;
-}
-.features-row{
-  display: flex;
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  gap: 20px;
-}
-.feature { display: flex; align-items: center; gap: 8px; }
-.feature .label { font-weight: 700; }
-.dots { display: flex; gap: 4px; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: #ddd; }
-.dot.active { background: #333; }
-
-/* 아로마/음식매칭 */
-.tags-blocks { display: flex; flex-direction: column; gap: 18px; }
-.tag-block h4 { margin: 0 0 8px; font-size: 14px; color: #6b5c45; }
-.chip-list { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0; }
-.chip { background: #f3f1eb; border: 1px solid #e5e1d8; color: #333; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
-
-/* ★ CHANGED: 비슷한 와인 타이틀 */
-.similar-title{
-  margin: 6px 0 4px;
-  font-size: 14px;
-  color: #6b5c45;
-  font-weight: 700;
-}
-
-/* 스펙 카드 — sticky 해제 */
-.specs-card {
-  background: #fff;
-  border: 1px solid #efe9df;
-  border-radius: 12px;
-  padding: 16px;
-  position: static;  /* ★ CHANGED: sticky → static (스크롤 고정 제거) */
+/* 좌/우 */
+.left-col{ grid-area: left; display: flex; flex-direction: column; gap: 14px; }
+.specs-card{
+  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 16px; position: static; margin-top: 0;
 }
 .specs { list-style: none; padding: 0; margin: 0; }
 .specs li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; gap: 12px; }
@@ -127,96 +51,110 @@
 .specs li span { color: #6b6b6b; }
 .specs li b { color: #2c2c2c; }
 
-/* ===== 리뷰 (카드 스타일) ===== */
-.reviews-wrap { margin-top: 42px; }
-.reviews-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.reviews-header h3 { font-size: 20px; margin: 0; }
-.reviews-header h3 small { color: #888; font-weight: 400; }
-.reviews-actions { display: flex; gap: 10px; align-items: center; }
-.reviews-actions select { height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
+/* ===== 특징 (가로 한줄) ===== */
+.features-clip{ position: relative; width: 100%; }
+.features-clip::after{ display:none; }
+.features-row{
+  display: flex; flex-wrap: nowrap; white-space: nowrap;
+  /* ✅ 오타 수정: 50vw → 5vw (너무 넓어지는 문제 방지) */
+  gap: clamp(28px, 5vw, 100px);
+}
+.feature { display: flex; align-items: center; gap: 8px; }
+.feature .label { font-weight: 700; }
+.dots { display: flex; gap: 4px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: #ddd; }
+.dot.active { background: #333; }
 
-.btn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.btn.ghost { background: #fff; color: #1d1d1f; border-color: #d8d4cc; }
+/* ===== 아로마/음식매칭 ===== */
+.tags-blocks { display: flex; flex-direction: column; gap: 18px; }
+.tag-block h4 { margin: 0 0 8px; font-size: 14px; color: #6b5c45; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.chip { background: #f3f1eb; border: 1px solid #e5e1d8; color: #333; padding: 6px 12px; border-radius: 10px; font-size: 13px; }
 
-.review-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.review-card { background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
-.review-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.stars .star { color: #ddd; font-size: 18px; }
-.stars .star.on { color: #ffb400; }
-.review-card .name { color: #333; font-weight: 600; margin-left: auto; }
-.review-actions { display: flex; gap: 6px; margin-left: 8px; }
-.icon-btn { background: #faf9f6; border: 1px solid #e7e2d7; color: #333; font-size: 12px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
-.icon-btn:hover { background: #f1eee7; }
-.icon-btn.danger { border-color: #f0d2cf; color: #b44a43; background: #fff7f6; }
-.icon-btn.danger:hover { background: #ffeceb; }
-.review-card .content { color: #444; line-height: 1.6; margin: 6px 0 10px; }
-.review-card .date { color: #8b8b8b; font-size: 12px; }
-.review-edit-textarea {
+/* 비슷한 와인 타이틀 */
+.similar-title{ margin: 6px 0 4px; font-size: 14px; color: #6b5c45; font-weight: 700; }
+
+/* ===== 모달 (복구됨) ===== */
+.modal-overlay{
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.34);
+  z-index: 9999; /* 네비 등 어떤 요소 위에도 오도록 */
+  padding: 20px;
+}
+.modal-card{
+  background: #fff; width: 100%; max-width: 560px; border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  border: 1px solid #efe9df; outline: none;
+  display: flex; flex-direction: column;
+  max-height: 80vh; overflow: auto; box-sizing: border-box;
+}
+.modal-header{ display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #f1ede6; }
+.modal-header h3{ margin: 0; font-size: 20px; }
+.modal-close{ background: transparent; border: 0; font-size: 20px; cursor: pointer; line-height: 1; }
+.modal-body{ padding: 16px 18px; display: grid; gap: 14px; box-sizing: border-box; }
+.modal-footer{ display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid #f1ede6; }
+
+/* 별점 공통 */
+.rating-label{ font-weight: 700; color: #6b5c45; }
+.stars-wrap{ display: flex; align-items: center; gap: 8px; }
+.rating-input{ display: flex; gap: 0; }
+.star-btn{ background: transparent; border: 0; padding: 0 3px; cursor: pointer; line-height: 1; width: 32px; height: 32px; }
+.star-stack{ position: relative; display: inline-block; width: 32px; height: 32px; }
+.star-base,.star-fill{ position: absolute; inset: 0; font-size: 28px; line-height: 32px; text-align: center; pointer-events: none; }
+.star-base{ color: #ddd; }
+.star-fill{ color: #ffb400; width: 0; overflow: hidden; white-space: nowrap; transition: width .08s linear; will-change: width; }
+.rating-text{ display: inline-block; height: 32px; line-height: 32px; font-size: 14px; font-weight: 700; color: #333; margin-left: 4px; }
+
+/* 리뷰 공통 */
+.reviews-wrap{ margin-top: 42px; }
+.reviews-header{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.reviews-header h3{ font-size: 20px; margin: 0; }
+.reviews-header h3 small{ color: #888; font-weight: 400; }
+.reviews-actions{ display: flex; gap: 10px; align-items: center; }
+.reviews-actions select{ height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
+.btn{ height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
+.btn:disabled{ opacity: .4; cursor: not-allowed; }
+.btn.ghost{ background: #fff; color: #1d1d1f; border-color: #d8d4cc; }
+
+.review-list{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.review-card{ background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
+.review-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.stars .star{ color: #ddd; font-size: 18px; }
+.stars .star.on{ color: #ffb400; }
+.review-card .name{ color: #333; font-weight: 600; margin-left: auto; }
+.review-actions{ display: flex; gap: 6px; margin-left: 8px; }
+.icon-btn{ background: #faf9f6; border: 1px solid #e7e2d7; color: #333; font-size: 12px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.icon-btn:hover{ background: #f1eee7; }
+.icon-btn.danger{ border-color: #f0d2cf; color: #b44a43; background: #fff7f6; }
+.icon-btn.danger:hover{ background: #ffeceb; }
+.review-card .content{ color: #444; line-height: 1.6; margin: 6px 0 10px; }
+.review-card .date{ color: #8b8b8b; font-size: 12px; }
+
+
+.review-edit-textarea{
   width: 100%; max-width: 100%; box-sizing: border-box; resize: none; min-height: 90px;
   border-radius: 10px; border: 1px solid #e5e1d8; padding: 10px 12px; background: #fff; font-size: 14px; color: #2d2d2d;
 }
-.review-edit-textarea:focus { outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
-.edit-help { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 6px; }
-.edit-actions { display: flex; gap: 8px; margin-top: 10px; }
-.reviews-footer { display: flex; justify-content: center; margin-top: 18px; }
 
-/* ===== 모달 ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.34); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
-.modal-card {
-  background: #fff; width: 100%; max-width: 560px; border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 1px solid #efe9df; outline: none;
-  display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
-}
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #f1ede6; }
-.modal-header h3 { margin: 0; font-size: 20px; }
-.modal-close { background: transparent; border: 0; font-size: 20px; cursor: pointer; line-height: 1; }
-.modal-body { padding: 16px 18px; display: grid; gap: 14px; max-height: calc(80vh - 120px); overflow: auto; box-sizing: border-box; }
-
-.rating-label { font-weight: 700; color: #6b5c45; }
-.stars-wrap { display: flex; align-items: center; gap: 8px; }
-.rating-input { display: flex; gap: 0; }
-.star-btn { background: transparent; border: 0; padding: 0 3px; cursor: pointer; line-height: 1; width: 32px; height: 32px; }
-.star-stack { position: relative; display: inline-block; width: 32px; height: 32px; }
-.star-base, .star-fill {
-  position: absolute; inset: 0; font-size: 28px; line-height: 32px; text-align: center; pointer-events: none;
-}
-.star-base { color: #ddd; }
-.star-fill { color: #ffb400; width: 0; overflow: hidden; white-space: nowrap; transition: width .08s linear; will-change: width; }
-.rating-text { display: inline-block; height: 32px; line-height: 32px; font-size: 14px; font-weight: 700; color: #333; margin-left: 4px; }
-
-.textarea-label { font-weight: 700; color: #6b5c45; }
-.review-textarea {
-  display: block; width: 100%; max-width: 100%; box-sizing: border-box; resize: none; min-height: 120px;
-  border-radius: 12px; border: 1px solid #e5e1d8; padding: 12px 14px; background: #fff; font-size: 14px; color: #2d2d2d;
-}
-.review-textarea:focus { outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
-.field-help { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-.counter { color: #6b6b6b; }
-.counter.invalid { color: #d06b63; font-weight: 700; }
-.hint { color: #9b9b9b; }
-.error-msg { color: #d06b63; font-weight: 700; margin-top: -6px; }
-.modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid #f1ede6; }
+.review-edit-textarea:focus{ outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
+.edit-help{ display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 6px; }
+.edit-actions{ display: flex; gap: 8px; margin-top: 10px; }
+.reviews-footer{ display: flex; justify-content: center; margin-top: 18px; }
 
 /* ===== 음식매칭 아래 카드 그리드 ===== */
-.cards.detail-cards{
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 8px;
-}
-.cards.detail-cards > * { min-width: 0; }
+.cards.detail-cards{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.cards.detail-cards > *{ min-width: 0; }
 
 /* ===== 반응형 ===== */
-@media (max-width: 1200px){
-  .cards.detail-cards{ grid-template-columns: repeat(3, minmax(0,1fr)); }
-}
+@media (max-width: 1200px){ .cards.detail-cards{ grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (max-width: 1024px){
   .content-two-col{
-    grid-template-columns: 1fr;  /* ★ CHANGED: 한 열로 쌓기 */
-    min-height: auto;            /* 높이 강제 해제 */
+    grid-template-columns: 1fr;
+    grid-template-areas: "desc" "features" "left" "specs";
+    min-height: auto;
   }
-  .specs-card{ order: 2; margin-top: 8px; } /* 스펙은 내용 아래로 */
+  .specs-card{ order: 2; margin-top: 8px; }
   .cards.detail-cards{ grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 480px){
@@ -225,4 +163,33 @@
   .star-stack { width: 28px; height: 28px; }
   .star-base, .star-fill { font-size: 26px; line-height: 28px; }
   .rating-text { height: 28px; line-height: 28px; font-size: 13px; }
+}
+/* === 리뷰 모달: 헬퍼 텍스트(카운터/힌트) 더 작게 강제 === */
+.modal-body .field-help {
+  position: relative;
+  min-height: 18px;          /* 자리 확보(겹치지 않게) */
+  padding-top: 2px;
+}
+
+/* 왼쪽의 힌트 "최소 20자 이상, 최대 500자" */
+.modal-body .field-help .hint {
+  font-size: 12px !important;  /* 기본 16px을 확실히 눌러버림 */
+  line-height: 1.2;
+  color: #9b9b9b;
+}
+
+/* 오른쪽의 카운터 "0 / 500"  */
+.modal-body .field-help .counter {
+  font-size: 12px !important;  /* 기본 16px을 확실히 눌러버림 */
+  line-height: 1.2;
+  color: #d06b63;              /* 빨간 톤 */
+  font-weight: 700;
+  position: absolute;          /* 오른쪽 하단에 살짝 붙이기 */
+  right: 0;
+  bottom: -2px;
+}
+
+/* (옵션) 에러일 때 색만 더 진하게 */
+.modal-body .field-help .counter.invalid {
+  color: #c73e36;
 }

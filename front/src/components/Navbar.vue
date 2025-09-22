@@ -24,14 +24,12 @@
             </form>
           </transition>
         </div>
-        <router-link to="/chatbot" aria-label="chatbot">
-          <img :src="chatIcon" alt="chatbot" class="chat-img" />
-        </router-link>
       </div>
 
       <!-- 데스크톱 메뉴 -->
       <ul class="menu desktop">
         <li><router-link to="/">Home</router-link></li>
+        <li><router-link to="/ChatBot">ChatBot</router-link></li>
         <li><router-link to="/wines">Wines</router-link></li>
         <li><router-link to="/mypage">Mypage</router-link></li>
         <li><router-link to="/login">Login</router-link></li>
@@ -47,7 +45,7 @@
     <div class="mobile-drawer" v-show="open">
       <ul class="menu mobile">
         <li><router-link to="/" @click.native="open=false">Home</router-link></li>
-        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
+        <li><router-link to="/ChatBot" @click.native="open=false">ChatBot</router-link></li>        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
         <li><router-link to="/mypage" @click.native="open=false">Mypage</router-link></li>
         <li><router-link to="/login" @click.native="open=false">Login</router-link></li>
       </ul>
@@ -228,4 +226,7 @@ function onSearch() {
   .hamburger { display: block; }      /* 햄버거 표시 */
   .mobile-drawer { display: block; }  /* v-show 제어 대상 */
 }
+
+
+
 </style>
