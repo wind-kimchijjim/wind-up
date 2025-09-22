@@ -17,16 +17,16 @@
         <!-- 웰컴 버블 (둥근 사각형, 꼬리 없음) -->
         <div class="msg bot">
           <div class="bubble">
-            <p>안녕하세요 존 햄이에요 🐹</p>
-            <p>상황·분위기·맛을 말해주면 당신이 푹 빠질만한 와인을 골라드릴게요.</p>
-            <p class="hint">예: 친구랑 해변에서 마실 상큼한 와인 추천해줘</p>
+            안녕하세요 존 햄이에요 🐹<br>
+            상황·분위기·맛을 말해주면 당신이 푹 빠질만한 와인을 골라드릴게요.<br>
+            <span class="hint">예: 친구랑 해변에서 마실 상큼한 와인 추천해줘</span>
           </div>
         </div>
 
         <!-- 메시지들 -->
         <div v-for="(m, idx) in messages" :key="idx" class="msg" :class="m.role">
           <!-- 일반 텍스트 -->
-          <div v-if="!m.type" class="bubble" v-html="m.text"></div>
+          <div v-if="!m.type" class="bubble" v-html="renderMarkdown(m.text)"></div>
 
           <!-- 카드 메시지 -->
           <div v-else-if="m.type === 'cards'" class="cards-row">
@@ -49,24 +49,26 @@
         </div>
       </section>
 
-      <!-- 빠른 질문 -->
-      <section class="quick-tags">
-        <button v-for="(q, i) in quick" :key="i" class="tag" @click="useQuick(q)">
-          {{ q }}
-        </button>
-      </section>
+      <section class="composer-wrap">
+        <!-- 빠른 질문 -->
+        <section class="quick-tags">
+          <button v-for="(q, i) in quick" :key="i" class="tag" @click="useQuick(q)">
+            {{ q }}
+          </button>
+        </section>
 
-      <!-- 입력창 -->
-      <section class="composer">
-        <input
-          v-model="draft"
-          type="text"
-          :placeholder="placeholder"
-          @keydown.enter="send"
-        />
-        <button class="send" @click="send">
-          <img :src="img.sendIcon" alt="send" />
-        </button>
+        <!-- 입력창 -->
+        <section class="composer">
+          <input
+            v-model="draft"
+            type="text"
+            :placeholder="placeholder"
+            @keydown.enter="send"
+          />
+          <button class="send" @click="send">
+            <img :src="img.sendIcon" alt="send" />
+          </button>
+        </section>
       </section>
     </main>
 
@@ -76,8 +78,10 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { ref, nextTick, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import axios from 'axios'
+import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
 
 /* 에셋 */
@@ -86,9 +90,22 @@ import chairham from '@/assets/chat_bot/chairham.png'
 import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
-/* 페이지 스크롤 고정 */
+import { onMounted, onUnmounted } from 'vue'
+
+const route = useRoute()
+
 onMounted(() => {
   document.body.style.overflow = 'hidden'
+  
+  // 라우터 쿼리에서 메시지가 있으면 자동으로 전송
+  const initialMessage = route.query.message
+  if (initialMessage) {
+    draft.value = initialMessage
+    // 잠시 후 자동으로 전송
+    setTimeout(() => {
+      send()
+    }, 100)
+  }
 })
 onUnmounted(() => {
   document.body.style.overflow = ''
@@ -107,6 +124,19 @@ const messages = ref([])
 const draft = ref('')
 const loading = ref(false)
 
+const md = new MarkdownIt({
+  breaks: true // 엔터를 <br>로
+})
+
+function renderMarkdown(text) {
+  return md.render(text)
+}
+
+function preprocessText(text) {
+  // 마지막 줄바꿈(\n) 제거 후, 나머지 줄바꿈은 <br>로 변환
+  return text.replace(/\n+$/, '').replace(/\n/g, '<br>');
+}
+
 watch(messages, () => {
   scrollToBottom()
 })
@@ -119,11 +149,12 @@ function useQuick(text) {
 function scrollToBottom() {
   nextTick(() => {
     const el = document.querySelector('.chat-area')
-    if (el) {
-      el.scrollTop = el.scrollHeight   // 항상 맨 아래로
+    if (el && el.lastElementChild) {
+      el.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'end' })
     }
-  }, 30)
+  })
 }
+
 
 /* ✅ 서버 호출로 바꾼 send() */
 async function send() {
@@ -218,13 +249,13 @@ function goDetail(id) {
 
 /* 전역 바닥 */
 .floor-global {
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   height: var(--floor-h);
   background: #443333;
-  z-index: 4;
+  z-index: ;
 }
 
 /* ---- 1) 사이드바 ---- */
@@ -272,11 +303,12 @@ function goDetail(id) {
   flex-direction: column;
   position: relative;
   z-index: 5;
+  height: 100%;
 }
 
 /* 채팅영역 */
 .chat-area {
-  background: var(--ivory);
+  background: transparent;
   border-radius: 12px;
   padding: 16px;
   height: 66vh;
@@ -298,15 +330,23 @@ function goDetail(id) {
 
 /* 버블 */
 .msg .bubble {
+  line-height: 1.6;
+  font-size: 15px;
   background: #fff;
   border: 1px solid rgba(60, 40, 40, 0.08);
   padding: 12px 14px;
   border-radius: 14px;
   max-width: 720px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  /* white-space: pre-line;   */
 }
+
 .msg.user .bubble {
   background: hsl(50, 95%, 69%);
+}
+
+:deep(.msg .bubble p) {
+  margin:0;
 }
 
 .hint {
@@ -326,10 +366,16 @@ function goDetail(id) {
 
 /* 태그 + 입력 */
 .quick-tags {
-  margin: 0px;
   display: flex;
   gap: 10px;
-  flex-wrap: wrap;
+  overflow-x: auto;     /* ⬅ 창이 좁아도 가로 스크롤 */
+  white-space: nowrap;  /* ⬅ 줄바꿈 방지 */
+  padding-bottom: 4px;
+  background: transparent;
+}
+
+.quick-tags::-webkit-scrollbar {
+  height: 6px;          /* 스크롤바 얇게 */
 }
 .tag {
   padding: 8px 12px;
@@ -342,10 +388,20 @@ function goDetail(id) {
   color: #333;                               
 }
 
+.composer-wrap {
+  position: sticky;   /* 또는 fixed */
+  bottom: 0;
+  background: transparent;
+  padding: 8px 12px 12px;   /* 필요하면 여백 */
+  z-index: 100;        /* 위에 올라오도록 */
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .composer {
-  position: relative;
-  margin-top: 8px;
-  z-index: 50;
+  position: relative;  /* 버튼 위치 조정을 위해 유지 */
 }
 
 .composer input {
