@@ -13,16 +13,16 @@ public class WineRecommendationDto {
     private String name;
     private String type;
     private String vintage;
-    private String country;
-    private String region;
-    private String winery;
+//    private String country;
+//    private String region;
+//    private String winery;
     private Double price;
     private Double rating;
-    private String abv;
-    private String description;
+//    private String abv;
+//    private String description;
     private String imgUrl;
-    private String grapes;
-    private Double similarityScore;
-    private Double distance;
+//    private String grapes;
+//    private Double similarityScore;
+//    private Double distance;
 }
 
