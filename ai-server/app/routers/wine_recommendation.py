@@ -36,7 +36,7 @@ def get_similar_wines(
     items = [
         NeighborItem(
             neighbor_wine_id=r["neighbor_wine_id"],
-            rank=r.get("rank"),
+            # rank 제거
             final_score=r.get("final_score"),
             text_sim=r.get("text_sim"),
             taste_sim=r.get("taste_sim"),
@@ -51,10 +51,6 @@ def get_similar_wines(
 
 @router.post("/cf", response_model=CFResponse)
 def recommend_cf(payload: CFRequest):
-    """
-    협업 필터링 (ALS + fallback) 기반 추천
-    항상 Top-5만 반환
-    """
     FIXED_K = 5
     cf = CFService()
     out = cf.recommend(
@@ -63,7 +59,6 @@ def recommend_cf(payload: CFRequest):
         use_mmr=payload.use_mmr,
         enforce_same_type=payload.enforce_same_type,
     )
-
     return CFResponse(
         request_id=out["request_id"],
         pool_size=out["pool_size"],
@@ -74,7 +69,9 @@ def recommend_cf(payload: CFRequest):
                 summary=WineSummary(**it["summary"]) if it.get("summary") else None
             )
             for it in out["items"]
-        ]
+        ],
+        needs_likes=out.get("needs_likes", False),
+        message=out.get("message"),
     )
 
 # ==================== Popular Wines (LTR 기반) ====================
@@ -94,7 +91,18 @@ def get_popular_wines(db: Session = Depends(get_db)):
             LIMIT :limit
         """)
         rows = db.execute(sql, {"limit": FIXED_K}).mappings().all()
-        return [WineSummary(**r) for r in rows]
+        # 🔧 여기서 매핑을 명시적으로 해줘야 합니다.
+        return [
+            WineSummary(
+                wine_id=r["id"],
+                name=r["name"],
+                type=r["type"],
+                price=r["price"],
+                rating=float(r["rating"]) if r["rating"] is not None else None,
+                img_url=r["img_url"],
+            )
+            for r in rows
+        ]
 
     with open(model_path, "rb") as f:
         model = pickle.load(f)
