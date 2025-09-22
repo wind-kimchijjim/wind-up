@@ -19,32 +19,29 @@ export default {
   data() {
     return {
       gifKey: Date.now(),
-      gifDuration: 2.7, // gif 한 바퀴 도는 시간(초) - 필요시 조정
+      gifDuration: 2.1, // gif 시간을 2.1초로 설정
       gifTimeout: null
     };
   },
   methods: {
     onGifLoad() {
-      // gif가 로드되면 duration 후 이동 (gif의 실제 duration을 측정)
+      // gif가 로드되면 2.1초 후 이동
       if (this.gifTimeout) clearTimeout(this.gifTimeout);
-      const img = this.$refs.loadingGif;
-      let duration = this.gifDuration;
-      // gif의 loopCount와 duration을 추정 (브라우저에서 정확히 알 수 없으나, 대략적으로 naturalWidth/height로 체크)
-      // 혹시 duration을 props 등으로 전달받을 수도 있음
-      // fallback: 3초로 설정
-      if (img && img.naturalWidth > 0) {
-        // duration을 props로 전달받거나, 필요시 더 정확히 조정 가능
-        duration = 3.5;
-      }
+      
       this.gifTimeout = setTimeout(() => {
-        this.$router.replace({ name: 'ChatBot' });
-      }, duration * 1000);
+        // 쿼리 파라미터가 있으면 챗봇 페이지로 전달
+        const message = this.$route.query.message;
+        if (message) {
+          this.$router.replace({ name: 'ChatBot', query: { message } });
+        } else {
+          this.$router.replace({ name: 'ChatBot' });
+        }
+      }, this.gifDuration * 1000);
     }
   },
   beforeRouteEnter(to, from, next) {
     next(vm => {
       vm.gifKey = Date.now();
-      // gifKey가 바뀌면 <img :key>가 바뀌어 항상 새로 렌더링됨
     });
   },
   beforeRouteUpdate(to, from, next) {
