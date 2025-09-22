@@ -171,7 +171,7 @@ class LLMService:
             "messages": [
                 {
                     "role": "developer",
-                    "content": "당신은 와인 전문가입니다. 사용자의 요청을 정확히 분석하여 JSON 형식으로 응답해주세요."
+                    "content": PromptTemplates.set_john_ham_accent()
                 },
                 {
                     "role": "user",

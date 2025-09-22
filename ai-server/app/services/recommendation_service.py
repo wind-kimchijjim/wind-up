@@ -22,7 +22,7 @@ class RecommendationService:
                 if preferences:
                     try:
                         # KNN 모델로 와인 추천
-                        wine_recommendations = self.wine_knn_service.recommend_wines(preferences, k=5)
+                        wine_recommendations = self.wine_knn_service.recommend_wines(preferences, k=4)
                         llm_result['wine_recommendations'] = wine_recommendations
                         llm_result['recommendation_count'] = len(wine_recommendations)
                         
@@ -65,13 +65,13 @@ class RecommendationService:
         top_wine = recommendations[0]
         
         enhanced_response = f"{original_response}\n\n"
-        enhanced_response += f"가장 추천드리는 와인은 '{top_wine['name']}'입니다. "
-        enhanced_response += f"{top_wine['country']} {top_wine['region']}의 {top_wine['winery']}에서 만든 와인으로, "
-        enhanced_response += f"가격은 {top_wine['price']:,}원, 평점 {top_wine['rating']}점입니다."
+        # enhanced_response += f"저 존햄이 가장 추천드리는 와인은 '{top_wine['name']}'입니다. "
+        # enhanced_response += f"{top_wine['country']} {top_wine['region']}의 {top_wine['winery']}에서 만든 와인으로, "
+        # enhanced_response += f"가격은 {top_wine['price']:,}원, 평점 {top_wine['rating']}점입니다."
         
         # 추가 옵션이 있다면 안내
-        if len(recommendations) > 1:
-            enhanced_response += f"\n\n비슷한 스타일의 다른 와인 {len(recommendations)-1}개도 함께 추천드려요!"
+        # if len(recommendations) > 1:
+        #     enhanced_response += f"\n\n비슷한 스타일의 다른 와인 {len(recommendations)-1}개도 함께 추천드려요!"
         
         return enhanced_response
     
