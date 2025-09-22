@@ -188,6 +188,7 @@ async function send() {
           rating: w.rating,
           price: w.price,
           imgUrl: w.imgUrl,
+          vintage: w.vintage,
         }))
       })
       scrollToBottom()
