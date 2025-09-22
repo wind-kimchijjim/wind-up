@@ -186,7 +186,8 @@ async function send() {
           name: w.name,
           type: w.type,
           rating: w.rating,
-          price: w.price
+          price: w.price,
+          imgUrl: w.imgUrl,
         }))
       })
       scrollToBottom()
@@ -241,7 +242,7 @@ function goDetail(id) {
   bottom: 0;
   height: var(--floor-h);
   background: #443333;
-  z-index: ;
+  z-index: 1;
 }
 
 /* ---- 1) 사이드바 ---- */
