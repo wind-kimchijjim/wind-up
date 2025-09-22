@@ -195,12 +195,25 @@
 .top-bar select {
   width: 130px;
 }
- .wine-list {
+
+.wine-list {
   display: flex;
   flex-direction: column;
   gap: 36px;
   overflow-x: auto;
   min-width: 650px;
+}
+
+/* 로딩 및 에러 메시지 스타일 */
+.loading, .error {
+  text-align: center;
+  padding: 60px 20px;
+  font-size: 1.2rem;
+  color: #7c5e3b;
+}
+
+.error {
+  color: #d94a4a;
 }
 .wine-card {
   display: flex;
@@ -568,4 +581,39 @@
 .filter-group option {
   font-family: 'ONEMobileOTFRegular', sans-serif;
   font-weight: 500;
+}
+
+/* 검색 결과 영역 */
+.search-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 16px 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.search-result h2 {
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin: 0;
+  color: #333;
+}
+
+.clear-search {
+  padding: 8px 16px;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+}
+
+.clear-search:hover {
+  background: #e0e0e0;
 }
