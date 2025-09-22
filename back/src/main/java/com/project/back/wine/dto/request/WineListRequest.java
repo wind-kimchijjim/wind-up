@@ -22,7 +22,7 @@ public class WineListRequest {
     @Valid
     private Taste taste; // 맛
 
-    private BigDecimal rating; // 전문가 평점 최저
+    private BigDecimal expertRating; // 전문가 평점 최저
 
     private List<@NotBlank String> countries; // 나라 목록
 
@@ -36,7 +36,7 @@ public class WineListRequest {
     public static class Taste { // 20, 40, 60, 80, 100
         @Min(20) @Max(100) private Integer sweet;
         @Min(20) @Max(100) private Integer acidic;
-        @Min(20) @Max(100) private Integer tannin;
+        @Min(20) @Max(100) private Integer tannic;
         @Min(20) @Max(100) private Integer bold;
     }
 }
