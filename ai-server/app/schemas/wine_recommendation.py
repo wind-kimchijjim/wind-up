@@ -3,7 +3,7 @@ Pydantic Schemas for Wine Recommendation API
 """
 
 from typing import Dict, List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # ==================== 공통 ====================
 
@@ -50,7 +50,31 @@ class CFItem(BaseModel):
     summary: Optional[WineSummary] = None
 
 class CFResponse(BaseModel):
-    """CF 응답"""
+    """
+    CF 응답
+    - needs_likes: 좋아요(관심 와인)가 0개인 경우 True로 내려 프론트가 안내 문구를 표시할 수 있게 함
+    - message: 안내 문구(예: '관심 와인을 등록해주세요')
+    """
     request_id: str
     pool_size: int
     items: List[CFItem]
+    needs_likes: bool = Field(default=False, description="좋아요(관심 와인)가 필요하면 True")
+    message: Optional[str] = Field(default=None, description="안내 메시지")
+
+
+# ==================== LTR (학습 기반 랭킹: LightGBM Ranker 등) ====================
+
+class LTRRequest(BaseModel):
+    """LTR 추천 요청"""
+    k: int = 5
+
+class LTRItem(BaseModel):
+    """LTR 추천 결과 항목"""
+    wine_id: int
+    score: float
+    summary: Optional[WineSummary] = None
+
+class LTRResponse(BaseModel):
+    """LTR 응답"""
+    request_id: str
+    items: List[LTRItem]
