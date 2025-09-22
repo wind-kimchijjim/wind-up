@@ -76,8 +76,8 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
-import axios from 'axios'
+import { ref, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import WineCard from '@/components/WineCard.vue'
 
 /* 에셋 */
@@ -86,9 +86,22 @@ import chairham from '@/assets/chat_bot/chairham.png'
 import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
-/* 페이지 스크롤 고정 */
+import { onMounted, onUnmounted } from 'vue'
+
+const route = useRoute()
+
 onMounted(() => {
   document.body.style.overflow = 'hidden'
+  
+  // 라우터 쿼리에서 메시지가 있으면 자동으로 전송
+  const initialMessage = route.query.message
+  if (initialMessage) {
+    draft.value = initialMessage
+    // 잠시 후 자동으로 전송
+    setTimeout(() => {
+      send()
+    }, 100)
+  }
 })
 onUnmounted(() => {
   document.body.style.overflow = ''

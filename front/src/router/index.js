@@ -8,6 +8,14 @@ import LoadingPage from '@/views/LoadingPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    // 브라우저 뒤로가기 시 이전 스크롤 위치로 복원
+    if (savedPosition) {
+      return savedPosition
+    }
+    // 새로운 페이지로 이동 시 맨 위로
+    return { top: 0 }
+  },
   routes: [
     { path: '/', name: 'MainPage', component: () => import('@/views/MainPage.vue') },
     { path: '/wines/:id', name: 'WineDetail', component: () => import('@/views/WineDetail.vue') },

@@ -1,10 +1,6 @@
 <template>
-  <div class="wine-card">
-    <!-- ★ CHANGED: 이미지에 RouterLink -->
-    <RouterLink :to="`/wines/${wine.id}`" class="img-link" aria-label="와인 상세로 이동">
-      <img :src="wine.image" class="wine-img" :alt="`${wine.name} bottle`" />
-    </RouterLink>
-
+  <div class="wine-card" @click="goToDetail">
+    <img :src="wine.image" class="wine-img" />
     <div class="wine-info">
       <div class="wine-type-abv-row">
         <span class="wine-type" :class="wine.type">{{ wine.type }}</span>
@@ -21,8 +17,9 @@
       <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
 
       <div class="wine-country">
-        <span v-if="wine.flag" class="flag">{{ wine.flag }}</span>
-        {{ wine.country }}
+        <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
+        <span v-else-if="wine.flag" class="flag">{{ wine.flag }}</span>
+        <span class="country-text">{{ wine.country?.split('(')[0] || wine.country }}</span>
       </div>
 
       <div class="wine-rating">
@@ -45,16 +42,32 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { getCountryImagePath } from '@/utils/countryUtils.js'
 
 const props = defineProps({
-  wine: { type: Object, required: true }
+  wine: Object
 })
 
+const router = useRouter()
 const liked = ref(false)
-function toggleLike() {
+
+function toggleLike(event) {
+  event.stopPropagation() // 카드 클릭 이벤트 방지
   liked.value = !liked.value
 }
+
+function goToDetail() {
+  if (props.wine?.id) {
+    router.push(`/wines/${props.wine.id}`)
+  }
+}
+
+// 국기 이미지 경로 계산
+const countryImage = computed(() => {
+  return props.wine?.country ? getCountryImagePath(props.wine.country) : null
+})
 </script>
 
 <style scoped>
@@ -73,6 +86,7 @@ function toggleLike() {
   min-height: unset;
   justify-content: flex-start;
   gap: 18px;
+  cursor: pointer;
 }
 
 /* ★ CHANGED: 링크 래퍼 스타일(이미지) */
@@ -161,12 +175,33 @@ function toggleLike() {
   margin-bottom: 2px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   font-family: 'ONEMobileOTFRegular', sans-serif;
   font-weight: 500;
+  height: 24px; /* 고정 높이로 정확한 중앙 정렬 */
 }
-.wine-country .flag { font-size: 1.2rem; }
-
+.wine-country .flag {
+  font-size: 1.2rem;
+}
+.wine-country .country-flag {
+  width: 28px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.1);
+  flex-shrink: 0; /* 이미지 크기 고정 */
+}
+.wine-country .country-text {
+  font-size: 1.3rem;
+  line-height: 2;
+  margin: 0;
+  padding: 0;
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  height: 20px; /* 국기 이미지와 같은 높이 */
+  margin-top: 5px; /* 텍스트를 살짝 아래로 */
+}
 .wine-type-abv-row {
   display: flex;
   align-items: baseline;
