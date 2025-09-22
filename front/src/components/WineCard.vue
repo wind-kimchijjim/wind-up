@@ -13,6 +13,12 @@
         <span class="rating">★ {{ displayRating }}</span>
       </div>
 
+      <!-- 국가 정보 -->
+      <div class="row country-row" v-if="country">
+        <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
+        <span class="country-text">{{ country.split('(')[0] }}</span>
+      </div>
+
       <!-- 가격 -->
       <div class="row">
         <span class="price" v-if="displayPrice">₩{{ displayPrice }}</span>
@@ -195,6 +201,26 @@ function goDetail() {
   font-size: 12px;
   color: #f0a500;
   margin-left: 6px;
+}
+
+/* 국가 정보 */
+.country-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+  gap: 8px;
+}
+.country-flag {
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.1);
+}
+.country-text {
+  font-size: 12px;
+  color: #666;
 }
 
 /* 가격 */
