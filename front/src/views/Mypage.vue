@@ -35,7 +35,7 @@
         <img class="wine-set" :src="wineSetImg" alt="" aria-hidden="true" />
         <div class="hello-wrap">
           <p class="hello">반갑습니다,</p>
-          <h1 class="username">김치찜맛 와인님!</h1>
+          <h1 class="username">{{ nickname }}님!</h1>
         </div>
       </section>
 
