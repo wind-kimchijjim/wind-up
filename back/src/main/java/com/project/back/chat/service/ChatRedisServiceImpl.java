@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,27 @@ public class ChatRedisServiceImpl implements ChatRedisService{
     public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine) {
         ChatMessageDto aiMsg = new ChatMessageDto(AI, message, recommendWine);
         saveChatMessage(sessionId, aiMsg);
+    }
+
+    // 채팅 내역 최근 limit개 만큼 조회
+    @Override
+    public List<ChatMessageDto> getRecentChatHistory(String sessionId, int limit) {
+        String chatKey = CHAT_KEY_PREFIX + sessionId;
+        List<Object> rawMessages = redisTemplate.opsForList().range(chatKey, -limit, -1);
+
+        return rawMessages.stream()
+                .map(obj -> (ChatMessageDto) obj)
+                .collect(Collectors.toList());
+    }
+
+    // 전체 채팅 내역 조회
+    public List<ChatMessageDto> getAllChatHistory(String sessionId) {
+        String chatKey = CHAT_KEY_PREFIX + sessionId;
+        List<Object> rawMessages = redisTemplate.opsForList().range(chatKey, 0, -1);
+
+        return rawMessages.stream()
+                .map(obj -> (ChatMessageDto) obj)
+                .collect(Collectors.toList());
     }
 
     private void saveChatMessage(String sessionId, ChatMessageDto message) {
