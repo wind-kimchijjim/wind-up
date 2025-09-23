@@ -35,7 +35,7 @@ public class WineSpecifications {
 
         // 평점 (expert_rating >=)
         if (filter.getExpertRating() != null) {
-            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("expert_rating"), filter.getExpertRating()));
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("expertRating"), filter.getExpertRating()));
         }
 
         // 맛 (taste)
