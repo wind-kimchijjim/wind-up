@@ -23,7 +23,6 @@ class WineSummary(BaseModel):
 class NeighborItem(BaseModel):
     """컨텐츠 기반 필터링으로 얻은 유사 와인"""
     neighbor_wine_id: int
-    rank: Optional[int] = None
     final_score: Optional[float] = None
     text_sim: Optional[float] = None
     taste_sim: Optional[float] = None
