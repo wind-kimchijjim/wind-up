@@ -75,7 +75,12 @@ public enum BaseResponseStatus {
      * 6000: api error
      */
     // Gpt
-    GPT_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6001, "GPT API 호출에 실패했습니다.");
+    GPT_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6001, "GPT API 호출에 실패했습니다."),
+
+    /**
+     * 7000: data error
+     */
+    NO_EXIST_WINE(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 와인 정보입니다.");
 
     private final HttpStatusCode httpStatusCode;
     private final boolean isSuccess;
