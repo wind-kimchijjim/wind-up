@@ -1,11 +1,26 @@
 <template>
   <div class="chat-page">
-    <!-- 1) 좌측: 선반 + 사이드 메뉴 -->
+    <!-- 1) 좌측: 세션 목록 -->
     <aside class="sidebar">
       <div class="shelf"></div>
+
+      <!-- 새 채팅 버튼 (맨 위) -->
+      <button class="new-chat-btn" @click="newChat">+ 새 채팅</button>
+
+      <!-- 세션 목록 -->
+      <ul class="session-list">
+        <li
+          v-for="s in sessions"
+          :key="s.id"
+          @click="loadHistory(s.id)"
+          :class="{ active: s.id === sessionId }"
+        >
+          {{ s.title.length > 12 ? s.title.slice(0, 12) + ' ...' : s.title }}
+        </li>
+      </ul>
     </aside>
 
-    <!-- 2) 가운데: 데코(조명 + 의자위 햄스터) -->
+    <!-- 2) 가운데: 데코 -->
     <div class="decor-rail" aria-hidden="true">
       <img :src="img.light" alt="" class="dec dec-light" />
       <img :src="img.chairham" alt="" class="dec dec-chairham" />
@@ -14,7 +29,7 @@
     <!-- 3) 우측: 메인 대화 영역 -->
     <main class="stage">
       <section ref="scrollBox" class="chat-area">
-        <!-- 웰컴 버블 (둥근 사각형, 꼬리 없음) -->
+        <!-- 웰컴 버블 -->
         <div class="msg bot">
           <div class="bubble">
             안녕하세요 존 햄이에요 🐹<br>
@@ -23,32 +38,56 @@
           </div>
         </div>
 
-        <!-- 메시지들 -->
-        <div v-for="(m, idx) in messages" :key="idx" class="msg" :class="m.role">
-          <!-- 일반 텍스트 -->
-          <div v-if="!m.type" class="bubble" v-html="renderMarkdown(m.text)"></div>
+        <!-- 세션 대화 메시지 -->
+        <div v-for="(m, idx) in messages" :key="idx" class="msg-block">
+          <div class="msg" :class="m.role">
+            <!-- 일반 텍스트 -->
+            <div v-if="!m.type" class="bubble" v-html="renderMarkdown(m.text)"></div>
 
-          <!-- 카드 메시지 -->
-          <div v-else-if="m.type === 'cards'" class="cards-row">
-            <WineCard
-              v-for="c in m.cards"
-              :key="c.id"
-              v-bind="c"
-              clickable
-              @detail="goDetail"
-              @click="goDetail"
-            />
+            <!-- 추천 와인 카드 -->
+            <div v-if="m.type === 'cards'" class="cards-row-wrap">
+              <div class="cards-row">
+                <WineCard
+                  v-for="c in m.cards"
+                  :key="c.id"
+                  v-bind="c"
+                  clickable
+                  @food-pairing="handleFoodPairing"
+                />
+              </div>
+
+              <!-- 추천은 어땠나요? + 따봉 아이콘 -->
+              <div class="actions-global">
+                <div class="feedback-label">추천이<br>마음에 드시나요?</div>
+                <div class="feedback-btns">
+                  <button
+                    :class="{ active: m.feedback === 'like' }"
+                    @click="rateMessage(idx, true)"
+                  >
+                    <i class="fa-regular fa-thumbs-up"></i>
+                  </button>
+                  <button
+                    :class="{ active: m.feedback === 'dislike' }"
+                    @click="rateMessage(idx, false)"
+                  >
+                    <i class="fa-regular fa-thumbs-down"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        <!-- ✅ 로딩 버블 추가 위치 -->
-        <div v-if="loading" class="msg bot">
+        <!-- 로딩 표시 -->
+        <div v-if="loading || foodLoading" class="msg bot">
           <div class="bubble hamster-typing">
             <span>🐹</span><span>🐹</span><span>🐹</span>
           </div>
         </div>
       </section>
 
+      <!-- ✅ 빠른 질문 + 입력창 -->
       <section class="composer-wrap">
         <!-- 빠른 질문 -->
         <section class="quick-tags">
@@ -72,14 +111,13 @@
       </section>
     </main>
 
-    <!-- 전역 바닥 -->
+    <!-- ✅ 전역 바닥 -->
     <div class="floor-global" aria-hidden="true"></div>
   </div>
 </template>
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
-import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
@@ -90,33 +128,14 @@ import chairham from '@/assets/chat_bot/chairham.png'
 import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
-/* 페이지 스크롤 고정 */
-const route = useRoute()
+/* 상태 */
+const messages = ref([])
+const draft = ref('')
+const loading = ref(false)
+const foodLoading = ref(false)
+const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
+const sessions = ref([])
 
-onMounted(async () => {
-  document.body.style.overflow = 'hidden'
-
-  try {
-    const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions')
-    sessionId.value = res.data.result.sessionId
-    console.log('✅ 새 세션 생성:', sessionId.value)
-    
-    // 전달받은 메시지가 있다면 자동으로 전송
-    const queryMessage = route.query.message
-    if (queryMessage) {
-      draft.value = queryMessage
-      await send()
-    }
-  } catch (err) {
-    console.error('❌ 세션 생성 실패:', err)
-  }
-})
-
-onUnmounted(() => {
-  document.body.style.overflow = ''
-})
-
-/* 텍스트/태그 */
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
   '# 친구들과 피크닉용 로제',
@@ -124,35 +143,84 @@ const quick = [
 ]
 const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천해줘'
 
-/* 상태 */
-const messages = ref([])
-const draft = ref('')
-const loading = ref(false)
-const sessionId = ref(null)
-
-const md = new MarkdownIt({
-  html: true,
-  breaks: true // 엔터를 <br>로
-})
-
+/* Markdown 렌더러 */
+const md = new MarkdownIt({ html: true, breaks: true })
 function renderMarkdown(text) {
   return md.render(text)
 }
 
-function preprocessText(text) {
-  // 마지막 줄바꿈(\n) 제거 후, 나머지 줄바꿈은 <br>로 변환
-  return text.replace(/\n+$/, '').replace(/\n/g, '<br>');
+/* ===== 세션 관리 ===== */
+/* ✅ 세션 목록은 API에서 지원 안 하니까 → 로컬 스토리지만 사용 */
+function fetchSessions() {
+  const saved = JSON.parse(localStorage.getItem('chatSessions') || '[]')
+  sessions.value = saved
+  console.log('📂 로컬 세션 목록:', sessions.value)
 }
 
-watch(messages, () => {
-  scrollToBottom()
-})
+async function newChat() {
+  try {
+    const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions', {
+      title: '새 세션'
+    })
+    const id = res.data.result.sessionId
+    const newS = { id, title: '새 세션' }
 
-/* 공통 */
-function useQuick(text) {
-  draft.value = text.replace(/^#\s?/, '')
-  send()
+    // 로컬에 저장
+    sessions.value.unshift(newS)
+    localStorage.setItem('chatSessions', JSON.stringify(sessions.value))
+
+    sessionId.value = id
+    localStorage.setItem('chatSessionId', id)
+
+    messages.value = []
+    console.log('✅ 새 세션 생성:', id)
+
+    // 👉 새 세션을 바로 불러오기
+    await loadHistory(id)
+
+  } catch (err) {
+    console.error('❌ 새 세션 생성 실패:', err)
+  }
 }
+
+async function loadHistory(id) {
+  try {
+    const res = await axios.get(
+      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${id}/messages`,
+      { params: { limit: 20 } }
+    )
+    const arr = res.data.result
+    messages.value = arr.map(m => {
+      if (m.recommendWineList) {
+        return {
+          role: m.role === 'USER' ? 'user' : 'bot',
+          type: 'cards',
+          cards: m.recommendWineList.map(w => ({
+            id: w.wineId,
+            name: w.name,
+            type: w.type,
+            rating: w.rating,
+            price: w.price,
+            imgUrl: w.imgUrl,
+            vintage: w.vintage,
+          }))
+        }
+      } else {
+        return {
+          role: m.role === 'USER' ? 'user' : 'bot',
+          text: m.content
+        }
+      }
+    })
+    sessionId.value = id
+    localStorage.setItem('chatSessionId', id)
+    console.log('✅ 히스토리 로드 성공:', id)
+  } catch (err) {
+    console.error('❌ 히스토리 로드 실패:', err)
+  }
+}
+
+/* ===== 공통 UX 함수 ===== */
 function scrollToBottom() {
   nextTick(() => {
     const el = document.querySelector('.chat-area')
@@ -161,33 +229,52 @@ function scrollToBottom() {
     }
   })
 }
+watch(messages, scrollToBottom)
+// 기존 watch(messages, scrollToBottom) 옆에 추가
+watch(foodLoading, (val) => {
+  if (val) scrollToBottom()
+})
 
 
-/* ✅ 서버 호출로 바꾼 send() */
+/* 퀵 태그: draft에 넣고 바로 전송 */
+function useQuick(text) {
+  draft.value = text.replace(/^#\s?/, '')
+  nextTick(() => send())
+}
+
+/* ===== 메시지 전송 ===== */
 async function send() {
-  console.log('📩 send() 실행됨') // 디버깅 로그
+  console.log('📩 send() 실행됨')
 
   const text = draft.value.trim()
   if (!text) return console.log('❌ draft 비어있음, 종료')
 
-  // 유저 메시지 추가
   messages.value.push({ role: 'user', text })
   draft.value = ''
   scrollToBottom()
-
-  // 🔴 로딩 시작
   loading.value = true
 
   try {
-    const res = await axios.post(
-      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/messages`,      {
-        message: text,
-      }
-    )
+    if (!sessionId.value) {
+      await newChat()
+    }
 
+    // 첫 메시지일 경우 → 세션 제목 갱신
+    if (
+      sessions.value.length > 0 &&
+      sessions.value[0].id === sessionId.value &&
+      sessions.value[0].title === '새 세션'
+    ) {
+      sessions.value[0].title = text.slice(0, 10) || '새 세션'
+      localStorage.setItem('chatSessions', JSON.stringify(sessions.value))
+    }
+
+    const res = await axios.post(
+      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/messages`,
+      { message: text }
+    )
     console.log('✅ 서버 응답:', res.data)
 
-    // Spring에서 BaseResponse 구조
     const data = res.data.result
 
     if (data.aiResponse) {
@@ -195,12 +282,10 @@ async function send() {
     }
 
     if (data.needsWineRecommendation && data.wineRecommendations) {
-
-      // 카드도 메시지 안에 추가
       messages.value.push({
         role: 'bot',
         type: 'cards',
-        cards: data.wineRecommendations.slice(0, 4).map((w) => ({
+        cards: data.wineRecommendations.slice(0, 4).map(w => ({
           id: w.wineId,
           name: w.name,
           type: w.type,
@@ -210,22 +295,54 @@ async function send() {
           vintage: w.vintage,
         }))
       })
-      scrollToBottom()
     }
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
-  }  finally {
-    // 🟢 로딩 종료
+  } finally {
     loading.value = false
     scrollToBottom()
   }
 }
 
-/* 카드 클릭 */
-function goDetail(id) {
-  console.log('go detail:', id)
+/* 음식 추천 */
+async function handleFoodPairing(wineId) {
+  try {
+    foodLoading.value = true   // 🍴 로딩 시작
+    const res = await axios.get(
+      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/wines/${wineId}/food-pairing`
+    )
+    const data = res.data.result
+    if (data.aiResponse) {
+      messages.value.push({ role: 'bot', text: data.aiResponse })
+    }
+  } catch (err) {
+    console.error('❌ 음식 추천 API 에러:', err)
+    messages.value.push({ role: 'bot', text: '🚨 음식 추천을 가져오지 못했어요.' })
+  } finally {
+    foodLoading.value = false  // 🍴 로딩 끝
+    scrollToBottom()
+  }
 }
+
+/* 메시지 평가 */
+function rateMessage(index, isLike) {
+  const msg = messages.value[index]
+  msg.feedback = isLike ? 'like' : 'dislike'
+  console.log("평가:", msg, "좋아요?", isLike)
+}
+
+/* 초기 실행 */
+onMounted(() => {
+  document.body.style.overflow = 'hidden'
+  fetchSessions()
+  if (sessionId.value) {
+    loadHistory(sessionId.value)
+  }
+})
+onUnmounted(() => {
+  document.body.style.overflow = ''
+})
 </script>
 
 <style>
@@ -366,8 +483,7 @@ function goDetail(id) {
 .cards-row {
   display: flex;
   gap: 18px;
-  padding: 14px 4px;
-  margin-top: 8px;
+  padding: 0 4px;
   overflow-x: auto;
 }
 
@@ -378,6 +494,7 @@ function goDetail(id) {
   overflow-x: auto;     /* ⬅ 창이 좁아도 가로 스크롤 */
   white-space: nowrap;  /* ⬅ 줄바꿈 방지 */
   padding-bottom: 4px;
+  margin-top: px;
   background: transparent;
 }
 
@@ -466,4 +583,129 @@ function goDetail(id) {
   0%, 80%, 100% { transform: translateY(0); }
   40% { transform: translateY(-6px); }
 }
+.wine-card-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.cards-row-wrap {
+  position: relative; /* 이걸 기준으로 absolute 배치 */
+  /* margin-top: 8px; */
+}
+
+.cards-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;   /* 가로 스크롤 제거 */
+  padding: 14px 4px;
+  overflow-x: hidden;
+}
+
+.actions-global {
+  position: absolute;
+  right: -100px;     /* 카드 오른쪽 바깥 */
+  bottom: 20px;        /* 맨 아래 정렬 */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+/* 카드 hover 또는 버튼 hover 시 유지 */
+.cards-row-wrap:hover .actions-global,
+.actions-global:hover {
+  opacity: 1;
+}
+
+.feedback-label {
+  font-size: 13px;
+  color: #666;
+  text-align: left;   /* 왼쪽 정렬 */
+  width: 100%;        /* 줄 전체 쓰게 */
+}
+
+.feedback-btns {
+  display: flex;
+  gap: 0px;
+}
+
+.feedback-btns button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.4;
+  transition: 0.2s;
+}
+
+.feedback-btns button:hover {
+  opacity: 0.8;
+  transform: scale(1.1);
+}
+
+.feedback-btns button.active {
+  color: #ff9800;
+  opacity: 0.9;
+}
+
+
+/* 세션 목록 */
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+/* 세션 항목 버튼처럼 보이게 */
+.session-list li {
+  background: #3a2c2c;
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: 'ONEMobileLight', sans-serif;
+  transition: background 0.2s, transform 0.1s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-list li:hover {
+  background: #5a4242;
+  transform: translateY(-2px);
+}
+
+.session-list li.active {
+  background: #f8f1e4;
+  color: #3a2c2c;
+  font-weight: bold;
+}
+
+/* 새 채팅 버튼 */
+.new-chat-btn {
+  width: 100%;
+  padding: 10px 14px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 8px;
+  background: #f8f1e4;
+  color: #3a2c2c;
+  font-size: 14px;
+  font-family: 'ONEMobileLight', sans-serif;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.new-chat-btn:hover {
+  background: #e6d9c7;
+  transform: translateY(-2px);
+}
+
+
 </style>
