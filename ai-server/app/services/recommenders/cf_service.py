@@ -37,7 +37,14 @@ class CFService:
     def _get_wine_summary_by_session(self, db: Session, wine_id: int) -> Optional[Dict[str, Any]]:
         row = db.execute(
             text("""
-                SELECT id, name, type, price, rating, img_url
+                SELECT
+                    id,
+                    name,
+                    type,
+                    price,
+                    expert_rating,  
+                    img_url,
+                    vintage         
                 FROM wines
                 WHERE id = :wine_id
             """),
@@ -51,14 +58,14 @@ class CFService:
             "name": m["name"],
             "type": m["type"],
             "price": m["price"],
-            "rating": float(m["rating"]) if m["rating"] is not None else None,
+            "expert_rating": float(m["expert_rating"]) if m["expert_rating"] is not None else None,  # <<< CHANGED
+            "vintage": m["vintage"],  # <<< CHANGED
             "img_url": m["img_url"],
         }
 
     def _get_wine_summary(self, wine_id: int) -> Optional[Dict[str, Any]]:
         with get_db_context() as db:
             return self._get_wine_summary_by_session(db, wine_id)
-
 
     def _fallback_content_neighbors(
         self,
@@ -75,8 +82,6 @@ class CFService:
             return []
 
         with get_db_context() as db:
-            # liked들의 이웃을 모으되, 이미 좋아요한 아이디는 제외
-            # 같은 후보가 여러 base_wine에 걸쳐 있을 수 있으니 집계
             rows = db.execute(
                 text("""
                     SELECT
@@ -86,12 +91,12 @@ class CFService:
                         MAX(wn.taste_sim)  AS tt
                     FROM wine_neighbors wn
                     WHERE wn.wine_id IN :ids
-                    AND wn.neighbor_wine_id NOT IN :ids
+                      AND wn.neighbor_wine_id NOT IN :ids
                     GROUP BY wn.neighbor_wine_id
                     ORDER BY s DESC
                     LIMIT :limit
                 """),
-                {"ids": tuple(liked_wine_ids), "limit": int(k * 3)}  # 여유분 가져와 타입필터 등에 대비
+                {"ids": tuple(liked_wine_ids), "limit": int(k * 3)}
             ).mappings().all()
 
             cand = [(int(r["wid"]), float(r["s"] or 0.0),
@@ -99,7 +104,6 @@ class CFService:
                     (float(r["tt"]) if r["tt"] is not None else None))
                     for r in rows]
 
-            # enforce_same_type이면, liked들의 최빈 type만 남김
             if enforce_same_type and cand:
                 trow = db.execute(
                     text("""
@@ -134,10 +138,9 @@ class CFService:
                         **({"text_sim": ts} if ts is not None else {}),
                         **({"taste_sim": tt} if tt is not None else {}),
                     },
-                    "summary": self._get_wine_summary_by_session(db, wid),
+                    "summary": self._get_wine_summary_by_session(db, wid),  # <<< summary에 expert_rating/vintage 반영됨
                 })
             return out
-
 
     # ---------------------------
     # Fallback: co-like
@@ -154,20 +157,20 @@ class CFService:
         with get_db_context() as db:
             sql = text("""
                 WITH base_likers AS (
-                    SELECT DISTINCT user_uuid                     -- <<< CHANGED
+                    SELECT DISTINCT user_uuid
                     FROM wine_likes
                     WHERE wine_id IN :liked
                 ),
                 cand AS (
                     SELECT wl2.wine_id AS cand_wine_id,
-                           COUNT(DISTINCT wl2.user_uuid) AS co_like_users  -- <<< CHANGED
+                           COUNT(DISTINCT wl2.user_uuid) AS co_like_users
                     FROM wine_likes wl2
-                    JOIN base_likers b ON b.user_uuid = wl2.user_uuid      -- <<< CHANGED
+                    JOIN base_likers b ON b.user_uuid = wl2.user_uuid
                     WHERE wl2.wine_id NOT IN :liked
                     GROUP BY wl2.wine_id
                 ),
                 pops AS (
-                    SELECT wine_id, COUNT(DISTINCT user_uuid) AS pop       -- <<< CHANGED
+                    SELECT wine_id, COUNT(DISTINCT user_uuid) AS pop
                     FROM wine_likes
                     GROUP BY wine_id
                 ),
@@ -193,7 +196,6 @@ class CFService:
                     sql, {"liked": tuple(liked_wine_ids), "limit": int(k * 5)}
                 ).mappings().all()
             except OperationalError:
-                # 안전 폴백: co-like가 스키마 이슈 등으로 실패하면 빈 결과 반환
                 return []
 
             scored = []
@@ -235,7 +237,7 @@ class CFService:
                 out.append({
                     "wine_id": wid,
                     "scores": {"cf_score": float(s), "predicted_rating": None},
-                    "summary": self._get_wine_summary_by_session(db, wid),
+                    "summary": self._get_wine_summary_by_session(db, wid),  # <<< summary에 expert_rating/vintage 반영됨
                 })
             return out
 
@@ -251,7 +253,6 @@ class CFService:
     ) -> Dict[str, Any]:
         request_id = str(uuid.uuid4())
 
-        # 좋아요 비었으면 바로 안내용 플래그 포함해 반환  # <<< CHANGED
         liked_wine_ids = [int(x) for x in (liked_wine_ids or []) if isinstance(x, (int, np.integer))]
         if not liked_wine_ids:
             return {
@@ -302,7 +303,7 @@ class CFService:
                             continue
 
                     score = float(scores[idx])
-                    summary = self._get_wine_summary_by_session(db, wid)
+                    summary = self._get_wine_summary_by_session(db, wid)  # <<< summary에 expert_rating/vintage 반영됨
                     items.append({
                         "wine_id": int(wid),
                         "scores": {
@@ -318,22 +319,18 @@ class CFService:
                 "request_id": request_id,
                 "pool_size": len(self.wine_id_to_index),
                 "items": items,
-                "needs_likes": False,  # <<< CHANGED
+                "needs_likes": False,
             }
 
         except Exception:
-            # 1) 콘텐츠 유사도(사전계산 이웃) 우선
             items = self._fallback_content_neighbors(liked_wine_ids, k=k, enforce_same_type=enforce_same_type)
             msg = None
 
-            # 2) 없으면 co-like
             if not items:
                 items = self._fallback_colike(liked_wine_ids, k=k, enforce_same_type=enforce_same_type)
                 msg = "협업 신호가 부족해 유사/공동선호 기반으로 추천했어요." if items else msg
 
-            # 3) (선택) 최후 안전망: 인기 기반
             if not items:
-                # 간단 인기 폴백 (원하면 생략 가능)
                 items = self._fallback_popular(liked_wine_ids, k=k, enforce_same_type=enforce_same_type) \
                         if hasattr(self, "_fallback_popular") else []
                 if items:
@@ -348,4 +345,3 @@ class CFService:
                 "needs_likes": False,
                 "message": msg,
             }
-

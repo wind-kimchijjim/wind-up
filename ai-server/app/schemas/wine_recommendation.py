@@ -13,7 +13,8 @@ class WineSummary(BaseModel):
     name: Optional[str] = None
     type: Optional[str] = None
     price: Optional[int] = None
-    rating: Optional[float] = None
+    expert_rating: Optional[float] = None   # <<< CHANGED (rating → expert_rating)
+    vintage: Optional[int] = None           # <<< ADDED
     img_url: Optional[str] = None
 
 
