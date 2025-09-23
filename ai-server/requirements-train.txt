@@ -1,0 +1,15 @@
+# AI 모델 학습용 의존성 패키지
+
+# ALS / Matrix Factorization
+implicit==0.7.2
+
+# Learning to Rank
+lightgbm==4.3.0
+
+# FAISS (synthetic fallback 등)
+faiss-cpu==1.8.0
+
+# 데이터 처리
+numpy==1.25.2
+pandas==2.1.3
+scipy==1.14.1

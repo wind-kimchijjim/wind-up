@@ -34,6 +34,7 @@ engine = create_engine(
     echo=False,
     pool_pre_ping=True,
     pool_recycle=300,
+    future=True,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -55,9 +56,16 @@ def get_db_context():
     finally:
         db.close()
 
+# --- 내부 유틸: 모델 강제 임포트 (create_all/drop_all 전에 반드시 호출) ---
+def _import_models() -> None:
+    # 테이블 정의 모듈을 반드시 import하여 Base.metadata에 등록
+    import app.models.neighbor  # noqa: F401
+
 # 7) 테이블 관리 유틸
 def create_tables():
+    _import_models()
     Base.metadata.create_all(bind=engine)
 
 def drop_tables():
+    _import_models()
     Base.metadata.drop_all(bind=engine)
