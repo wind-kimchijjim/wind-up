@@ -46,14 +46,6 @@
 
         </section>
         <section class="filter-group">
-          <h3>도수</h3>
-          <div class="checkbox-group">
-            <label><input type="radio" name="abv-filter" value="lt10" v-model="abvFilter" /> 10도 미만</label>
-            <label><input type="radio" name="abv-filter" value="10to20" v-model="abvFilter" /> 10 ~ 20도</label>
-            <label><input type="radio" name="abv-filter" value="gte20" v-model="abvFilter" /> 20도 이상</label>
-          </div>
-        </section>
-        <section class="filter-group">
           <h3>맛</h3>
           <div class="taste-group">
             <div>
@@ -235,7 +227,6 @@ const searchQuery = ref(route.query.query || "")
 
 // 필터 상태
 const selectedCountries = ref([])
-const abvFilter = ref("")
 const priceRange = ref([0, 1000000])
 const selectedTypes = ref([])
 const ratingFilter = ref("")
@@ -303,8 +294,8 @@ const buildFilters = () => {
 
   // 평점 필터
   if (ratingFilter.value && ratingFilter.value !== '') {
-    filters.rating = parseFloat(ratingFilter.value)
-    console.log('평점 필터 적용:', filters.rating) // 디버깅용
+    filters.expertRating = parseFloat(ratingFilter.value)
+    console.log('평점 필터 적용:', filters.expertRating)
   }
 
   // 맛 필터
