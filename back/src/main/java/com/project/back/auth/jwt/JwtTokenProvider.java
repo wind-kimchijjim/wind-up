@@ -78,7 +78,7 @@ public class JwtTokenProvider {
     // 토큰에서 사용자 ID 추출
     public String getUserId(String token) {
         Claims claims = jwtUtil.parseToken(token);
-        return claims.get("userId", String.class);
+        return claims.get("userUuid", String.class);  // userId -> userUuid로 변경
     }
 
 }

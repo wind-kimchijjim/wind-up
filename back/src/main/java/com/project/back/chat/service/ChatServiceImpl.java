@@ -7,10 +7,10 @@ import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
-import com.project.back.chat.repository.WineRepository;
 import com.project.back.common.domain.Wine;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.exception.BaseException;
+import com.project.back.wine.repository.WineRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
