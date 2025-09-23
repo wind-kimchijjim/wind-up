@@ -119,8 +119,8 @@ public class GoogleOAuth2UserService {
         String decodedCode = code;
         try {
             decodedCode = URLDecoder.decode(code, StandardCharsets.UTF_8);
-            log.info("Original code: {}", code != null ? code.substring(0, Math.min(20, code.length())) + "..." : "NULL");
-            log.info("Decoded code: {}", decodedCode != null ? decodedCode.substring(0, Math.min(20, decodedCode.length())) + "..." : "NULL");
+//            log.info("Original code: {}", code != null ? code.substring(0, Math.min(20, code.length())) + "..." : "NULL");
+//            log.info("Decoded code: {}", decodedCode != null ? decodedCode.substring(0, Math.min(20, decodedCode.length())) + "..." : "NULL");
         } catch (Exception e) {
             log.warn("Code decoding failed, using original: {}", e.getMessage());
         }
@@ -133,10 +133,10 @@ public class GoogleOAuth2UserService {
         params.add("redirect_uri", redirectUri);
 
         // 디버그 로그
-        log.info("=== Google Token Request Debug ===");
-        log.info("Client ID: {}", clientId != null ? clientId.substring(0, Math.min(20, clientId.length())) + "..." : "NULL");
-        log.info("Client Secret exists: {}", clientSecret != null && !clientSecret.isEmpty());
-        log.info("Redirect URI: {}", redirectUri);
+//        log.info("=== Google Token Request Debug ===");
+//        log.info("Client ID: {}", clientId != null ? clientId.substring(0, Math.min(20, clientId.length())) + "..." : "NULL");
+//        log.info("Client Secret exists: {}", clientSecret != null && !clientSecret.isEmpty());
+//        log.info("Redirect URI: {}", redirectUri);
 
         try {
             GoogleTokenResponse response = webClient.post()
@@ -164,7 +164,17 @@ public class GoogleOAuth2UserService {
             return response;
         } catch (Exception e) {
             log.error("Google token request failed: {}", e.getMessage(), e);
-            throw new BaseException(BaseResponseStatus.OAUTH2_SERVER_ERROR);
+            String errorMessage = e.getMessage();
+            if (errorMessage != null && errorMessage.contains("invalid_grant")) {
+                // Authorization code 만료/재사용 등의 클라이언트 문제
+                throw new BaseException(BaseResponseStatus.OAUTH2_INVALID_CODE); // 400 Bad Request
+            } else if (errorMessage != null && errorMessage.contains("400")) {
+                // 기타 클라이언트 요청 문제
+                throw new BaseException(BaseResponseStatus.OAUTH2_INVALID_REQUEST); // 400 Bad Request
+            } else {
+                // 실제 서버 문제
+                throw new BaseException(BaseResponseStatus.OAUTH2_SERVER_ERROR); // 500 Internal Server Error
+            }
         }
     }
 
