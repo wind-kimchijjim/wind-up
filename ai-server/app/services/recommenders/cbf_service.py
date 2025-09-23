@@ -13,7 +13,12 @@ class CBFService:
           wn.final_score,
           wn.text_sim,
           wn.taste_sim,
-          w.name, w.type, w.price, w.rating, w.img_url
+          w.name,
+          w.type,
+          w.price,
+          w.expert_rating,     -- <<< CHANGED (기존 rating 대신 expert_rating)
+          w.vintage,           -- <<< CHANGED (추가)
+          w.img_url
         FROM wine_neighbors wn
         JOIN wines w ON w.id = wn.neighbor_wine_id
         WHERE wn.wine_id = :wid
@@ -34,7 +39,8 @@ class CBFService:
                     "name": r["name"],
                     "type": r["type"],
                     "price": r["price"],
-                    "rating": float(r["rating"]) if r["rating"] is not None else None,
+                    "expert_rating": float(r["expert_rating"]) if r["expert_rating"] is not None else None,  # <<< CHANGED
+                    "vintage": r["vintage"],  # <<< CHANGED
                     "img_url": r["img_url"],
                 }
             })
