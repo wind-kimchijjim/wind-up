@@ -4,8 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.common.domain.Wine;
-import com.project.back.wine.dto.external.SimilarResponse;
+import com.project.back.wine.dto.external.PopularExternalResponse;
+import com.project.back.wine.dto.external.SimilarExternalResponse;
 import com.project.back.wine.dto.request.WineListRequest;
+import com.project.back.wine.dto.response.PopularWineItemResponse;
 import com.project.back.wine.dto.response.SimilarWine;
 import com.project.back.wine.dto.response.WineDetailResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
@@ -23,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -35,6 +38,7 @@ public class WineServiceImpl implements WineService {
     private final WineRepository wineRepository;
     private final WineLikeRepository wineLikeRepository;
     private final WebClient webClient;
+
     @Value("${python.service.url}")
     private String pythonServiceUrl;
 
@@ -89,9 +93,9 @@ public class WineServiceImpl implements WineService {
         ObjectMapper objectMapper = new ObjectMapper()
                 .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
-        SimilarResponse pythonResponse;
+        SimilarExternalResponse pythonResponse;
         try {
-            pythonResponse = objectMapper.readValue(jsonResponse, SimilarResponse.class);
+            pythonResponse = objectMapper.readValue(jsonResponse, SimilarExternalResponse.class);
         } catch (JsonProcessingException e) {
             logger.error("Failed to parse python response", e);
             throw new RuntimeException("파이썬 응답 파싱 실패", e);
@@ -114,6 +118,33 @@ public class WineServiceImpl implements WineService {
                             .expertRating(s.getExpertRating())
                             .build();
                 })
+                .toList();
+    }
+
+    @Override
+    public List<PopularWineItemResponse> getPopularWines() {
+        List<PopularExternalResponse> extList = webClient.get()
+                .uri(pythonServiceUrl + "/wine-recommendations/popular")
+                .retrieve()
+                .bodyToFlux(PopularExternalResponse.class)
+                .collectList()
+                .block();
+
+        if (extList == null || extList.isEmpty()) {
+            logger.info("Popular wines: external list is empty.");
+            return Collections.emptyList();
+        }
+
+        return extList.stream()
+                .map(e -> PopularWineItemResponse.builder()
+                        .id(e.getWineId())
+                        .name(e.getName())
+                        .vintage(e.getVintage())
+                        .type(e.getType())
+                        .price(e.getPrice())
+                        .imgUrl(e.getImgUrl())
+                        .expertRating(e.getExpertRating())
+                        .build())
                 .toList();
     }
 }
