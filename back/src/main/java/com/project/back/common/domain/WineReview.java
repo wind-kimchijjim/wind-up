@@ -1,8 +1,8 @@
 package com.project.back.common.domain;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -10,6 +10,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -43,6 +44,7 @@ public class WineReview {
     private LocalDateTime updatedAt;
 
     @Column(name = "rating", nullable = false)
-    @Min(1) @Max(5)
-    private Integer rating;
+    @DecimalMin(value = "1.0")
+    @DecimalMax(value = "5.0")
+    private BigDecimal rating;
 }
