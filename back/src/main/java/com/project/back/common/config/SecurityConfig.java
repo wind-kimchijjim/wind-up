@@ -58,17 +58,18 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // 프리플라이트는 전면 허용
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**").permitAll()
                         // 보호/공개 엔드포인트 정책
                         .requestMatchers("/api/v1/auth/logout").authenticated()
                         .requestMatchers("/").permitAll()
                         .anyRequest().permitAll()
-                )
-                // OAuth2 로그인
-                .oauth2Login(oauth -> oauth
-                        .userInfoEndpoint(u -> u.oidcUserService(googleOAuth2UserService))
-                        .successHandler(oAuth2SuccessHandler)
-                        .failureHandler(oAuth2FailureHandler)
                 );
+                // OAuth2 로그인
+//                .oauth2Login(oauth -> oauth
+//                        .userInfoEndpoint(u -> u.oidcUserService(googleOAuth2UserService))
+//                        .successHandler(oAuth2SuccessHandler)
+//                        .failureHandler(oAuth2FailureHandler)
+//                );
 
         // JWT 검증 필터는 UsernamePasswordAuthenticationFilter 앞에
         http.addFilterBefore(jwtVerificationFilter, UsernamePasswordAuthenticationFilter.class);
