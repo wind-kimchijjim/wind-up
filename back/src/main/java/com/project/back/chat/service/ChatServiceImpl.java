@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.chat.dto.request.ChatMessageDto;
+import com.project.back.chat.dto.request.WineFoodPairingRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
@@ -56,8 +57,26 @@ public class ChatServiceImpl implements ChatService{
                 .orElseThrow(() -> {
                     return new BaseException(BaseResponseStatus.NO_EXIST_WINE);
                 });
+        WineFoodPairingRequest wineFoodPairingRequest = WineFoodPairingRequest.builder()
+                .id(wine.getId())
+                .name(wine.getName())
+                .type(wine.getType())
+                .region(wine.getRegion())
+                .grapeVariety(wine.getGrapes())
+                .vintage(wine.getVintage())
+                .description(wine.getDescription())
+                .abv(wine.getAbv())
+                .sweet(wine.getSweet())
+                .fizzy(wine.getFizzy())
+                .bold(wine.getBold())
+                .tannic(wine.getTannic())
+                .acidic(wine.getAcidic())
+                .pairings(wine.getPairings())
+                .notes(wine.getNotes())
+                .build();
+
         String endpoint = "/chat/recommend/food-paring";
-        return callWineRecommendationApi(endpoint, wine, sessionId);
+        return callWineRecommendationApi(endpoint, wineFoodPairingRequest, sessionId);
     }
 
     private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId) {

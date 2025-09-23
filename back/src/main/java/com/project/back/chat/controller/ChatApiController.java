@@ -55,12 +55,12 @@ public class ChatApiController {
         return new BaseResponse<>(response);
     }
 
-    @GetMapping("/chat/sessions/{sessionId}/wines/{wineId}/food-pairing")
+    @GetMapping("/sessions/{sessionId}/wines/{wineId}/food-pairing")
     @Operation(summary = "와인-음식 페어링 추천")
     public BaseResponse<?> getWineFoodRecommendChat(
             @PathVariable String sessionId,
             @PathVariable Long wineId ) {
-
-        return new BaseResponse<>();
+        ClientWineRecommendationResponse response = chatService.getWineFoodRecommendChat(sessionId, wineId);
+        return new BaseResponse<>(response);
     }
 }
