@@ -86,62 +86,6 @@ class LLMService:
             logging.error(f"와인 추천 처리 실패: {e}")
             return self._create_fallback_response(message)
     
-    def _handle_food_to_wine(self, message: str, context: List[Dict]) -> Dict:
-        """음식 기반 와인 추천 처리"""
-        context_str = self._format_context(context)
-        prompt = PromptTemplates.get_food_to_wine_prompt(message, context_str)
-        
-        try:
-            response = self._call_gms_api(prompt)
-            result = self._parse_json_response(response)
-            return {
-                "intent": UserIntent.FOOD_TO_WINE.value,
-                "food_analysis": result.get("food_analysis"),
-                "extracted_preferences": result.get("extracted_preferences"),
-                "ai_response": result.get("ai_response"),
-                "needs_wine_recommendation": True
-            }
-        except Exception as e:
-            logging.error(f"음식-와인 페어링 처리 실패: {e}")
-            return self._create_fallback_response(message)
-    
-    def _handle_wine_to_food(self, message: str, context: List[Dict]) -> Dict:
-        """와인 기반 음식 추천 처리"""
-        context_str = self._format_context(context)
-        prompt = PromptTemplates.get_wine_to_food_prompt(message, context_str)
-        
-        try:
-            response = self._call_gms_api(prompt)
-            result = self._parse_json_response(response)
-            return {
-                "intent": UserIntent.WINE_TO_FOOD.value,
-                "wine_analysis": result.get("wine_analysis"),
-                "food_suggestions": result.get("food_suggestions"),
-                "ai_response": result.get("ai_response"),
-                "needs_wine_recommendation": False
-            }
-        except Exception as e:
-            logging.error(f"와인-음식 페어링 처리 실패: {e}")
-            return self._create_fallback_response(message)
-    
-    def _handle_wine_knowledge(self, message: str, context: List[Dict]) -> Dict:
-        """와인 지식 질문 처리"""
-        prompt = PromptTemplates.get_wine_knowledge_prompt(message)
-        
-        try:
-            response = self._call_gms_api(prompt)
-            result = self._parse_json_response(response)
-            return {
-                "intent": UserIntent.WINE_KNOWLEDGE.value,
-                "knowledge_explanation": result.get("knowledge_explanation"),
-                "ai_response": result.get("ai_response"),
-                "wine_connection": result.get("wine_connection"),
-                "needs_wine_recommendation": False
-            }
-        except Exception as e:
-            logging.error(f"와인 지식 처리 실패: {e}")
-            return self._create_fallback_response(message)
-    
     def _handle_general_to_wine(self, message: str, context: List[Dict]) -> Dict:
         """일반 대화를 와인으로 연결"""
         prompt = PromptTemplates.get_general_to_wine_prompt(message)
@@ -330,3 +274,28 @@ class LLMService:
             "needs_wine_recommendation": False,
             "error": True
         }
+    
+    def process_wine_food_pairing(self, wine_data) -> Dict:
+        try:
+            prompt = PromptTemplates.get_wine_food_pairing_prompt(wine_data)
+            response = self._call_gms_api(prompt)
+            result = self._parse_json_response(response)
+            
+            return {
+                "intent": "wine_to_food_pairing",
+                "ai_response": result.get("ai_response"),
+                "wine_info": wine_data.model_dump() if hasattr(wine_data, 'model_dump') else wine_data.__dict__,
+                "needs_wine_recommendation": False,
+                "success": True
+            }
+        except Exception as e:
+            logging.error(f"와인-음식 페어링 처리 실패: {e}")
+            return {
+                "intent": "wine_to_food_pairing",
+                "ai_response": "죄송합니다. 와인 정보를 바탕으로 한 음식 추천에 실패했습니다. 다시 시도해주세요.",
+                "wine_info": None,
+                "needs_wine_recommendation": False,
+                "success": False,
+                "error": str(e)
+            }
+    
