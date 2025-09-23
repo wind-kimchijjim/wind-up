@@ -32,12 +32,12 @@ public class ChatServiceImpl implements ChatService{
     private String pythonServiceUrl;
 
     @Override
-    public ClientWineRecommendationResponse getRecommendChat(String sessionId, String message) {
-        chatRedisService.saveUserMessage(sessionId, message);
+    public ClientWineRecommendationResponse getRecommendChat(String sessionId, WineRecommendationRequest request) {
+        chatRedisService.saveUserMessage(sessionId, request.getMessage());
 
         // context에 대화 기록 추가
         List<ChatMessageDto> context = chatRedisService.getRecentChatHistory(sessionId, 8);
-        WineRecommendationRequest wineRecommendationRequest = new WineRecommendationRequest(message, context);
+        WineRecommendationRequest wineRecommendationRequest = new WineRecommendationRequest(request.getMessage(), context);
 
         String jsonResponse = webClient.post()
                 .uri(pythonServiceUrl + "/chat/recommend")
