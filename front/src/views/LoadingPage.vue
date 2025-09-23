@@ -5,7 +5,7 @@
     <img
       ref="loadingGif"
       :key="gifKey"
-      src="@/assets/로딩 페이지/줄타는_존햄ing.gif"
+      :src="gifSrc"
       alt="로딩 존햄"
       class="loading-hamster"
       @load="onGifLoad"
@@ -14,16 +14,29 @@
 </template>
 
 <script>
+import loadingGif from '@/assets/로딩 페이지/줄타는_존햄ing.gif'
 export default {
   name: "LoadingPage",
   data() {
     return {
-      gifKey: Date.now(),
+      gifKey: 0,
       gifDuration: 2.1, // gif 시간을 2.1초로 설정
-      gifTimeout: null
+      gifTimeout: null,
+      gifSrc: loadingGif
     };
   },
   methods: {
+    resetGif() {
+      // gif를 강제로 리로드
+      const img = this.$refs.loadingGif;
+      if (img) {
+        img.src = '';
+        this.gifKey++;
+        setTimeout(() => {
+          this.gifSrc = loadingGif + '?' + this.gifKey;
+        }, 0);
+      }
+    },
     onGifLoad() {
       // gif가 로드되면 2.1초 후 이동
       if (this.gifTimeout) clearTimeout(this.gifTimeout);
@@ -41,20 +54,16 @@ export default {
   },
   beforeRouteEnter(to, from, next) {
     next(vm => {
-      vm.gifKey = Date.now();
+      vm.resetGif();
     });
   },
   beforeRouteUpdate(to, from, next) {
-    this.gifKey = Date.now();
+    this.resetGif();
     next();
   },
   mounted() {
-    // 페이지가 마운트될 때 gifKey를 강제로 갱신해 항상 처음부터 재생
-    this.gifKey = Date.now();
-    // nextTick으로 강제 리렌더링(혹시 vue가 캐싱할 경우 대비)
-    this.$nextTick(() => {
-      this.gifKey = Date.now();
-    });
+    // 페이지가 마운트될 때 gif 리셋
+    this.resetGif();
   },
   beforeUnmount() {
     if (this.gifTimeout) clearTimeout(this.gifTimeout);

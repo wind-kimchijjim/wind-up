@@ -1,15 +1,21 @@
 package com.project.back.chat.controller;
 
+import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
+import com.project.back.chat.service.ChatRedisService;
 import com.project.back.chat.service.ChatService;
 import com.project.back.common.entity.BaseResponse;
 import com.project.back.common.entity.CommonResponseEntity;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/chat")
@@ -18,14 +24,15 @@ import org.springframework.web.bind.annotation.*;
 public class ChatApiController {
 
     private final ChatService chatService;
+    private final ChatRedisService chatRedisService;
 
     @PostMapping("/sessions/{sessionId}/messages")
     @Operation(summary = "채팅 메시지 전달 및 답변 수신 API")
     public BaseResponse<ClientWineRecommendationResponse> getRecommendChat(
-            @RequestBody WineRecommendationRequest request,
-            @PathVariable Integer sessionId
+            @Valid @RequestBody WineRecommendationRequest message,
+            @PathVariable String sessionId
     ) {
-        ClientWineRecommendationResponse response = chatService.getRecommendChat(request);
+        ClientWineRecommendationResponse response = chatService.getRecommendChat(sessionId, message);
         return new BaseResponse<>(response);
     }
 
@@ -33,8 +40,18 @@ public class ChatApiController {
     @PostMapping("/sessions")
     @Operation(summary = "새로운 채팅 세션 생성 API")
     public BaseResponse<?> startNewRecommendChat() {
-
-        return new BaseResponse<>();
+        String sessionId = chatService.getNewSessionId();
+        return new BaseResponse<>(Map.of("sessionId", sessionId));
     }
 
+    @GetMapping("/sessions/{sessionId}/messages")
+    @Operation(summary = "채팅 대화 히스토리 조회")
+    public BaseResponse<?> findWineRecommendChatHistory(
+            @PathVariable String sessionId,
+            @RequestParam(required = false, defaultValue = "10") Integer limit,
+            @RequestParam(required = false, defaultValue = "0") Integer cursor
+    ) {
+        List<ChatMessageDto> response = chatRedisService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
+        return new BaseResponse<>(response);
+    }
 }
