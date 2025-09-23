@@ -3,10 +3,9 @@ package com.project.back.wine.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.project.back.chat.service.ChatServiceImpl;
 import com.project.back.common.domain.Wine;
-import com.project.back.wine.dto.request.WineListRequest;
 import com.project.back.wine.dto.external.SimilarResponse;
+import com.project.back.wine.dto.request.WineListRequest;
 import com.project.back.wine.dto.response.SimilarWine;
 import com.project.back.wine.dto.response.WineDetailResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
@@ -32,12 +31,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class WineServiceImpl implements WineService {
 
+    private static final Logger logger = LoggerFactory.getLogger(WineServiceImpl.class);
     private final WineRepository wineRepository;
     private final WineLikeRepository wineLikeRepository;
-
     private final WebClient webClient;
-    private static final Logger logger = LoggerFactory.getLogger(ChatServiceImpl.class);
-
     @Value("${python.service.url}")
     private String pythonServiceUrl;
 
