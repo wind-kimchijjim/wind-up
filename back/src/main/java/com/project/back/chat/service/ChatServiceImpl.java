@@ -7,8 +7,10 @@ import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
+import com.project.back.common.domain.Wine;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.exception.BaseException;
+import com.project.back.wine.repository.WineRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +27,7 @@ public class ChatServiceImpl implements ChatService{
 
     private final WebClient webClient;
     private final ChatRedisService chatRedisService;
+    private final WineRepository wineRepository;
     private final ObjectMapper objectMapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
@@ -38,21 +41,40 @@ public class ChatServiceImpl implements ChatService{
         // context에 대화 기록 추가
         List<ChatMessageDto> context = chatRedisService.getRecentChatHistory(sessionId, 8);
         WineRecommendationRequest wineRecommendationRequest = new WineRecommendationRequest(request.getMessage(), context);
+        String endpoint = "/chat/recommend";
+        return callWineRecommendationApi(endpoint, wineRecommendationRequest, sessionId);
+    }
 
+    @Override
+    public String getNewSessionId() {
+        return UUID.randomUUID().toString();
+    }
+
+    @Override
+    public ClientWineRecommendationResponse getWineFoodRecommendChat(String sessionId, Long wineId) {
+        Wine wine = wineRepository.findById(wineId)
+                .orElseThrow(() -> {
+                    return new BaseException(BaseResponseStatus.NO_EXIST_WINE);
+                });
+        String endpoint = "/chat/recommend/food-paring";
+        return callWineRecommendationApi(endpoint, wine, sessionId);
+    }
+
+    private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId) {
         String jsonResponse = webClient.post()
-                .uri(pythonServiceUrl + "/chat/recommend")
-                .bodyValue(wineRecommendationRequest)
+                .uri(pythonServiceUrl + endpoint)
+                .bodyValue(body)
                 .retrieve()
                 .bodyToMono(String.class)
                 .block();
 
-        log.info("Python Server Response: {}", jsonResponse);
         WineRecommendationResponse pythonResponse;
+
         try {
             pythonResponse = objectMapper.readValue(jsonResponse, WineRecommendationResponse.class);
             chatRedisService.saveAiResponse(sessionId, pythonResponse.getAiResponse(), pythonResponse.getWineRecommendations());
         } catch (JsonProcessingException e) {
-            log.error("Failed to parse python response", e);
+            log.error("Failed to parse AI server response: {}", jsonResponse, e);
             throw new RuntimeException(e);
         }
 
@@ -66,11 +88,7 @@ public class ChatServiceImpl implements ChatService{
                 .wineRecommendations(pythonResponse.getWineRecommendations())
                 .recommendationCount(pythonResponse.getRecommendationCount())
                 .build();
-    }
 
-    @Override
-    public String getNewSessionId() {
-        return UUID.randomUUID().toString();
     }
 }
 
