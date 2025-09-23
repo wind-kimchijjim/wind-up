@@ -5,6 +5,7 @@ import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.enums.UserRole;
 import com.project.back.common.exception.BaseException;
 import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -79,6 +80,41 @@ public class JwtTokenProvider {
     public String getUserId(String token) {
         Claims claims = jwtUtil.parseToken(token);
         return claims.get("userUuid", String.class);  // userId -> userUuid로 변경
+    }
+
+
+    // 헤더에서 access 토큰 추출
+    public String extractTokenFromRequest(HttpServletRequest request) {
+        String bearerToken = request.getHeader("Authorization");
+        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7);
+        }
+        return null;
+    }
+
+    // 안전하게 사용자 ID 추출 (예외 처리 포함)
+    public String getUserIdSafely(String token) {
+        try {
+            if (validateToken(token)) {  // 토큰 유효성 검사 먼저
+                return getUserId(token);
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // 요청에서 바로 사용자 ID 추출
+    public UUID getUserIdFromRequest(HttpServletRequest request) {
+        String token = extractTokenFromRequest(request);
+        if (token != null) {
+            try {
+                return UUID.fromString(getUserIdSafely(token));
+            } catch (IllegalArgumentException e) {
+                return null; // 잘못된 UUID 형식
+            }
+        }
+        return null;
     }
 
 }

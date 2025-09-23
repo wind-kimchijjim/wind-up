@@ -8,6 +8,8 @@ import com.project.back.chat.dto.request.WineFoodPairingRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
+import com.project.back.chat.repository.ConversationRepository;
+import com.project.back.common.domain.Conversation;
 import com.project.back.common.domain.Wine;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.exception.BaseException;
@@ -29,6 +31,7 @@ public class ChatServiceImpl implements ChatService{
     private final WebClient webClient;
     private final ChatRedisService chatRedisService;
     private final WineRepository wineRepository;
+    private final ConversationRepository conversationRepository;
     private final ObjectMapper objectMapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
@@ -49,6 +52,17 @@ public class ChatServiceImpl implements ChatService{
     @Override
     public String getNewSessionId() {
         return UUID.randomUUID().toString();
+    }
+
+    @Override
+    public String getNewSessionIdForUser(UUID userUuid) {
+        UUID newSessionId = UUID.randomUUID();
+        conversationRepository.save(Conversation.builder()
+                        .userUuid(userUuid)
+                        .title("제목 없음")
+                        .sessionId(newSessionId)
+                .build());
+        return newSessionId.toString();
     }
 
     @Override
