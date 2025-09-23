@@ -65,4 +65,14 @@ public class WineController {
 
         return new BaseResponse<>(responseData);
     }
+
+    @GetMapping("/popular")
+    public BaseResponse<Map<String, Object>> getPopular() {
+
+        Map<String, Object> responseData = Map.of(
+                "wines", wineService.getPopularWines()
+        );
+
+        return new BaseResponse<>(responseData);
+    }
 }

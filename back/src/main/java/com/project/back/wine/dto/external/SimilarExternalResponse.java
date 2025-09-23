@@ -8,7 +8,7 @@ import java.util.List;
 
 @Getter
 @Setter
-public class SimilarResponse {
+public class SimilarExternalResponse {
     private Long baseWineId;
     private List<Neighbor> neighbors;
 
