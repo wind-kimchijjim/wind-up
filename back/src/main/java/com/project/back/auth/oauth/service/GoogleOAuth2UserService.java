@@ -115,12 +115,28 @@ public class GoogleOAuth2UserService {
     private GoogleTokenResponse getGoogleAccessToken(String code) {
         String tokenUrl = "https://oauth2.googleapis.com/token";
 
+        // URL 디코딩 추가
+        String decodedCode = code;
+        try {
+            decodedCode = URLDecoder.decode(code, StandardCharsets.UTF_8);
+            log.info("Original code: {}", code != null ? code.substring(0, Math.min(20, code.length())) + "..." : "NULL");
+            log.info("Decoded code: {}", decodedCode != null ? decodedCode.substring(0, Math.min(20, decodedCode.length())) + "..." : "NULL");
+        } catch (Exception e) {
+            log.warn("Code decoding failed, using original: {}", e.getMessage());
+        }
+
         MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
         params.add("client_id", clientId);
         params.add("client_secret", clientSecret);
-        params.add("code", code);
+        params.add("code", decodedCode);  // 디코딩된 코드 사용
         params.add("grant_type", "authorization_code");
         params.add("redirect_uri", redirectUri);
+
+        // 디버그 로그
+        log.info("=== Google Token Request Debug ===");
+        log.info("Client ID: {}", clientId != null ? clientId.substring(0, Math.min(20, clientId.length())) + "..." : "NULL");
+        log.info("Client Secret exists: {}", clientSecret != null && !clientSecret.isEmpty());
+        log.info("Redirect URI: {}", redirectUri);
 
         try {
             GoogleTokenResponse response = webClient.post()
@@ -131,9 +147,10 @@ public class GoogleOAuth2UserService {
                     .onStatus(status -> !status.is2xxSuccessful(), clientResponse -> {
                         return clientResponse.bodyToMono(String.class)
                                 .doOnNext(errorBody -> {
-                                    log.error("Google OAuth Error Response:");
+                                    log.error("=== Google OAuth Error Details ===");
                                     log.error("Status: {}", clientResponse.statusCode());
-                                    log.error("Body: {}", errorBody);
+                                    log.error("Error Body: {}", errorBody);
+                                    log.error("Headers: {}", clientResponse.headers().asHttpHeaders());
                                 })
                                 .then(Mono.error(new RuntimeException("Google OAuth Error: " + clientResponse.statusCode())));
                     })
