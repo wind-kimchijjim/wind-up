@@ -80,7 +80,7 @@
         </div>
 
         <!-- 로딩 표시 -->
-        <div v-if="loading" class="msg bot">
+        <div v-if="loading || foodLoading" class="msg bot">
           <div class="bubble hamster-typing">
             <span>🐹</span><span>🐹</span><span>🐹</span>
           </div>
@@ -132,6 +132,7 @@ const img = { light, chairham, sendIcon }
 const messages = ref([])
 const draft = ref('')
 const loading = ref(false)
+const foodLoading = ref(false)
 const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
 const sessions = ref([])
 
@@ -229,6 +230,11 @@ function scrollToBottom() {
   })
 }
 watch(messages, scrollToBottom)
+// 기존 watch(messages, scrollToBottom) 옆에 추가
+watch(foodLoading, (val) => {
+  if (val) scrollToBottom()
+})
+
 
 /* 퀵 태그: draft에 넣고 바로 전송 */
 function useQuick(text) {
@@ -302,13 +308,9 @@ async function send() {
 /* 음식 추천 */
 async function handleFoodPairing(wineId) {
   try {
-    const res = await axios.delete(
-      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/wines/${wineId}/food-pairing`,
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      }
+    foodLoading.value = true   // 🍴 로딩 시작
+    const res = await axios.get(
+      `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/wines/${wineId}/food-pairing`
     )
     const data = res.data.result
     if (data.aiResponse) {
@@ -317,9 +319,11 @@ async function handleFoodPairing(wineId) {
   } catch (err) {
     console.error('❌ 음식 추천 API 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 음식 추천을 가져오지 못했어요.' })
+  } finally {
+    foodLoading.value = false  // 🍴 로딩 끝
+    scrollToBottom()
   }
 }
-
 
 /* 메시지 평가 */
 function rateMessage(index, isLike) {
