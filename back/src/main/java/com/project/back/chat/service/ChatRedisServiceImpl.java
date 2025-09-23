@@ -7,6 +7,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -40,6 +41,31 @@ public class ChatRedisServiceImpl implements ChatRedisService{
     public List<ChatMessageDto> getRecentChatHistory(String sessionId, int limit) {
         String chatKey = CHAT_KEY_PREFIX + sessionId;
         List<Object> rawMessages = redisTemplate.opsForList().range(chatKey, -limit, -1);
+
+        return rawMessages.stream()
+                .map(obj -> (ChatMessageDto) obj)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ChatMessageDto> getRecentChatHistoryWithCursor(String sessionId, int cursor, int limit) {
+        String chatKey = CHAT_KEY_PREFIX + sessionId;
+
+        Long totalSize = redisTemplate.opsForList().size(chatKey);
+
+        if (totalSize == null || totalSize <= cursor) {
+            System.out.println("Early return - no data");
+            return new ArrayList<>();
+        }
+
+        long start = totalSize - cursor - limit;
+        long end = totalSize - cursor - 1;
+
+        if (start < 0) start = 0;
+        if (end < start) return new ArrayList<>();
+
+        List<Object> rawMessages = redisTemplate.opsForList().range(chatKey, start, end);
+        System.out.println("result size: " + rawMessages.size());
 
         return rawMessages.stream()
                 .map(obj -> (ChatMessageDto) obj)
