@@ -4,6 +4,7 @@ from typing import List, Dict, Optional, Any
 from ..services.llm_service import LLMService  
 from ..services.recommendation_service import RecommendationService
 from ..services.wine_knn_evaluator import WineKnnEvaluator
+from app.models.WineFoodPairingRequest import WineFoodPairingRequest
 import logging
 import numpy as np
 
@@ -13,6 +14,8 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # 의존성 주입 함수
 def get_recommendation_service(request: Request) -> RecommendationService:
     return request.app.state.recommendation_service
+def get_llm_service(request: Request) -> LLMService :
+    return request.app.state.llm_service 
 
 def _sanitize_for_json(data: Any) -> Any:
     """
@@ -81,6 +84,14 @@ async def get_wine_recommendation(request: ChatRequest, recommendation_service: 
     except Exception as e:
         logging.error(f"와인 추천 실패: {e}")
         raise HTTPException(status_code=500, detail="와인 추천 중 오류가 발생했습니다.")
+
+@router.post("/recommend/food-paring")
+async def get_wine_food_paring_recommendation(
+    request: WineFoodPairingRequest, 
+    llm_service: LLMService = Depends(get_llm_service)
+):
+    result = llm_service.process_wine_food_pairing(request)
+    return result
 
 @router.get("/stats")
 async def get_wine_stats(recommendation_service: RecommendationService = Depends(get_recommendation_service)):

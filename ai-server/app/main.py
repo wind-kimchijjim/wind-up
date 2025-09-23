@@ -8,6 +8,7 @@ from .routers import chat
 from .routers import wine_recommendation as wine_reco_router
 
 from .services.recommendation_service import RecommendationService
+from .services.llm_service import LLMService  
 
 from app.database import create_tables
 # from routers.wine import router as wine_router
@@ -32,6 +33,9 @@ async def lifespan(app: FastAPI):
     # RecommendationService 인스턴스 생성 및 앱 상태에 저장
     recommendation_service = RecommendationService()
     app.state.recommendation_service = recommendation_service
+
+    llm_service = LLMService()
+    app.state.llm_service = llm_service
 
     # 데이터베이스 테이블 생성
     try:
