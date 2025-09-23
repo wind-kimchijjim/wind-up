@@ -4,12 +4,16 @@
     <img :src="wineImage" alt="" class="thumb" loading="lazy" />
 
     <div class="meta">
-      <!-- 타입 pill -->
-      <div class="pill" :class="pillClass">{{ displayType }}</div>
+      <!-- 타입 pill + 빈티지 -->
+      <div class="pill-wrap">
+        <div class="pill" :class="pillClass">{{ displayType }}</div>
+        <span v-if="vintage" class="vintage">({{ vintage }})</span>
+      </div>
 
-      <!-- 이름 + 별점 -->
       <div class="row name-row">
-        <h4 class="name">{{ name }}</h4>
+        <h4 class="name">
+          {{ name }}
+        </h4>
         <span class="rating">★ {{ displayRating }}</span>
       </div>
 
@@ -46,7 +50,8 @@ const props = defineProps({
   type:       { type: String, required: true },
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
-  imgUrl:     { type: String, default: '' },   // 👈 백엔드에서 내려주는 이미지 URL
+  imgUrl:     { type: String, default: '' },
+  vintage:    { type: String, default: '' },
   clickable:  { type: Boolean, default: false },
   showButton: { type: Boolean, default: true },
 })
@@ -89,8 +94,8 @@ const fallbackImages = {
 }
 
 const wineImage = computed(() => {
-  if (props.imageUrl && props.imageUrl.trim() !== '') {
-    return props.imageUrl
+  if (props.imgUrl && props.imgUrl.trim() !== '') {
+    return props.imgUrl
   }
   return fallbackImages[props.type] || new URL('@/assets/와인 목록 페이지/햄스터_찐한버전.png', import.meta.url).href
 })
@@ -247,4 +252,18 @@ function goDetail() {
   font-size: 13px;
   letter-spacing: 0.3px;
 }
+.pill-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px; /* pill과 빈티지 간격 */
+  margin-bottom: 8px;
+}
+
+.vintage {
+  font-size: 12px;
+  font-weight: 400;
+  color: #666;
+}
+
 </style>
+
