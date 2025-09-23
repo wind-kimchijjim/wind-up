@@ -36,7 +36,6 @@ def get_similar_wines(
     items = [
         NeighborItem(
             neighbor_wine_id=r["neighbor_wine_id"],
-            # rank 제거
             final_score=r.get("final_score"),
             text_sim=r.get("text_sim"),
             taste_sim=r.get("taste_sim"),
@@ -85,20 +84,20 @@ def get_popular_wines(db: Session = Depends(get_db)):
     model_path = Path("app/artifacts/ltr/lgbm_ranker.pkl")
     if not model_path.exists():
         sql = text("""
-            SELECT w.id, w.name, w.type, w.price, w.rating, w.img_url
+            SELECT w.id, w.name, w.type, w.price, w.expert_rating, w.vintage, w.img_url
             FROM wines w
-            ORDER BY w.rating DESC
+            ORDER BY w.expert_rating DESC
             LIMIT :limit
         """)
         rows = db.execute(sql, {"limit": FIXED_K}).mappings().all()
-        # 🔧 여기서 매핑을 명시적으로 해줘야 합니다.
         return [
             WineSummary(
                 wine_id=r["id"],
                 name=r["name"],
                 type=r["type"],
                 price=r["price"],
-                rating=float(r["rating"]) if r["rating"] is not None else None,
+                expert_rating=float(r["expert_rating"]) if r["expert_rating"] is not None else None,  # <<< CHANGED
+                vintage=r["vintage"],  # <<< CHANGED
                 img_url=r["img_url"],
             )
             for r in rows
@@ -108,8 +107,8 @@ def get_popular_wines(db: Session = Depends(get_db)):
         model = pickle.load(f)
 
     sql = text("""
-        SELECT w.id, w.name, w.type, w.price, w.rating, w.img_url,
-               w.expert_rating, w.expert_rating_count,
+        SELECT w.id, w.name, w.type, w.price, w.expert_rating, w.vintage, w.img_url,
+               w.expert_rating_count,
                (SELECT COUNT(*) FROM wine_likes wl WHERE wl.wine_id = w.id) AS like_count
         FROM wines w
     """)
@@ -120,7 +119,7 @@ def get_popular_wines(db: Session = Depends(get_db)):
         X.append([
             r["expert_rating"] or 0.0,
             r["expert_rating_count"] or 0,
-            r["rating"] or 0.0,
+            r["expert_rating"] or 0.0,  # 기존 rating 대신 expert_rating
             r["like_count"] or 0,
         ])
         wine_ids.append(r["id"])
@@ -140,7 +139,8 @@ def get_popular_wines(db: Session = Depends(get_db)):
             name=m["name"],
             type=m["type"],
             price=m["price"],
-            rating=float(m["rating"]) if m["rating"] is not None else None,
+            expert_rating=float(m["expert_rating"]) if m["expert_rating"] is not None else None,  # <<< CHANGED
+            vintage=m["vintage"],  # <<< CHANGED
             img_url=m["img_url"],
         )
         for wid, _, m in ranked

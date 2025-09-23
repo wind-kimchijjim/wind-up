@@ -13,7 +13,8 @@ class WineSummary(BaseModel):
     name: Optional[str] = None
     type: Optional[str] = None
     price: Optional[int] = None
-    rating: Optional[float] = None
+    expert_rating: Optional[float] = None   # <<< CHANGED (rating → expert_rating)
+    vintage: Optional[int] = None           # <<< ADDED
     img_url: Optional[str] = None
 
 
@@ -22,7 +23,6 @@ class WineSummary(BaseModel):
 class NeighborItem(BaseModel):
     """컨텐츠 기반 필터링으로 얻은 유사 와인"""
     neighbor_wine_id: int
-    rank: Optional[int] = None
     final_score: Optional[float] = None
     text_sim: Optional[float] = None
     taste_sim: Optional[float] = None
