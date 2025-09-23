@@ -3,8 +3,8 @@ package com.project.back.wine.controller;
 import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.common.entity.BaseResponse;
 import com.project.back.wine.dto.request.WineListRequest;
-import com.project.back.wine.dto.response.WineDetailResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
+import com.project.back.wine.service.WineReviewService;
 import com.project.back.wine.service.WineService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +21,7 @@ import java.util.UUID;
 public class WineController {
 
     private final WineService wineService;
+    private final WineReviewService wineReviewService;
 
     @PostMapping
     public BaseResponse<Map<String, Object>> getWines(
@@ -55,10 +56,13 @@ public class WineController {
     ) {
         UUID userUuid = (user != null) ? user.getUserUuid() : null;
 
-        WineDetailResponse detail = wineService.getWineDetail(wineId, userUuid);
-
-        return new BaseResponse<>(
-                Map.of("wine", detail)
+        Map<String, Object> responseData = Map.of(
+                "wine", wineService.getDetail(wineId, userUuid),
+                "similar", wineService.getSimilarTop5(wineId),
+                "reviews", wineReviewService.getList(wineId, 0, 10, "recentDesc", userUuid
+                )
         );
+
+        return new BaseResponse<>(responseData);
     }
 }

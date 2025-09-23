@@ -1,10 +1,13 @@
 package com.project.back.wine.dto.response;
 
 import com.project.back.common.domain.Wine;
+import com.project.back.wine.util.Translator;
+import com.project.back.wine.util.TextArrayParser;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Builder
@@ -29,13 +32,26 @@ public class WineDetailResponse {
     private Integer bold;
     private Integer fizzy;
 
-    private String notes;
-    private String pairings;
+    private List<String> notes;
+    private List<String> pairings;
     private String grapes;
 
     private boolean liked;
 
     public static WineDetailResponse from(Wine w, boolean liked) {
+        var notesAll    = TextArrayParser.parseNotesWithCounts(w.getNotes());
+        var pairingsAll = TextArrayParser.parseSemicolonList(w.getPairings());
+
+        var notesKoTop4 = Translator.toKo(notesAll, Translator.Type.AROMA).stream()
+                .distinct()
+                .limit(4)
+                .toList();
+
+        var pairingsKoTop4 = Translator.toKo(pairingsAll, Translator.Type.PAIRING).stream()
+                .distinct()
+                .limit(4)
+                .toList();
+
         return WineDetailResponse.builder()
                 .id(w.getId())
                 .name(w.getName())
@@ -54,8 +70,8 @@ public class WineDetailResponse {
                 .tannic(w.getTannic())
                 .bold(w.getBold())
                 .fizzy(w.getFizzy())
-                .notes(w.getNotes())
-                .pairings(w.getPairings())
+                .notes(notesKoTop4)
+                .pairings(pairingsKoTop4)
                 .grapes(w.getGrapes())
                 .liked(liked)
                 .build();
