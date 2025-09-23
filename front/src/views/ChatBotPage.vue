@@ -91,6 +91,8 @@ import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
 /* 페이지 스크롤 고정 */
+const route = useRoute()
+
 onMounted(async () => {
   document.body.style.overflow = 'hidden'
 
@@ -98,6 +100,13 @@ onMounted(async () => {
     const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions')
     sessionId.value = res.data.result.sessionId
     console.log('✅ 새 세션 생성:', sessionId.value)
+    
+    // 전달받은 메시지가 있다면 자동으로 전송
+    const queryMessage = route.query.message
+    if (queryMessage) {
+      draft.value = queryMessage
+      await send()
+    }
   } catch (err) {
     console.error('❌ 세션 생성 실패:', err)
   }
