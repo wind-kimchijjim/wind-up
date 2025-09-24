@@ -1,7 +1,7 @@
 package com.project.back.wine.service;
 
 import com.project.back.wine.dto.request.WineListRequest;
-import com.project.back.wine.dto.response.PopularWineItemResponse;
+import com.project.back.wine.dto.response.WineItemResponse;
 import com.project.back.wine.dto.response.SimilarWine;
 import com.project.back.wine.dto.response.WineDetailResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
@@ -18,5 +18,7 @@ public interface WineService {
 
     List<SimilarWine> getSimilarTop5(Long wineId);
 
-    List<PopularWineItemResponse> getPopularWines();
+    List<WineItemResponse> getPopularWines();
+
+    List<WineItemResponse> getRecommendations(UUID userUuid);
 }
