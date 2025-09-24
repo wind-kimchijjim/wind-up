@@ -1,8 +1,6 @@
 <template>
   <div class="auth-callback">
-    <p>
-      {{ manual ? '수동 모드: code만 추출합니다…' : '로그인 처리 중입니다…' }}
-    </p>
+    <p>{{ manual ? '수동 모드: code만 추출합니다…' : '로그인 처리 중입니다…' }}</p>
   </div>
 </template>
 
@@ -14,95 +12,141 @@ import axios from 'axios'
 const route = useRoute()
 const router = useRouter()
 
-// helpers
-const first = v => Array.isArray(v) ? v[0] : v
+/** .env 없어도 동작하도록 fallback */
+const API_BASE =
+  import.meta.env.VITE_API_BASE ||
+  (import.meta.env.DEV ? 'http://localhost:8080/api/v1'
+                       : 'https://j13e201.p.ssafy.io/api/v1')
+
+/** utils */
+const first = v => (Array.isArray(v) ? v[0] : v)
 const safeDecode = v => { try { return decodeURIComponent(v ?? '') } catch { return v ?? '' } }
 const parseState = raw => { try { return JSON.parse(atob(raw)) || {} } catch { return {} } }
 
-// 쿼리 ?manual=1 또는 true 이면 수동 모드 (프론트에서 교환 안 함)
+/** ?manual=1/true 면 교환 안 하고 code만 표시 */
 const manual = computed(() => {
   const m = first(route.query.manual)
   return m === '1' || m === 'true'
 })
 
-let sent = false // 중복 호출 가드
+/** 성공/실패 후 URL의 ?code&state 제거 */
+function clearAuthQueryNow () {
+  try { window.history.replaceState({}, document.title, window.location.pathname) } catch {}
+}
+
+/** 동일 code 재제출 방지 */
+function isAlreadyTried(code) {
+  try {
+    const KEY = '__redeemed_oauth_codes__'
+    const set = new Set(JSON.parse(sessionStorage.getItem(KEY) || '[]'))
+    if (set.has(code)) return true
+    set.add(code)
+    sessionStorage.setItem(KEY, JSON.stringify([...set]))
+    return false
+  } catch { return false }
+}
+
+/** (선택) PKCE 썼을 가능성 대비: 세션에서 code_verifier 찾아보기 */
+function findCodeVerifier(){
+  try {
+    const candidates = ['pkce_verifier','code_verifier','g_pkce_verifier']
+    for (const k of candidates) {
+      const v = sessionStorage.getItem(k)
+      if (v) return v
+    }
+  } catch {}
+  return ''
+}
+
+let sent = false
 
 onMounted(async () => {
   if (sent) return
   sent = true
 
-  console.log('[OAuth] MOUNTED')
-  console.log('[OAuth] route.fullPath =', route.fullPath)
-  console.log('[OAuth] route.query   =', route.query)
-
-  // 1) code/state 추출 + 디코딩
-  const rawCode  = first(route.query.code)
-  const rawState = first(route.query.state)
-  // const code = safeDecode(rawCode)
-  const { back = '/' } = rawState ? parseState(rawState) : {}
-
-  // ★ 여기서 code를 "온전하게" 콘솔에 찍습니다
-  console.log('[OAuth] raw code     =', rawCode)
-  // console.log('[OAuth] decoded code =', code)
-  console.log('[OAuth] manual mode? =', manual.value)
-  console.log('[OAuth] state.back   =', back)
-
-
-  if (!code) {
-    console.warn('[OAuth] code 없음 → /login')
-    router.replace('/login')
-    return
-  }
-
-  // 수동 모드: 프론트는 교환하지 않고 code만 출력 후 종료 (Postman 등으로만 교환)
-  if (manual.value) {
-    console.info('[OAuth][MANUAL] Use this code in Postman:', rawCode)
-    // 필요시: window.__lastOAuthCode = code
-    return
-  }
-
   try {
-    // 3) 백엔드에 code 교환 요청 (실패여도 본문 보이게)
-    console.log('[OAuth] POST /auth/google payload =', { rawCode }) // 전체 코드 출력
-    const postRes = await axios.post(
-      `${import.meta.env.VITE_API_BASE}/auth/google`,
-      { rawCode }, // JSON
-      {
-        withCredentials: true,
-        headers: { 'Content-Type': 'application/json' },
-        validateStatus: () => true,   // ❗ 4xx/5xx도 throw 안 하고 본문 확인
-        responseType: 'text',         // ❗ 문자열/JSON 모두 수용
-      }
-    )
+    console.log('[OAuth] MOUNTED')
+    console.log('[OAuth] route.fullPath =', route.fullPath)
+    console.log('[OAuth] route.query   =', route.query)
+
+    const codeRaw   = first(route.query.code)  || ''
+    const stateRaw  = first(route.query.state) || ''
+    const { back = '/' } = stateRaw ? parseState(stateRaw) : {}
+
+    const codeDecoded = safeDecode(codeRaw)
+    console.log('[OAuth] raw code     =', codeRaw)
+    console.log('[OAuth] decoded code =', codeDecoded)
+    console.log('[OAuth] manual mode? =', manual.value)
+    console.log('[OAuth] state.back   =', back)
+
+    if (!codeRaw) {
+      console.warn('[OAuth] code 없음 → /login')
+      await router.replace('/login')
+      return
+    }
+
+    if (isAlreadyTried(codeRaw)) {
+      console.warn('[OAuth] 동일 code 재시도 감지 → /login')
+      await router.replace('/login')
+      return
+    }
+
+    if (manual.value) {
+      console.info('[OAuth][MANUAL] Use this code in Postman:', codeRaw)
+      return
+    }
+
+    const redirectUri = `${window.location.origin}/auth/callback`
+    const code_verifier = findCodeVerifier()
+
+    // 서버 네이밍 차이 대비: redirectUri & redirect_uri 모두 보냄
+    const payload = {
+      code: codeRaw,
+      // redirectUri,
+      // redirect_uri: redirectUri,
+      // ...(code_verifier ? { code_verifier } : {})
+    }
+    console.log('[OAuth] POST /auth/google payload =', payload)
+
+    const postRes = await axios.post(`${API_BASE}/auth/google`, payload, {
+      withCredentials: true,
+      headers: { 'Content-Type': 'application/json' },
+      validateStatus: () => true,
+      responseType: 'text',
+    })
     console.log('[OAuth] POST /auth/google =>', postRes.status, postRes.data)
 
     if (postRes.status >= 400) {
       console.error('[OAuth] 교환 실패:', postRes.status, postRes.data)
-      router.replace('/login')
+      // 실패해도 코드가 URL에 남아있으면 혼동 → 제거
+      clearAuthQueryNow()
+      await router.replace('/login')
       return
     }
 
-    // 4) 쿠키 세팅 확인 → /auth/me
-    const meRes = await axios.get(
-      `${import.meta.env.VITE_API_BASE}/auth/me`,
-      { withCredentials: true, validateStatus: () => true }
-    )
+    // 성공: URL 정리
+    clearAuthQueryNow()
+
+    // 세션 쿠키 확인
+    const meRes = await axios.get(`${API_BASE}/auth/me`, {
+      withCredentials: true,
+      validateStatus: () => true
+    })
     console.log('[OAuth] GET /auth/me =>', meRes.status, meRes.data)
 
     if (meRes.status !== 200) {
       console.error('[OAuth] me 조회 실패:', meRes.status, meRes.data)
-      router.replace('/login')
+      await router.replace('/login')
       return
     }
 
-    // 5) 분기
     const hasProfile = !!meRes?.data?.profileCompleted
     const dest = hasProfile ? (back || '/') : '/profile-setup'
     console.log('[OAuth] navigate to →', dest)
-    router.replace(dest)
+    await router.replace(dest)
   } catch (e) {
     console.error('[OAuth] 예외:', e?.response?.status, e?.response?.data || e)
-    router.replace('/login')
+    await router.replace('/login')
   }
 })
 </script>

@@ -21,7 +21,7 @@
       <!-- 2) 오른쪽: 본문 + 스펙 -->
       <div class="col content-col">
         <div class="breadcrumbs">
-          <span class="pill">{{ typeKo }}</span>
+          <span :class="['pill', typeClass]">{{ typeKo }}</span>
           <span class="country">
             <img :src="franceFlag" alt="" class="flag" />
             {{ wine.country }}<template v-if="wine.region"> ({{ wine.region }})</template>
@@ -299,6 +299,17 @@ const wine = reactive({
   vintage: null,
   type: '',
   liked: false,
+})
+ const typeClass = computed(() => {
+   switch (typeKo.value) {
+     case '레드':       return 'red'
+     case '화이트':     return 'white'
+     case '로제':       return 'rose'
+     case '스파클링':   return 'sparkling'
+     case '디저트':     return 'dessert'
+     case '주정강화':   return 'fortified'
+     default:           return ''
+   }
 })
 
 /* ========= 좋아요 (로컬) ========= */
