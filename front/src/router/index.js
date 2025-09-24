@@ -5,7 +5,7 @@ import ChatBotPage from '@/views/ChatBotPage.vue'
 import Mypage from '@/views/Mypage.vue'
 import WineListPage from '@/views/WineListPage.vue'
 import LoadingPage from '@/views/LoadingPage.vue'
-
+import AuthCallback from '@/views/AuthCallback.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, from, savedPosition) {
@@ -19,7 +19,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'MainPage', component: () => import('@/views/MainPage.vue') },
     { path: '/wines/:id', name: 'WineDetail', component: () => import('@/views/WineDetail.vue') },
-
+    { path: '/auth/callback', component: AuthCallback },
     // ✅ 로그인/프로필셋업은 네비 숨김
     {
       path: '/login',

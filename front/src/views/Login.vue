@@ -47,16 +47,21 @@ const loginBgStyle = computed(() => ({
 
 /** 구글 OAuth2 시작점으로 이동 (루트 경로) */
 function goGoogle() {
-  // state는 선택: 로그인 후 되돌아갈 위치 보존
   const state = btoa(JSON.stringify({ back: location.pathname + location.search }))
 
-  // 1) 프록시 안 쓰고 절대경로로 호출 (개발/배포 공용)
-  const url = `${AUTH_ORIGIN}/oauth2/authorization/google?state=${encodeURIComponent(state)}`
-  window.location.assign(url)
+  const params = new URLSearchParams({
+    client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,                 // ✔️ .env에 설정
+    redirect_uri: `${window.location.origin}/auth/callback`,          // ✔️ 프론트 콜백
+    response_type: 'code',
+    scope: 'openid email profile',
+    access_type: 'offline',
+    state,
+    // prompt: 'consent' // 필요 시
+  })
 
-  // 2) (대안) Vite 프록시를 쓴다면 아래 한 줄도 가능
-  // window.location.assign(`/oauth2/authorization/google?state=${encodeURIComponent(state)}`)
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`)
 }
+
 </script>
 
 <style scoped>

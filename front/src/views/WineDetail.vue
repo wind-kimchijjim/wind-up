@@ -358,14 +358,14 @@ const PAIRING_MAP = {
   'sweet desserts': { ko: '달콤한 디저트' },
   "goat's milk cheese": { ko: '염소젖 치즈' },
   mushrooms: { ko: '버섯 요리' },
-  'any junk food will do': { ko: '아무 정크푸드나 OK' },
+  'any junk food will do': { ko: '정크푸드' },
 }
 
 const norm = s => (s || '').toLowerCase().trim()
 
 const aromasEn = computed(() =>
   (wine.aromas && wine.aromas.length ? wine.aromas : ['floral', 'tree fruit', 'citrus', 'spices'])
-)
+)           
 const pairingsEn = computed(() =>
   (wine.foodPairing && wine.foodPairing.length
     ? wine.foodPairing
