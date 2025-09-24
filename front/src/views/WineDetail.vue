@@ -1,3 +1,4 @@
+<!-- src/views/WineDetail.vue -->
 <template>
   <div class="wine-page">
     <!-- ===== 상단 2열: 이미지 / 본문+스펙 ===== -->
@@ -21,16 +22,16 @@
       <!-- 2) 오른쪽: 본문 + 스펙 -->
       <div class="col content-col">
         <div class="breadcrumbs">
-          <span class="pill">{{ typeKo }}</span>
+          <span class="pill">{{ typeKo || '-' }}</span>
           <span class="country">
-            <img :src="franceFlag" alt="" class="flag" />
+            <span class="flag-emoji">{{ flagEmoji }}</span>
             {{ wine.country }}<template v-if="wine.region"> ({{ wine.region }})</template>
           </span>
         </div>
 
-        <h1 class="title">{{ wine.name }}</h1>
+        <h1 class="title">{{ wine.name || '—' }}</h1>
 
-        <!-- 상단 별점: 서버값/리뷰평균 없으면 회색 + '평가 대기중' -->
+        <!-- 상단 별점 -->
         <div class="rating-row" :class="{ 'is-empty': !hasScore }">
           <div class="stars">
             <span
@@ -117,19 +118,36 @@
     <section class="similar-wrap" ref="similarRef">
       <div class="similar-inner" ref="similarInnerRef">
         <h4 class="similar-title">이 와인과 비슷한 와인</h4>
-        <div class="cards detail-cards">
-          <WineCard
-            v-for="w in wines.slice(0, 5)"
-            :key="w.id"
-            v-bind="w"
-            :clickable="true"
-            :show-button="false"
-            @click="$router.push({ name:'WineDetail', params:{ id:w.id } })"
-          />
-        </div>
-     </section>
 
-    <!-- ===== 하단: 리뷰 (샘플) ===== -->
+        <div class="wine-card-list">
+          <div
+            v-for="w in winesSimilar"
+            :key="w.id"
+            class="wine-card"
+            @click="goToWineDetail(w.id)"
+          >
+            <img :src="getWineImage(w)" class="wine-img" />
+            <div class="wine-info">
+              <div
+                class="wine-type-badge"
+                :class="{
+                  red: w.type==='레드',
+                  blue: w.type==='디저트',
+                  yellow: w.type==='스파클링'
+                }"
+              >
+                {{ w.type }}
+              </div>
+              <div class="wine-name">{{ w.name }}</div>
+              <div class="wine-price">₩{{ (w.price || 0).toLocaleString() }}</div>
+              <div class="wine-rating"><span class="star">★</span> {{ (w.rating || 0).toFixed?.(1) ?? w.rating }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 하단: 리뷰 ===== -->
     <section class="reviews-wrap">
       <div class="reviews-header">
         <h3>All Reviews <small>({{ reviews.length }})</small></h3>
@@ -267,25 +285,24 @@
 
 <script setup>
 import { ref, computed, watch, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import wineImage from '@/assets/chat_bot/sample.png'
-import WineCard from '@/components/WineCard.vue'
-import franceFlag from '@/assets/Country/France.png'
 
-/* ========= 라우트 & 상태 ========= */
+/* ========= 라우트 ========= */
 const route = useRoute()
+const router = useRouter()
 const wineId = computed(() => Number(route.params.id))
 
+/* ========= 상태 ========= */
 const loading = ref(false)
 const loadError = ref('')
 
-// 상세 데이터 바인딩용
 const wine = reactive({
   id: null,
   name: '',
   imgUrl: '',
-  rating: null,          // expertRating
+  rating: null,  // expertRating
   price: 0,
   description: '',
   features: { 당도: 0, 산도: 0, 바디: 0, 탄닌: 0 },
@@ -300,68 +317,58 @@ const wine = reactive({
   liked: false,
 })
 
-/* ========= 좋아요 (로컬) ========= */
+/* ========= 좋아요(로컬) ========= */
 const liked = ref(false)
 const likeKey = computed(() => `like:detail:${wine?.id ?? wine?.name ?? 'unknown'}`)
 onMounted(() => { try { liked.value = localStorage.getItem(likeKey.value) === '1' } catch {} })
 watch(liked, v => { try { localStorage.setItem(likeKey.value, v ? '1' : '0') } catch {} })
 function toggleLike() { liked.value = !liked.value }
 
-/* ========= 아이콘/라벨 매핑 ========= */
+/* ========= 아로마/음식 매핑 ========= */
 const UNIFIED_ICON = new URL('@/assets/icons/red fruit.png', import.meta.url).href
 const iconUrl = () => UNIFIED_ICON
-
 const AROMA_MAP = {
-  ageing: { ko: '숙성향', koHint: '견과·꿀·캐러멜' },
-  'black fruit': { ko: '검은 과실 향', koHint: '블랙베리·블랙체리' },
-  citrus: { ko: '시트러스 향', koHint: '레몬·자몽' },
-  'dried fruit': { ko: '건과일 향' },
-  earthy: { ko: '흙내음' },
-  floral: { ko: '꽃 향' },
-  oaky: { ko: '오크/바닐라 향' },
-  'red fruit': { ko: '붉은 과실 향' },
-  spices: { ko: '스파이스 향' },
-  'tree fruit': { ko: '씨·핵과일 향' },
-  tropical: { ko: '트로피컬 향' },
-  vegetal: { ko: '허브/식물성 향' },
-  yeasty: { ko: '효모/빵 향' },
+  ageing:{ko:'숙성향',koHint:'견과·꿀·캐러멜'}, 'black fruit':{ko:'검은 과실 향',koHint:'블랙베리·블랙체리'},
+  citrus:{ko:'시트러스 향',koHint:'레몬·자몽'}, 'dried fruit':{ko:'건과일 향'}, earthy:{ko:'흙내음'},
+  floral:{ko:'꽃 향'}, oaky:{ko:'오크/바닐라 향'}, 'red fruit':{ko:'붉은 과실 향'}, spices:{ko:'스파이스 향'},
+  'tree fruit':{ko:'씨·핵과일 향'}, tropical:{ko:'트로피컬 향'}, vegetal:{ko:'허브/식물성 향'}, yeasty:{ko:'효모/빵 향'},
 }
 const PAIRING_MAP = {
-  poultry: { ko: '가금류' }, shellfish: { ko: '조개·갑각류' }, beef: { ko: '소고기' }, pork: { ko: '돼지고기' },
-  lamb: { ko: '양고기' }, 'rich fish (salmon, tuna etc)': { ko: '기름진 생선', koHint: '연어·참치' },
-  'game (deer, venison)': { ko: '사냥고기' }, vegetarian: { ko: '채식 요리' }, 'appetizers and snacks': { ko: '에피타이저·스낵' },
-  'mild and soft cheese': { ko: '부드러운 치즈' }, 'cured meat': { ko: '가공육' }, aperitif: { ko: '아페리티프' },
-  'lean fish': { ko: '담백한 생선' }, 'mature and hard cheese': { ko: '숙성 경성 치즈' }, pasta: { ko: '파스타' },
-  veal: { ko: '송아지고기' }, 'spicy food': { ko: '매운 음식' }, 'blue cheese': { ko: '블루치즈' },
-  'fruity desserts': { ko: '과일 디저트' }, 'sweet desserts': { ko: '달콤한 디저트' }, "goat's milk cheese": { ko: '염소젖 치즈' },
-  mushrooms: { ko: '버섯 요리' }, 'any junk food will do': { ko: '아무 정크푸드나 OK' },
+  poultry:{ko:'가금류'}, shellfish:{ko:'조개·갑각류'}, beef:{ko:'소고기'}, pork:{ko:'돼지고기'}, lamb:{ko:'양고기'},
+  'rich fish (salmon, tuna etc)':{ko:'기름진 생선',koHint:'연어·참치'}, 'game (deer, venison)':{ko:'사냥고기'},
+  vegetarian:{ko:'채식 요리'}, 'appetizers and snacks':{ko:'에피타이저·스낵'}, 'mild and soft cheese':{ko:'부드러운 치즈'},
+  'cured meat':{ko:'가공육'}, aperitif:{ko:'아페리티프'}, 'lean fish':{ko:'담백한 생선'}, 'mature and hard cheese':{ko:'숙성 경성 치즈'},
+  pasta:{ko:'파스타'}, veal:{ko:'송아지고기'}, 'spicy food':{ko:'매운 음식'}, 'blue cheese':{ko:'블루치즈'},
+  'fruity desserts':{ko:'과일 디저트'}, 'sweet desserts':{ko:'달콤한 디저트'}, "goat's milk cheese":{ko:'염소젖 치즈'},
+  mushrooms:{ko:'버섯 요리'}, 'any junk food will do':{ko:'아무 정크푸드나 OK'},
 }
 const norm = s => (s || '').toLowerCase().trim()
 
-const aromasEn = computed(() => wine.aromas?.length ? wine.aromas : [])
-const pairingsEn = computed(() => wine.foodPairing?.length ? wine.foodPairing : [])
-
 const aromasUi = computed(() =>
-  aromasEn.value.map(k => {
+  (wine.aromas || []).map(k => {
     const m = AROMA_MAP[norm(k)]
     return { key: norm(k), ko: m ? m.ko : k, koHint: m?.koHint || '', iconUrl: iconUrl() }
   })
 )
 const pairingsUi = computed(() =>
-  pairingsEn.value.map(lbl => {
+  (wine.foodPairing || []).map(lbl => {
     const m = PAIRING_MAP[norm(lbl)]
     return { key: norm(lbl), ko: m ? m.ko : lbl, koHint: m?.koHint || '', iconUrl: iconUrl() }
   })
 )
 
-/* ========= 비슷한 와인 카드 ========= */
-const wines = ref([])
-
-/* ========= 별점/타입/피처 ========= */
+/* ========= 타입 / 깃발 ========= */
 const TYPE_KO = { Red:'레드', White:'화이트', Rose:'로제', Sparkling:'스파클링', Dessert:'디저트', Fortified:'주정강화' }
 const typeKo = computed(() => TYPE_KO[wine?.type] ?? wine?.type ?? '')
-const to5 = v => Math.max(1, Math.min(5, Math.round((Number(v)||0)/20)))
+const FLAG = {
+  France:'🇫🇷', Italy:'🇮🇹', USA:'🇺🇸', Spain:'🇪🇸', Germany:'🇩🇪', Portugal:'🇵🇹',
+  Australia:'🇦🇺', Chile:'🇨🇱', Argentina:'🇦🇷', 'South Africa':'🇿🇦', 'New Zealand':'🇳🇿',
+  Austria:'🇦🇹', Greece:'🇬🇷', Hungary:'🇭🇺', Lebanon:'🇱🇧', Croatia:'🇭🇷'
+}
+const flagEmoji = computed(() => FLAG[wine.country] || '🍷')
 
+/* ========= 별점 ========= */
+const to5 = v => Math.max(1, Math.min(5, Math.round((Number(v)||0)/20)))
 const avgRatingFromReviews = computed(() => null) // 서버 평점 사용
 const displayScore = computed(() => {
   const v = Number(wine.rating)
@@ -369,34 +376,29 @@ const displayScore = computed(() => {
 })
 const hasScore = computed(() => displayScore.value != null)
 
-/* ========= 레이아웃 정렬 (기존 코드 유지) ========= */
+/* ========= 레이아웃 정렬 ========= */
 const imageBoxRef = ref(null)
 const specsRef = ref(null)
 const similarRef = ref(null)
 const similarInnerRef = ref(null)
-
 function alignSpecsToImageBottom() {
-  const img = imageBoxRef.value
-  const specs = specsRef.value
+  const img = imageBoxRef.value, specs = specsRef.value
   if (!img || !specs) return
   if (window.innerWidth <= 1024) { specs.style.marginTop = ''; return }
-  const imgRect = img.getBoundingClientRect()
-  const specsRect = specs.getBoundingClientRect()
+  const imgRect = img.getBoundingClientRect(), specsRect = specs.getBoundingClientRect()
   const scrollY = window.scrollY || document.documentElement.scrollTop || 0
   const imgBottom = imgRect.top + scrollY + imgRect.height
-  const specsTopNow = specsRect.top + scrollY
   const desiredTop = imgBottom - specsRect.height
+  const specsTopNow = specsRect.top + scrollY
   let offset = Math.round(desiredTop - specsTopNow)
   if (offset < 0) offset = 0
   specs.style.marginTop = `${offset}px`
 }
 function alignSimilarToImageLeft() {
-  const img = imageBoxRef.value
-  const outer = similarRef.value
-  const inner = similarInnerRef.value
+  const img = imageBoxRef.value, outer = similarRef.value, inner = similarInnerRef.value
   if (!img || !outer || !inner) return
   if (window.innerWidth <= 1024) { inner.style.marginLeft = ''; return }
-  const imgLeft   = img.getBoundingClientRect().left + window.scrollX
+  const imgLeft = img.getBoundingClientRect().left + window.scrollX
   const outerLeft = outer.getBoundingClientRect().left + window.scrollX
   const delta = Math.max(0, Math.round(imgLeft - outerLeft))
   inner.style.marginLeft = `${delta}px`
@@ -405,10 +407,7 @@ let raf1 = 0, raf2 = 0
 function scheduleAlign() {
   cancelAnimationFrame(raf1); cancelAnimationFrame(raf2)
   raf1 = requestAnimationFrame(() => {
-    raf2 = requestAnimationFrame(() => {
-      alignSpecsToImageBottom()
-      alignSimilarToImageLeft()
-    })
+    raf2 = requestAnimationFrame(() => { alignSpecsToImageBottom(); alignSimilarToImageLeft() })
   })
 }
 let ro
@@ -418,10 +417,10 @@ onMounted(() => {
     window.addEventListener('resize', scheduleAlign)
     window.addEventListener('load', scheduleAlign)
     ro = new ResizeObserver(scheduleAlign)
-    if (imageBoxRef.value) ro.observe(imageBoxRef.value)
-    if (specsRef.value) ro.observe(specsRef.value)
-    if (similarRef.value) ro.observe(similarRef.value)
-    if (similarInnerRef.value) ro.observe(similarInnerRef.value)
+    imageBoxRef.value && ro.observe(imageBoxRef.value)
+    specsRef.value && ro.observe(specsRef.value)
+    similarRef.value && ro.observe(similarRef.value)
+    similarInnerRef.value && ro.observe(similarInnerRef.value)
   })
   document.fonts?.ready?.then(scheduleAlign)
 })
@@ -431,21 +430,94 @@ onBeforeUnmount(() => {
   ro?.disconnect?.()
 })
 
-/* ========= 리뷰 (샘플) ========= */
+/* ========= 리뷰 (샘플 고정) ========= */
 const sortBy = ref('latest')
-const reviews = ref([])
+const reviews = ref([
+  { id: 1, author: '조창현', rating: 5, content: '진짜 최고의 맛!!', date: '2023-09-08' },
+  { id: 2, author: '김가현', rating: 4, content: '산뜻하고 균형 좋아요', date: '2023-09-08' },
+  { id: 3, author: '양창윤', rating: 4, content: '거부감 없이 맛있음', date: '2023-09-08' },
+  { id: 4, author: '박나영', rating: 5, content: '너무 맛있어요', date: '2023-09-09' },
+  { id: 5, author: '김민지', rating: 4, content: '정말정말 맛있어요', date: '2023-09-10' },
+])
 const visibleCount = ref(10)
-const sortedReviews = computed(() => reviews.value)
+function compareByDateDesc(a, b) {
+  const ta = Date.parse(a?.date ?? ''), tb = Date.parse(b?.date ?? '')
+  const byDate = (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta)
+  return byDate !== 0 ? byDate : (b.id ?? 0) - (a.id ?? 0)
+}
+function compareByRatingDesc(a, b) { const d = (b.rating ?? 0) - (a.rating ?? 0); return d || compareByDateDesc(a, b) }
+function compareByRatingAsc(a, b)  { const d = (a.rating ?? 0) - (b.rating ?? 0); return d || compareByDateDesc(a, b) }
+const sortedReviews = computed(() => {
+  const arr = reviews.value.slice()
+  switch (sortBy.value) {
+    case 'rating_desc': return arr.sort(compareByRatingDesc)
+    case 'rating_asc':  return arr.sort(compareByRatingAsc)
+    case 'latest':
+    default:            return arr.sort(compareByDateDesc)
+  }
+})
 const displayedReviews = computed(() => sortedReviews.value.slice(0, visibleCount.value))
 function loadMore(){ visibleCount.value += 10 }
-function openModal(){}; function closeModal(){};
-const showModal = ref(false); const rating = ref(0); const hoverRating = ref(0);
-const reviewText = ref(''); const errorMsg = ref(''); const MIN_LEN = 20; const MAX_LEN = 500;
-const canSubmit = computed(() => false); const selectedRatingText = computed(()=>''); 
-function fillPercent(){ return 0 } function starAria(){ return '' }
-function onHoverMove(){} function setRatingFromMouse(){} function setRatingFromTouch(){}
-const editingId = ref(null); const editText = ref(''); const editError = ref('');
-function startEdit(){} function cancelEdit(){} function saveEdit(){} function deleteReview(){}
+const showModal = ref(false)
+const rating = ref(0)
+const hoverRating = ref(0)
+const reviewText = ref('')
+const errorMsg = ref('')
+const displayRating = computed(() => hoverRating.value || rating.value)
+const selectedRatingText = computed(() => `${(rating.value || 0).toFixed(1)} / 5`)
+const MIN_LEN = 20, MAX_LEN = 500
+const canSubmit = computed(() => rating.value > 0 && reviewText.value.length >= MIN_LEN && reviewText.value.length <= MAX_LEN)
+function fillPercent(i){ const val = displayRating.value - (i - 1); return (Math.max(0, Math.min(1, val)) * 100).toFixed(1) }
+function starAria(i){ return `${i}번째 별` }
+const HYST = 0.06
+let lastHalf = 1.0, lastStarIdx = 0
+function onHoverMove(e, i){
+  const { left, width } = e.currentTarget.getBoundingClientRect()
+  const x = e.clientX - left, frac = Math.max(0, Math.min(1, x / width))
+  if (lastStarIdx !== i) { lastStarIdx = i; lastHalf = 1.0 }
+  let half
+  if (frac < 0.5 - HYST) half = 0.5
+  else if (frac > 0.5 + HYST) half = 1.0
+  else half = lastHalf
+  lastHalf = half
+  hoverRating.value = (i - 1) + half
+}
+function setRatingFromMouse(e, i){
+  const { left, width } = e.currentTarget.getBoundingClientRect()
+  const x = e.clientX - left, frac = Math.max(0, Math.min(1, x / width))
+  rating.value = (i - 1) + (frac < 0.5 ? 0.5 : 1.0)
+}
+function setRatingFromTouch(e, i){
+  const rect = e.currentTarget.getBoundingClientRect()
+  const x = (e.touches?.[0]?.clientX ?? 0) - rect.left
+  const frac = Math.max(0, Math.min(1, x / rect.width))
+  rating.value = (i - 1) + (frac < 0.5 ? 0.5 : 1.0)
+}
+function openModal(){ showModal.value = true; setTimeout(()=>{ document.querySelector('.modal-card')?.focus() },0) }
+function closeModal(){ showModal.value = false; errorMsg.value = '' }
+const editingId = ref(null)
+const editText = ref('')
+const editError = ref('')
+function startEdit(r){ editingId.value = r.id; editText.value = r.content; editError.value = '' }
+function cancelEdit(){ editingId.value = null; editText.value = ''; editError.value = '' }
+function saveEdit(id){
+  if (editText.value.length < MIN_LEN) { editError.value = `리뷰는 최소 ${MIN_LEN}자 이상이어야 합니다.`; return }
+  if (editText.value.length > MAX_LEN) { editError.value = `리뷰는 최대 ${MAX_LEN}자까지 가능합니다.`; return }
+  const idx = reviews.value.findIndex(r => r.id === id)
+  if (idx !== -1) reviews.value[idx] = { ...reviews.value[idx], content: editText.value }
+  cancelEdit()
+}
+function deleteReview(id){
+  if (editingId.value === id) cancelEdit()
+  reviews.value = reviews.value.filter(r => r.id !== id)
+  visibleCount.value = Math.min(visibleCount.value, reviews.value.length)
+}
+
+/* ========= 비슷한 와인 + 이동 ========= */
+const similar = ref([])                          // API의 result.similar
+const winesSimilar = computed(() => similar.value.slice(0, 5))
+function getWineImage(w){ return w.imgUrl || wineImage }
+function goToWineDetail(id){ router.push({ name:'WineDetail', params:{ id } }) }
 
 /* ========= 상세 API 호출 ========= */
 async function fetchWineDetail() {
@@ -457,10 +529,7 @@ async function fetchWineDetail() {
     const token = localStorage.getItem('accessToken')
     const headers = token ? { Authorization: `Bearer ${token}` } : {}
 
-    const { data } = await axios.get(`${API_BASE}/wines/${wineId.value}`, {
-      headers, withCredentials: true,
-    })
-
+    const { data } = await axios.get(`${API_BASE}/wines/${wineId.value}`, { headers, withCredentials: true })
     const res = data?.result
     const w = res?.wine
     if (!w) throw new Error('no wine')
@@ -488,14 +557,14 @@ async function fetchWineDetail() {
     wine.aromas      = Array.isArray(w.notes)    ? w.notes    : []
     wine.foodPairing = Array.isArray(w.pairings) ? w.pairings : []
 
-    wines.value = (res?.similar || []).map(s => ({
+    similar.value = Array.isArray(res?.similar) ? res.similar.map(s => ({
       id: s.id,
       name: s.name,
       type: TYPE_KO[s.type] ?? s.type,
       rating: Number(s.expertRating ?? 0),
       price: s.price ?? 0,
-      image: s.imgUrl || '',
-    }))
+      imgUrl: s.imgUrl || '',
+    })) : []
   } catch (e) {
     console.error('와인 상세 API 실패:', e?.response?.status, e?.response?.data || e)
     loadError.value = '와인 정보를 불러오지 못했습니다.'
