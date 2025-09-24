@@ -1,0 +1,65 @@
+package com.project.back.wine.service;
+
+import com.project.back.common.domain.User;
+import com.project.back.common.domain.WineReview;
+import com.project.back.user.repository.UserRepository;
+import com.project.back.wine.dto.response.ReviewResponse;
+import com.project.back.wine.repository.WineReviewRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class WineReviewServiceImpl implements WineReviewService {
+
+    private final WineReviewRepository wineReviewRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    public List<ReviewResponse> getList(Long wineId, int page, int size, String sortKey, UUID userUuid) {
+
+        // 정렬 키 매핑
+        Sort sortOption = switch (sortKey) {
+            case "recentDesc" -> Sort.by("createdAt").descending();
+            case "ratingDesc" -> Sort.by("rating").descending();
+            case "ratingAsc" -> Sort.by("rating").ascending();
+            default -> throw new IllegalArgumentException("허용되지 않은 정렬 키입니다: " + sortKey);
+        };
+
+        // 페이징 + 정렬 적용해서 조회
+        Page<WineReview> reviewPage = wineReviewRepository.findByWineId(
+                wineId, PageRequest.of(page, size, sortOption));
+
+        List<WineReview> reviews = reviewPage.getContent();
+
+        // 리뷰에서 필요한 userUuid 모으기
+        Set<UUID> uuids = reviews.stream()
+                .map(WineReview::getUserUuid)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // 배치 조회 후 Map으로 변환
+        Map<UUID, User> userMap = userRepository.findAllByUuidIn(uuids).stream()
+                .collect(Collectors.toMap(User::getUuid, Function.identity()));
+
+        // DTO 변환
+        return reviews.stream()
+                .map(r -> {
+                    boolean isMine = userUuid != null && userUuid.equals(r.getUserUuid());
+
+                    String author = Optional.ofNullable(userMap.get(r.getUserUuid()))
+                            .map(User::getNickname)
+                            .orElse("알 수 없음");
+
+                    return ReviewResponse.from(r, author, isMine);
+                })
+                .toList();
+    }
+}

@@ -54,4 +54,13 @@ public class ChatApiController {
         List<ChatMessageDto> response = chatRedisService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
         return new BaseResponse<>(response);
     }
+
+    @GetMapping("/sessions/{sessionId}/wines/{wineId}/food-pairing")
+    @Operation(summary = "와인-음식 페어링 추천")
+    public BaseResponse<?> getWineFoodRecommendChat(
+            @PathVariable String sessionId,
+            @PathVariable Long wineId ) {
+        ClientWineRecommendationResponse response = chatService.getWineFoodRecommendChat(sessionId, wineId);
+        return new BaseResponse<>(response);
+    }
 }
