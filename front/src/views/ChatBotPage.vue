@@ -118,6 +118,7 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
@@ -135,6 +136,7 @@ const loading = ref(false)
 const foodLoading = ref(false)
 const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
 const sessions = ref([])
+const route = useRoute()  
 
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
@@ -333,11 +335,21 @@ function rateMessage(index, isLike) {
 }
 
 /* 초기 실행 */
-onMounted(() => {
+onMounted(async () => {
   document.body.style.overflow = 'hidden'
   fetchSessions()
   if (sessionId.value) {
-    loadHistory(sessionId.value)
+    await loadHistory(sessionId.value)
+  }
+  
+  // 메인페이지 메시지 처리
+  if (route.query.message) {
+    draft.value = route.query.message
+
+    await newChat()
+    await send()
+
+    window.history.replaceState({}, '', route.path)
   }
 })
 onUnmounted(() => {
