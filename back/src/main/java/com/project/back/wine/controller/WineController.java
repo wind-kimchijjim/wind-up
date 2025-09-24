@@ -2,6 +2,7 @@ package com.project.back.wine.controller;
 
 import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.common.entity.BaseResponse;
+import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.wine.dto.request.WineListRequest;
 import com.project.back.wine.dto.response.WineListItemResponse;
 import com.project.back.wine.service.WineReviewService;
@@ -61,6 +62,33 @@ public class WineController {
                 "similar", wineService.getSimilarTop5(wineId),
                 "reviews", wineReviewService.getList(wineId, 0, 10, "recentDesc", userUuid
                 )
+        );
+
+        return new BaseResponse<>(responseData);
+    }
+
+    @GetMapping("/popular")
+    public BaseResponse<Map<String, Object>> getPopular() {
+
+        Map<String, Object> responseData = Map.of(
+                "wines", wineService.getPopularWines()
+        );
+
+        return new BaseResponse<>(responseData);
+    }
+
+    @GetMapping("/recommendations")
+    public BaseResponse<Map<String, Object>> getLikedWineRecommendations(
+            @AuthenticationPrincipal CustomPrincipal user
+    ) {
+        if (user == null) {
+            return new BaseResponse<>(BaseResponseStatus.NO_SIGN_IN);
+        }
+
+        UUID userUuid = user.getUserUuid();
+
+        Map<String, Object> responseData = Map.of(
+                "wines", wineService.getRecommendations(userUuid)
         );
 
         return new BaseResponse<>(responseData);
