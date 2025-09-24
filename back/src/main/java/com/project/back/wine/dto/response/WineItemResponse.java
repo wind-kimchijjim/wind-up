@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 @Getter
 @Builder
-public class PopularWineItemResponse {
+public class WineItemResponse {
     private Long id;
     private String name;
     private Integer vintage;
@@ -15,4 +15,5 @@ public class PopularWineItemResponse {
     private Integer price;
     private String imgUrl;
     private BigDecimal expertRating;
+
 }
