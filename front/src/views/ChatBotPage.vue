@@ -174,7 +174,6 @@ async function newChat() {
     sessionId.value = id
     localStorage.setItem('chatSessionId', id)
 
-    messages.value = []
     console.log('✅ 새 세션 생성:', id)
 
     // 👉 새 세션을 바로 불러오기
@@ -251,22 +250,25 @@ function useQuick(text) {
 }
 
 /* ===== 메시지 전송 ===== */
+/* ===== 메시지 전송 ===== */
 async function send() {
   console.log('📩 send() 실행됨')
 
   const text = draft.value.trim()
   if (!text) return console.log('❌ draft 비어있음, 종료')
 
-  // 사용자 입력 버블 추가
-  messages.value.push({ role: 'user', text })
-  draft.value = ''
-  scrollToBottom()
   loading.value = true
 
   try {
+    // ✅ 세션이 없으면 먼저 만들기
     if (!sessionId.value) {
       await newChat()
     }
+
+    // ✅ 이제 사용자 입력 버블 추가
+    messages.value.push({ role: 'user', text })
+    draft.value = ''
+    scrollToBottom()
 
     // 첫 메시지일 경우 → 세션 제목 갱신
     if (
@@ -274,10 +276,9 @@ async function send() {
       sessions.value[0].id === sessionId.value &&
       sessions.value[0].title === '새 세션'
     ) {
-      // 줄바꿈/특수문자 제거 → 앞 12글자만
       const cleanTitle = text.replace(/[#\n]/g, '').trim()
-      sessions.value[0].title = cleanTitle.length > 12 
-        ? cleanTitle.slice(0, 12) + '...' 
+      sessions.value[0].title = cleanTitle.length > 12
+        ? cleanTitle.slice(0, 12) + '...'
         : cleanTitle
       localStorage.setItem('chatSessions', JSON.stringify(sessions.value))
     }
@@ -291,12 +292,12 @@ async function send() {
 
     const data = res.data.result
 
-    // ✅ 1. 추천 이유(aiResponse) 먼저 출력
+    // ✅ 1. 추천 이유(aiResponse) 출력
     if (data.aiResponse) {
       messages.value.push({ role: 'bot', text: data.aiResponse })
     }
 
-    // ✅ 2. 추천 와인 카드 따로 출력
+    // ✅ 2. 추천 와인 카드 출력
     if (data.wineRecommendations && data.wineRecommendations.length > 0) {
       messages.value.push({
         role: 'bot',

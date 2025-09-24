@@ -59,7 +59,7 @@
 
         <div class="cards">
           <WineCard
-            v-for="w in wines.slice(0,4)"
+            v-for="w in wines.slice(0,5)"
             :key="w.id"
             v-bind="w"
             :clickable="true"
@@ -443,8 +443,8 @@ function closeReviewModal() {
 /* ===== 와인 카드 ===== */
 .cards {
   display:grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
   padding: 6px;
   box-sizing: border-box;
   overflow: hidden;
