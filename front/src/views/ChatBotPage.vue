@@ -412,11 +412,15 @@ onUnmounted(() => {
 /* ---- 1) 사이드바 ---- */
 .sidebar {
   background: #514040;
-  padding: 16px 12px calc(8px + var(--floor-h));
+  padding: 16px 12px;
   position: relative;
   z-index: 3;
-  overflow: visible;
+
+  display: flex;              /* ✅ flex 컨테이너 */
+  flex-direction: column;     /* 위에서 아래로 쌓기 */
+  height: calc(100vh - var(--floor-h));  /* ✅ 높이 고정 */
 }
+
 .shelf {
   background: #432f2f url('@/assets/chat_bot/wines.png') center/contain no-repeat;
   border-radius: 12px;
@@ -557,7 +561,7 @@ onUnmounted(() => {
 
 .composer input {
   box-sizing: border-box;
-  width: 100%;
+  width: 80%;
   padding: 14px 56px 14px 16px;
   border: 1.5px solid #cbb8a2;
   border-radius: 999px;
@@ -568,7 +572,7 @@ onUnmounted(() => {
 
 .composer button.send {
   position: absolute;
-  right: 10px;
+  right: 230px;
   top: 50%;
   transform: translateY(-50%);
   width: 36px;
@@ -680,12 +684,14 @@ onUnmounted(() => {
 
 /* 세션 목록 */
 .session-list {
+  flex: 1;                /* 남는 공간 다 차지 */
+  overflow-y: auto;       /* ✅ 세션 목록만 세로 스크롤 */
+  margin-top: 12px;
+  padding: 0 0 20px 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
-  padding: 0;
-  list-style: none;
 }
 
 /* 세션 항목 버튼처럼 보이게 */
@@ -701,6 +707,7 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .session-list li:hover {
@@ -714,8 +721,25 @@ onUnmounted(() => {
   font-weight: bold;
 }
 
+/* 세션 목록 스크롤바 스타일 */
+.session-list::-webkit-scrollbar {
+  width: 6px;         /* 얇게 */
+}
+.session-list::-webkit-scrollbar-track {
+  background: transparent; /* 트랙 완전 투명 */
+}
+.session-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);  /* 밝은 회색+투명 */
+  border-radius: 3px;
+}
+.session-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);   /* hover 시만 살짝 진하게 */
+}
+
+
 /* 새 채팅 버튼 */
 .new-chat-btn {
+  position: sticky;
   width: 85px;
   padding: 10px 14px;
   margin-top: 16px;
