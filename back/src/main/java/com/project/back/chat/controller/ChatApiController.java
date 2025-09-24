@@ -3,6 +3,7 @@ package com.project.back.chat.controller;
 import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
+import com.project.back.chat.dto.response.ChatSessionListResponseDto;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.service.ChatRedisService;
 import com.project.back.chat.service.ChatService;
@@ -53,6 +54,16 @@ public class ChatApiController {
             sessionId = chatService.getNewSessionId(userId);
         }
         return new BaseResponse<>(Map.of("sessionId", sessionId));
+    }
+
+    @GetMapping("/sessions")
+    @Operation(summary = "채팅 대화 세션 목록 조회 ")
+    public BaseResponse<?> findWineRecommendChatSessionList(
+            @AuthenticationPrincipal CustomPrincipal user
+    ) {
+        UUID userId = user.getUserUuid();
+        List<ChatSessionListResponseDto> response = chatService.getChatSessionList(userId);
+        return new BaseResponse<>(response);
     }
 
     @GetMapping("/sessions/{sessionId}/messages")

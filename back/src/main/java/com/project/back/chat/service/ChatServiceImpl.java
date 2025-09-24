@@ -6,12 +6,20 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineFoodPairingRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
+import com.project.back.chat.dto.response.ChatSessionListResponseDto;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
+import com.project.back.chat.dto.response.WineRecommendationDto;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
 import com.project.back.chat.repository.ConversationRepository;
+import com.project.back.chat.repository.MessageRepository;
+import com.project.back.chat.repository.RecommendWineRepository;
 import com.project.back.common.domain.Conversation;
+import com.project.back.common.domain.Message;
+import com.project.back.common.domain.RecommendWine;
 import com.project.back.common.domain.Wine;
 import com.project.back.common.entity.BaseResponseStatus;
+import com.project.back.common.enums.MessageRole;
+import com.project.back.common.enums.UserRole;
 import com.project.back.common.exception.BaseException;
 import com.project.back.wine.repository.WineRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +41,8 @@ public class ChatServiceImpl implements ChatService{
     private final ChatRedisService chatRedisService;
     private final WineRepository wineRepository;
     private final ConversationRepository conversationRepository;
+    private final MessageRepository messageRepository;
+    private final RecommendWineRepository recommendWineRepository;
     private final ObjectMapper objectMapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
@@ -40,13 +51,50 @@ public class ChatServiceImpl implements ChatService{
 
     @Override
     public ClientWineRecommendationResponse getRecommendChat(String sessionId, WineRecommendationRequest request) {
-        chatRedisService.saveUserMessage(sessionId, request.getMessage());
+        UUID sessionUUID = UUID.fromString(sessionId);
+        chatRedisService.saveUserMessage(sessionId, request.getMessage()); // redis 저장
+        messageRepository.save(Message.builder()
+                        .conversationId(sessionUUID)
+                        .content(request.getMessage())
+                        .role(MessageRole.USER)
+                .build()); // mysql 저장
 
         // context에 대화 기록 추가
         List<ChatMessageDto> context = chatRedisService.getRecentChatHistory(sessionId, 8);
         WineRecommendationRequest wineRecommendationRequest = new WineRecommendationRequest(request.getMessage(), context);
         String endpoint = "/chat/recommend";
-        return callWineRecommendationApi(endpoint, wineRecommendationRequest, sessionId);
+        ClientWineRecommendationResponse response = callWineRecommendationApi(endpoint, wineRecommendationRequest, sessionId);
+
+        // 응답 메세지 db에 저장
+        Message savedMessage = messageRepository.save(Message.builder()
+                        .conversationId(sessionUUID)
+                        .content(response.getAiResponse())
+                        .role(MessageRole.ASSISTANT)
+                .build());
+        if(response.getNeedsWineRecommendation()) {
+            for(WineRecommendationDto wine: response.getWineRecommendations()) {
+                recommendWineRepository.save(RecommendWine.builder()
+                                .chatMessageId(savedMessage.getId())
+                                .wineId(wine.getWineId())
+                        .build());
+            }
+        }
+        return response;
+    }
+
+    @Override
+    public List<ChatSessionListResponseDto> getChatSessionList(UUID userId) {
+        List<Conversation> sessionList = conversationRepository.findAllByUserUuidOrderByUpdatedAtDesc(userId);
+
+        return sessionList.stream()
+                .map(conversation -> {
+                    return ChatSessionListResponseDto.builder()
+                            .sessionId(conversation.getSessionId().toString())
+                            .title(conversation.getTitle())
+                            .updatedAt(conversation.getUpdatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+                            .createdAt(conversation.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+                            .build();
+                }).toList();
     }
 
     @Override
