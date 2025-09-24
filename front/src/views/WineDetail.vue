@@ -114,20 +114,38 @@
     </section>
 
     <!-- ===== 비슷한 와인: 두 컬럼 전체(이미지박스 왼쪽과 수직 맞춤) ===== -->
-    <section class="similar-wrap" ref="similarRef">
-      <div class="similar-inner" ref="similarInnerRef">
-        <h4 class="similar-title">이 와인과 비슷한 와인</h4>
-        <div class="cards detail-cards">
-          <WineCard
-            v-for="w in wines.slice(0, 5)"
-            :key="w.id"
-            v-bind="w"
-            :clickable="true"
-            :show-button="false"
-          />
+   <section class="similar-wrap" ref="similarRef">
+        <div class="similar-inner" ref="similarInnerRef">
+          <h4 class="similar-title">이 와인과 비슷한 와인</h4>
+
+          <!-- ✅ 홈과 동일한 카드 구조 -->
+          <div class="wine-card-list">
+            <div
+              v-for="(w, idx) in winesSimilar"
+              :key="w.id"
+              class="wine-card"
+              @click="goToWineDetail(w.id)"
+            >
+              <img :src="getWineImage(w)" class="wine-img" />
+              <div class="wine-info">
+                <div
+                  class="wine-type-badge"
+                  :class="{
+                    red: w.type==='레드',
+                    blue: w.type==='디저트',
+                    yellow: w.type==='스파클링'
+                  }"
+                >
+                  {{ w.type }}
+                </div>
+                <div class="wine-name">{{ w.name }}</div>
+                <div class="wine-price">₩{{ w.price.toLocaleString() }}</div>
+                <div class="wine-rating"><span class="star">★</span> {{ w.rating }}</div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+     </section>
 
     <!-- ===== 하단: 리뷰 ===== -->
     <section class="reviews-wrap">
@@ -270,6 +288,21 @@ import { ref, computed, watch, reactive, onMounted, onBeforeUnmount, nextTick } 
 import wineImage from '@/assets/chat_bot/sample.png'
 import WineCard from '@/components/WineCard.vue'
 import franceFlag from '@/assets/Country/France.png'
+import { useRouter } from 'vue-router'   // ⬅ 추가
+const router = useRouter()               // ⬅ 추가
+
+// 기존 wines 배열 그대로 사용. 여기서 5개만 잘라서 사용
+const winesSimilar = computed(() => wines.value.slice(0, 5))  // ⬅ 추가
+
+function goToWineDetail(id){             // ⬅ 추가
+  router.push(`/wines/${id}`)
+}
+
+// 타입별 이미지가 따로 없으면 메인 병 이미지(wineImage)로 폴백
+function getWineImage(w){                // ⬅ 추가
+  return w.image || wineImage
+}
+
 // === 좋아요(상세) 상태 ===
 const liked = ref(false)
 const likeKey = computed(() => `like:detail:${wine?.id ?? wine?.name ?? 'unknown'}`)
@@ -325,14 +358,14 @@ const PAIRING_MAP = {
   'sweet desserts': { ko: '달콤한 디저트' },
   "goat's milk cheese": { ko: '염소젖 치즈' },
   mushrooms: { ko: '버섯 요리' },
-  'any junk food will do': { ko: '아무 정크푸드나 OK' },
+  'any junk food will do': { ko: '정크푸드' },
 }
 
 const norm = s => (s || '').toLowerCase().trim()
 
 const aromasEn = computed(() =>
   (wine.aromas && wine.aromas.length ? wine.aromas : ['floral', 'tree fruit', 'citrus', 'spices'])
-)
+)           
 const pairingsEn = computed(() =>
   (wine.foodPairing && wine.foodPairing.length
     ? wine.foodPairing
@@ -373,7 +406,7 @@ const wine = reactive({
   rating: null,
   price: 32000,
   description:
-    'It is a very fruity wine enhanced by notes of raspberries and strawberries. On the palate the red berries aroma is also evident, well balanced with a nice acidity which characterizes this wine with a great freshness, a solid structure and a harmonious final with a soft persistence.',
+    '이 와인은 라즈베리와 딸기 향이 더해져 매우 과일향이 풍부합니다. 입안에서는 붉은 베리의 아로마가 더욱 뚜렷하게 느껴지며, 상쾌한 산미와 잘 균형을 이루어 와인의 신선함을 돋보이게 합니다. 또한 탄탄한 구조감과 조화로운 마무리, 그리고 부드럽게 이어지는 여운이 특징입니다.',
   features: { 당도: 3, 산도: 4, 바디: 3, 탄닌: 2 },
   aromas: ['꽃향기', '열대과일 향', '시트러스', '스파이시함'],
   foodPairing: ['생선구이', '치킨', '피자', '파스타'],
