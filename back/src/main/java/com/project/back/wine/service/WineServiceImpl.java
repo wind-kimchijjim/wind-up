@@ -4,12 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.common.domain.Wine;
+import com.project.back.wine.dto.external.CFExternalRequest;
+import com.project.back.wine.dto.external.CFExternalResponse;
 import com.project.back.wine.dto.external.PopularExternalResponse;
 import com.project.back.wine.dto.external.SimilarExternalResponse;
 import com.project.back.wine.dto.request.WineListRequest;
-import com.project.back.wine.dto.response.PopularWineItemResponse;
 import com.project.back.wine.dto.response.SimilarWine;
 import com.project.back.wine.dto.response.WineDetailResponse;
+import com.project.back.wine.dto.response.WineItemResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
 import com.project.back.wine.repository.WineLikeRepository;
 import com.project.back.wine.repository.WineRepository;
@@ -22,13 +24,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -122,7 +122,7 @@ public class WineServiceImpl implements WineService {
     }
 
     @Override
-    public List<PopularWineItemResponse> getPopularWines() {
+    public List<WineItemResponse> getPopularWines() {
         List<PopularExternalResponse> extList = webClient.get()
                 .uri(pythonServiceUrl + "/wine-recommendations/popular")
                 .retrieve()
@@ -136,7 +136,7 @@ public class WineServiceImpl implements WineService {
         }
 
         return extList.stream()
-                .map(e -> PopularWineItemResponse.builder()
+                .map(e -> WineItemResponse.builder()
                         .id(e.getWineId())
                         .name(e.getName())
                         .vintage(e.getVintage())
@@ -145,6 +145,52 @@ public class WineServiceImpl implements WineService {
                         .imgUrl(e.getImgUrl())
                         .expertRating(e.getExpertRating())
                         .build())
+                .toList();
+    }
+
+    @Override
+    public List<WineItemResponse> getRecommendations(UUID userUuid) {
+        List<Long> likedWineIds = wineLikeRepository.findWineIdsByUserUuid(userUuid);
+
+        logger.info("조회된 userUuid: {}", userUuid);
+        logger.info("likedWineIds: {}", likedWineIds);
+
+        if (likedWineIds.isEmpty()) {
+            return List.of();
+        }
+
+        CFExternalRequest payload = CFExternalRequest.builder()
+                .likedWineIds(likedWineIds)
+                .useMmr(true)
+                .enforceSameType(false)
+                .build();
+
+        CFExternalResponse extList = webClient.post()
+                .uri(pythonServiceUrl + "/wine-recommendations/cf")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(payload)
+                .retrieve()
+                .bodyToMono(CFExternalResponse.class)
+                .block();
+
+        if (extList == null || extList.getItems() == null || extList.getItems().isEmpty()) {
+            logger.info("Liked CF wines: response.items is empty.");
+            return Collections.emptyList();
+        }
+
+        return extList.getItems().stream()
+                .map(CFExternalResponse.Item::getSummary)
+                .filter(Objects::nonNull)
+                .map(s -> WineItemResponse.builder()
+                        .id(s.getWineId())
+                        .name(s.getName())
+                        .vintage(s.getVintage())
+                        .type(s.getType())
+                        .price(s.getPrice())
+                        .imgUrl(s.getImgUrl())
+                        .expertRating(s.getExpertRating())
+                        .build()
+                )
                 .toList();
     }
 }

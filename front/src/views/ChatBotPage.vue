@@ -15,7 +15,7 @@
           @click="loadHistory(s.id)"
           :class="{ active: s.id === sessionId }"
         >
-          {{ s.title.length > 12 ? s.title.slice(0, 12) + ' ...' : s.title }}
+          {{ s.title }}
         </li>
       </ul>
     </aside>
@@ -118,6 +118,7 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
@@ -135,6 +136,7 @@ const loading = ref(false)
 const foodLoading = ref(false)
 const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
 const sessions = ref([])
+const route = useRoute()  
 
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
@@ -238,7 +240,13 @@ watch(foodLoading, (val) => {
 
 /* 퀵 태그: draft에 넣고 바로 전송 */
 function useQuick(text) {
+  // draft에 값 넣고
   draft.value = text.replace(/^#\s?/, '')
+
+  // 바로 user 메시지로 push
+  // messages.value.push({ role: 'user', text: draft.value })
+
+  // send 실행
   nextTick(() => send())
 }
 
@@ -249,6 +257,7 @@ async function send() {
   const text = draft.value.trim()
   if (!text) return console.log('❌ draft 비어있음, 종료')
 
+  // 사용자 입력 버블 추가
   messages.value.push({ role: 'user', text })
   draft.value = ''
   scrollToBottom()
@@ -265,10 +274,15 @@ async function send() {
       sessions.value[0].id === sessionId.value &&
       sessions.value[0].title === '새 세션'
     ) {
-      sessions.value[0].title = text.slice(0, 10) || '새 세션'
+      // 줄바꿈/특수문자 제거 → 앞 12글자만
+      const cleanTitle = text.replace(/[#\n]/g, '').trim()
+      sessions.value[0].title = cleanTitle.length > 12 
+        ? cleanTitle.slice(0, 12) + '...' 
+        : cleanTitle
       localStorage.setItem('chatSessions', JSON.stringify(sessions.value))
     }
 
+    // ✅ 서버 요청
     const res = await axios.post(
       `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/messages`,
       { message: text }
@@ -277,11 +291,13 @@ async function send() {
 
     const data = res.data.result
 
+    // ✅ 1. 추천 이유(aiResponse) 먼저 출력
     if (data.aiResponse) {
       messages.value.push({ role: 'bot', text: data.aiResponse })
     }
 
-    if (data.needsWineRecommendation && data.wineRecommendations) {
+    // ✅ 2. 추천 와인 카드 따로 출력
+    if (data.wineRecommendations && data.wineRecommendations.length > 0) {
       messages.value.push({
         role: 'bot',
         type: 'cards',
@@ -296,6 +312,7 @@ async function send() {
         }))
       })
     }
+
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
@@ -333,11 +350,21 @@ function rateMessage(index, isLike) {
 }
 
 /* 초기 실행 */
-onMounted(() => {
+onMounted(async () => {
   document.body.style.overflow = 'hidden'
   fetchSessions()
   if (sessionId.value) {
-    loadHistory(sessionId.value)
+    await loadHistory(sessionId.value)
+  }
+  
+  // 메인페이지 메시지 처리
+  if (route.query.message) {
+    draft.value = route.query.message
+
+    await newChat()
+    await send()
+
+    window.history.replaceState({}, '', route.path)
   }
 })
 onUnmounted(() => {
