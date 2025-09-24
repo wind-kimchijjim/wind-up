@@ -1,5 +1,6 @@
 package com.project.back.chat.controller;
 
+import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
@@ -12,10 +13,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/chat")
@@ -39,8 +42,16 @@ public class ChatApiController {
 
     @PostMapping("/sessions")
     @Operation(summary = "새로운 채팅 세션 생성 API")
-    public BaseResponse<?> startNewRecommendChat() {
-        String sessionId = chatService.getNewSessionId();
+    public BaseResponse<?> startNewRecommendChat(
+            @AuthenticationPrincipal CustomPrincipal user
+            ) {
+        String sessionId;
+        if(user == null) {
+            sessionId = chatService.getNewSessionId();
+        } else {
+            UUID userId = user.getUserUuid();
+            sessionId = chatService.getNewSessionId(userId);
+        }
         return new BaseResponse<>(Map.of("sessionId", sessionId));
     }
 
