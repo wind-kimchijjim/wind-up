@@ -367,15 +367,6 @@ onMounted(async () => {
 
     window.history.replaceState({}, '', route.path)
   }
-  
-  // URL에서 메시지 파라미터 확인
-  const route = useRoute()
-  const urlMessage = route.query.message
-  if (urlMessage) {
-    // 메시지가 있으면 자동으로 전송
-    draft.value = urlMessage
-    nextTick(() => send())
-  }
 })
 onUnmounted(() => {
   document.body.style.overflow = ''
