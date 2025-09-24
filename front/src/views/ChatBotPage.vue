@@ -118,6 +118,7 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
@@ -338,6 +339,15 @@ onMounted(() => {
   fetchSessions()
   if (sessionId.value) {
     loadHistory(sessionId.value)
+  }
+  
+  // URL에서 메시지 파라미터 확인
+  const route = useRoute()
+  const urlMessage = route.query.message
+  if (urlMessage) {
+    // 메시지가 있으면 자동으로 전송
+    draft.value = urlMessage
+    nextTick(() => send())
   }
 })
 onUnmounted(() => {
