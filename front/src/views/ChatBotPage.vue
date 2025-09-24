@@ -15,7 +15,7 @@
           @click="loadHistory(s.id)"
           :class="{ active: s.id === sessionId }"
         >
-          {{ s.title.length > 12 ? s.title.slice(0, 12) + ' ...' : s.title }}
+          {{ s.title }}
         </li>
       </ul>
     </aside>
@@ -136,6 +136,7 @@ const loading = ref(false)
 const foodLoading = ref(false)
 const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
 const sessions = ref([])
+const route = useRoute()  
 
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
@@ -173,7 +174,6 @@ async function newChat() {
     sessionId.value = id
     localStorage.setItem('chatSessionId', id)
 
-    messages.value = []
     console.log('✅ 새 세션 생성:', id)
 
     // 👉 새 세션을 바로 불러오기
@@ -239,10 +239,17 @@ watch(foodLoading, (val) => {
 
 /* 퀵 태그: draft에 넣고 바로 전송 */
 function useQuick(text) {
+  // draft에 값 넣고
   draft.value = text.replace(/^#\s?/, '')
+
+  // 바로 user 메시지로 push
+  // messages.value.push({ role: 'user', text: draft.value })
+
+  // send 실행
   nextTick(() => send())
 }
 
+/* ===== 메시지 전송 ===== */
 /* ===== 메시지 전송 ===== */
 async function send() {
   console.log('📩 send() 실행됨')
@@ -250,15 +257,18 @@ async function send() {
   const text = draft.value.trim()
   if (!text) return console.log('❌ draft 비어있음, 종료')
 
-  messages.value.push({ role: 'user', text })
-  draft.value = ''
-  scrollToBottom()
   loading.value = true
 
   try {
+    // ✅ 세션이 없으면 먼저 만들기
     if (!sessionId.value) {
       await newChat()
     }
+
+    // ✅ 이제 사용자 입력 버블 추가
+    messages.value.push({ role: 'user', text })
+    draft.value = ''
+    scrollToBottom()
 
     // 첫 메시지일 경우 → 세션 제목 갱신
     if (
@@ -266,10 +276,14 @@ async function send() {
       sessions.value[0].id === sessionId.value &&
       sessions.value[0].title === '새 세션'
     ) {
-      sessions.value[0].title = text.slice(0, 10) || '새 세션'
+      const cleanTitle = text.replace(/[#\n]/g, '').trim()
+      sessions.value[0].title = cleanTitle.length > 12
+        ? cleanTitle.slice(0, 12) + '...'
+        : cleanTitle
       localStorage.setItem('chatSessions', JSON.stringify(sessions.value))
     }
 
+    // ✅ 서버 요청
     const res = await axios.post(
       `https://j13e201.p.ssafy.io/api/v1/chat/sessions/${sessionId.value}/messages`,
       { message: text }
@@ -278,11 +292,13 @@ async function send() {
 
     const data = res.data.result
 
+    // ✅ 1. 추천 이유(aiResponse) 출력
     if (data.aiResponse) {
       messages.value.push({ role: 'bot', text: data.aiResponse })
     }
 
-    if (data.needsWineRecommendation && data.wineRecommendations) {
+    // ✅ 2. 추천 와인 카드 출력
+    if (data.wineRecommendations && data.wineRecommendations.length > 0) {
       messages.value.push({
         role: 'bot',
         type: 'cards',
@@ -297,6 +313,7 @@ async function send() {
         }))
       })
     }
+
   } catch (err) {
     console.error('❌ API 호출 에러:', err)
     messages.value.push({ role: 'bot', text: '🚨 서버 연결에 실패했어요.' })
@@ -334,11 +351,21 @@ function rateMessage(index, isLike) {
 }
 
 /* 초기 실행 */
-onMounted(() => {
+onMounted(async () => {
   document.body.style.overflow = 'hidden'
   fetchSessions()
   if (sessionId.value) {
-    loadHistory(sessionId.value)
+    await loadHistory(sessionId.value)
+  }
+  
+  // 메인페이지 메시지 처리
+  if (route.query.message) {
+    draft.value = route.query.message
+
+    await newChat()
+    await send()
+
+    window.history.replaceState({}, '', route.path)
   }
   
   // URL에서 메시지 파라미터 확인
@@ -395,11 +422,15 @@ onUnmounted(() => {
 /* ---- 1) 사이드바 ---- */
 .sidebar {
   background: #514040;
-  padding: 16px 12px calc(8px + var(--floor-h));
+  padding: 16px 12px;
   position: relative;
   z-index: 3;
-  overflow: visible;
+
+  display: flex;              /* ✅ flex 컨테이너 */
+  flex-direction: column;     /* 위에서 아래로 쌓기 */
+  height: calc(100vh - var(--floor-h));  /* ✅ 높이 고정 */
 }
+
 .shelf {
   background: #432f2f url('@/assets/chat_bot/wines.png') center/contain no-repeat;
   border-radius: 12px;
@@ -540,7 +571,7 @@ onUnmounted(() => {
 
 .composer input {
   box-sizing: border-box;
-  width: 100%;
+  width: 80%;
   padding: 14px 56px 14px 16px;
   border: 1.5px solid #cbb8a2;
   border-radius: 999px;
@@ -551,7 +582,7 @@ onUnmounted(() => {
 
 .composer button.send {
   position: absolute;
-  right: 10px;
+  right: 230px;
   top: 50%;
   transform: translateY(-50%);
   width: 36px;
@@ -663,12 +694,14 @@ onUnmounted(() => {
 
 /* 세션 목록 */
 .session-list {
+  flex: 1;                /* 남는 공간 다 차지 */
+  overflow-y: auto;       /* ✅ 세션 목록만 세로 스크롤 */
+  margin-top: 12px;
+  padding: 0 0 20px 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
-  padding: 0;
-  list-style: none;
 }
 
 /* 세션 항목 버튼처럼 보이게 */
@@ -684,6 +717,7 @@ onUnmounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .session-list li:hover {
@@ -692,28 +726,46 @@ onUnmounted(() => {
 }
 
 .session-list li.active {
-  background: #f8f1e4;
+  background: #f6f6f6;
   color: #3a2c2c;
   font-weight: bold;
 }
 
+/* 세션 목록 스크롤바 스타일 */
+.session-list::-webkit-scrollbar {
+  width: 6px;         /* 얇게 */
+}
+.session-list::-webkit-scrollbar-track {
+  background: transparent; /* 트랙 완전 투명 */
+}
+.session-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);  /* 밝은 회색+투명 */
+  border-radius: 3px;
+}
+.session-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);   /* hover 시만 살짝 진하게 */
+}
+
+
 /* 새 채팅 버튼 */
 .new-chat-btn {
-  width: 100%;
+  position: sticky;
+  width: 85px;
   padding: 10px 14px;
   margin-top: 16px;
   border: none;
   border-radius: 8px;
-  background: #f8f1e4;
-  color: #3a2c2c;
+  background: #514040;
+  color: #ededed;
   font-size: 14px;
   font-family: 'ONEMobileLight', sans-serif;
   cursor: pointer;
   transition: background 0.2s, transform 0.1s;
+  text-align: left;
 }
 
 .new-chat-btn:hover {
-  background: #e6d9c7;
+  background: #836969;
   transform: translateY(-2px);
 }
 

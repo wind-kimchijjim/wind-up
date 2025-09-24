@@ -41,7 +41,7 @@
           type="button"
           @click.stop="requestFoodPairing"
         >
-          🍴
+          음식 추천
         </button>
       </div>
     </div>
@@ -81,9 +81,16 @@ const pillClass = computed(() => {
 })
 
 /* 보여줄 type 이름 통일 */
+/* 보여줄 type 이름 → 한글 통일 */
 const displayType = computed(() => {
-  if (/로제|Rosé|Rose/i.test(props.type)) return 'Rose'
-  return props.type
+  const t = props.type
+  if (/레드|Red/i.test(t)) return '레드'
+  if (/화이트|White/i.test(t)) return '화이트'
+  if (/스파클링|Sparkling/i.test(t)) return '스파클링'
+  if (/로제|Rosé|Rose/i.test(t)) return '로제'
+  if (/디저트|Dessert/i.test(t)) return '디저트'
+  if (/주정강화|Fortified/i.test(t)) return '주정강화'
+  return t   // 혹시 매칭 안 되면 props.type 그대로 출력
 })
 
 /* 기본 이미지 */
@@ -175,7 +182,7 @@ function requestFoodPairing() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   text-align: left;
   padding-bottom: 40px;   /* 버튼 들어갈 자리 확보 */
 }
@@ -186,13 +193,13 @@ function requestFoodPairing() {
   width: 80px;
   padding: 5px 0;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
   margin-bottom: 0px;
+  font-family: 'ONEMobileLight', sans-serif;
   color: #fff;
 }
 .pill-red   { background: #b71c1c; }
-.pill-white { background: #ffe7b5; color:#000; }
+.pill-white { background: #fffcef; color:#000; }
 .pill-spark { background: #0b5c7d; }
 .pill-rose  { background: #f1869d; }
 .pill-dessert { background: #856e60; }
@@ -266,10 +273,11 @@ function requestFoodPairing() {
   right: 15px;
   display: flex;
   gap: 6px;
+  margin-bottom: 4px;
 }
 
 .cta {
-  flex: 9;                /* ✅ 비율 9 */
+  flex: 5;                /* ✅ 비율 9 */
   padding: 6px 0;
   border: none;
   background: #e0e0e0;
@@ -282,16 +290,18 @@ function requestFoodPairing() {
 }
 
 .food-btn {
-  flex: 1;                /* ✅ 비율 1 */
+  flex: 5;                /* ✅ 비율 1 */
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
   background: #686767;
-  color: #4a3f3f;
+  color: #eeeeee;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 14px;         /* 아이콘 크기 */
+  font-family: 'ONEMobileLight', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.3px;       /* 아이콘 크기 */
   padding: 0;              /* 아이콘만 딱 중앙 */
 }
 

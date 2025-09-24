@@ -86,13 +86,13 @@
 /* ===== similar(비슷한 와인) ===== */
 .similar-wrap { margin-top: 10px; }
 .similar-inner { margin-left: 0; }  /* JS가 여기 margin-left를 세팅해서 image-box 왼쪽에 수직맞춤 */
-.similar-title{ margin: 6px 0 8px; font-size: 14px; color: #6b5c45; font-weight: 700; }
+.similar-title{ margin: 6px 0 20px; font-size: 16px; color: #6b5c45; font-weight: 700; }
 
 /* 카드 그리드: 5열 한 줄 */
 .cards.detail-cards{
   display: grid;
   grid-template-columns: repeat(5, minmax(220px, 1fr)); /* 5열, 남는 공간 균등 분배 */
-  gap: 16px 18px;
+  gap: 16px 50px;
 }
 
 /* ===== 모달 ===== */
@@ -218,7 +218,7 @@
 .icon-grid{ gap: 14px 18px; }
 
 /* 아이콘 섹션(아로마/음식매칭) */
-.left-col .icon-section{ margin: 10px 0 28px; }
+.left-col .icon-section{ margin: 6px 0 28px; }
 .left-col .icon-section h4{ margin: 0 0 14px; font-size:14px; color:#6b5c45; }
 .left-col .icon-grid{
   list-style: none; padding: 0; margin: 0;
@@ -254,3 +254,169 @@
 /* 텍스트 아이콘 크기만 정리 */
 .like-btn.detail .heart { font-size: 18px; line-height: 1; position: relative; top: -1px; }
 .like-btn.detail .heart-outline { font-weight: 700; font-size: 20px; line-height: 1; position: relative; top: 0px; }
+
+/* ===== Similar 섹션용 리스트 스타일 ===== */
+.similar-wrap .wine-card-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  gap: 12px 12px;                      /* 카드 간 가로/세로 간격 */
+}
+
+/* 카드 바깥 형태(홈 리스트 느낌, 살짝 라이트 버전) */
+.similar-wrap .wine-card.lite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #ffffff;
+  border: 1.5px solid #e5ddcf;
+  border-radius: 14px;
+  padding: 12px 12px;                  /* ⬅︎ 양옆 패딩 여기서 조절 */
+  cursor: pointer;
+}
+
+/* 이미지 크기 */
+.similar-wrap .wine-card .wine-img {
+  width: 80px;
+  height: 150px;
+  object-fit: contain;
+}
+
+/* 텍스트 영역 */
+.similar-wrap .wine-card .wine-info { flex: 1; min-width: 0; }
+.similar-wrap .wine-card .wine-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #151515;
+  margin: 6px 0 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.similar-wrap .wine-card .wine-price {
+  font-size: 0.95rem;
+  color: #333;
+  margin-bottom: 6px;
+}
+.similar-wrap .wine-card .wine-rating {
+  font-size: 0.95rem;
+  color: #b94a4a;
+}
+.similar-wrap .wine-card .wine-rating .star {
+  margin-right: 6px;
+}
+
+/* 타입 뱃지 */
+.similar-wrap .wine-card .wine-type-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #e2b97f;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.similar-wrap .wine-card .wine-type-badge.red { background: #a80000; }
+.similar-wrap .wine-card .wine-type-badge.blue { background: #43a2e4; }
+.similar-wrap .wine-card .wine-type-badge.yellow { background: #ffeccc; color: #222; }
+
+/* 반응형: 기존 카드 그리드 규칙과 유사하게 축소 */
+@media (max-width: 1200px){
+  .similar-wrap .wine-card-list { grid-template-columns: repeat(3, minmax(200px, 1fr)); }
+}
+@media (max-width: 1024px){
+  .similar-wrap .wine-card-list { grid-template-columns: repeat(2, minmax(200px, 1fr)); }
+  .similar-inner { margin-left: 0 !important; } /* 기존 JS 보정 해제 규칙 유지 */
+}
+@media (max-width: 480px){
+  .similar-wrap .wine-card-list { grid-template-columns: 1fr; }
+}
+
+/* ===== Similar(비슷한 와인) — 홈 리스트와 동일 스타일 ===== */
+.similar-wrap { margin-top: 10px; }
+.similar-inner { margin-left: 0; } /* JS가 margin-left 보정 */
+
+.similar-title {
+  margin: 6px 0 20px;
+  font-size: 16px;
+  color: #6b5c45;
+  font-weight: 700;
+}
+
+/* 홈과 동일한 리스트 레이아웃 */
+.similar-wrap .wine-card-list {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 36px;
+  flex-wrap: nowrap;
+  overflow-x: visible;            /* 필요하면 auto로 바꿔서 좌우 스크롤 허용 */
+  position: relative;
+  justify-content: center;        /* 홈과 동일 */
+  align-items: center;
+}
+
+/* 홈과 동일한 카드 */
+.similar-wrap .wine-card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  padding: 18px 18px 12px 18px;
+  min-width: 230px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: box-shadow 0.15s;
+  margin-left: 0px;
+  margin-right: 0px;
+  cursor: pointer;
+}
+.similar-wrap .wine-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.13); }
+
+/* 이미지/텍스트/뱃지/평점 — 홈과 동일 */
+.similar-wrap .wine-img {
+  width: 60px;
+  height: 140px;
+  object-fit: contain;
+  margin-bottom: 10px;
+}
+.similar-wrap .wine-info { text-align: center; }
+
+.similar-wrap .wine-type-badge {
+  display: inline-block;
+  font-size: 1rem;
+  padding: 2px 12px;
+  border-radius: 10px;
+  margin-bottom: 6px;
+  color: #fff;
+  background: #e2b97f;
+  font-weight: 600;
+  font-family: 'ONEMobileLight', sans-serif;
+}
+.similar-wrap .wine-type-badge.red { background: #b94a4a; }
+.similar-wrap .wine-type-badge.blue { background: #43a2e4; }
+.similar-wrap .wine-type-badge.yellow { background: #ffeccc; color: #7c5e3b; }
+
+.similar-wrap .wine-name {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+.similar-wrap .wine-price {
+  font-size: 1rem;
+  color: #222;
+  margin-bottom: 2px;
+  font-family: 'ONEMobileLight', sans-serif;
+  font-weight: 600;
+}
+.similar-wrap .wine-rating { font-size: 1.1rem; color: #d94a4a; }
+.similar-wrap .star { color: #d94a4a; }
+
+/* 반응형(선택): 필요하면 홈 규칙과 동일하게 */
+@media (max-width: 1024px) {
+  .similar-inner { margin-left: 0 !important; }
+  .similar-wrap .wine-card-list {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
