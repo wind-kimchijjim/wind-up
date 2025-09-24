@@ -128,20 +128,21 @@ onMounted(async () => {
     clearAuthQueryNow()
 
     // 세션 쿠키 확인
-    const meRes = await axios.get(`${API_BASE}/auth/me`, {
-      withCredentials: true,
-      validateStatus: () => true
-    })
-    console.log('[OAuth] GET /auth/me =>', meRes.status, meRes.data)
+    // const meRes = await axios.get(`${API_BASE}/auth/me`, {
+    //   withCredentials: true,
+    //   validateStatus: () => true
+    // })
+    // console.log('[OAuth] GET /auth/me =>', meRes.status, meRes.data)
 
-    if (meRes.status !== 200) {
-      console.error('[OAuth] me 조회 실패:', meRes.status, meRes.data)
-      await router.replace('/login')
-      return
-    }
+    // if (meRes.status !== 200) {
+    //   console.error('[OAuth] me 조회 실패:', meRes.status, meRes.data)
+    //   await router.replace('/login')
+    //   return
+    // }
 
-    const hasProfile = !!meRes?.data?.profileCompleted
-    const dest = hasProfile ? (back || '/') : '/profile-setup'
+    // const hasProfile = !!meRes?.data?.profileCompleted
+    // const dest = hasProfile ? (back || '/') : '/profile-setup'
+    const dest = '/'; 
     console.log('[OAuth] navigate to →', dest)
     await router.replace(dest)
   } catch (e) {
