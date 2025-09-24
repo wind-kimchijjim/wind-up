@@ -164,7 +164,9 @@ const countryImage = computed(() => {
   color: #151515;
   text-decoration: none;
 }
-.wine-name .name-link:hover { text-decoration: underline; }
+.wine-name .name-link:hover { 
+  text-decoration: none; 
+}
 
 .wine-price {
   font-size: 1.4rem;

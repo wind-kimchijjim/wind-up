@@ -49,6 +49,16 @@ const router = createRouter({
       name: 'LoadingPage',
       component: LoadingPage,
     },
+    {
+      path: '/popular',
+      name: 'popularWines',
+      component: () => import('@/views/PopularWinesPage.vue'),
+    },
+    {
+      path: '/recommended',
+      name: 'recommendedWines',
+      component: () => import('@/views/RecommendedWinesPage.vue'),
+    },
   ],
 })
 
