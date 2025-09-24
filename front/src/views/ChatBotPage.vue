@@ -709,28 +709,29 @@ onUnmounted(() => {
 }
 
 .session-list li.active {
-  background: #f8f1e4;
+  background: #f6f6f6;
   color: #3a2c2c;
   font-weight: bold;
 }
 
 /* 새 채팅 버튼 */
 .new-chat-btn {
-  width: 100%;
+  width: 85px;
   padding: 10px 14px;
   margin-top: 16px;
   border: none;
   border-radius: 8px;
-  background: #f8f1e4;
-  color: #3a2c2c;
+  background: #514040;
+  color: #ededed;
   font-size: 14px;
   font-family: 'ONEMobileLight', sans-serif;
   cursor: pointer;
   transition: background 0.2s, transform 0.1s;
+  text-align: left;
 }
 
 .new-chat-btn:hover {
-  background: #e6d9c7;
+  background: #836969;
   transform: translateY(-2px);
 }
 
