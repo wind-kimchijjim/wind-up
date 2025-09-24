@@ -127,8 +127,7 @@
             @click="$router.push({ name:'WineDetail', params:{ id:w.id } })"
           />
         </div>
-      </div>
-    </section>
+     </section>
 
     <!-- ===== 하단: 리뷰 (샘플) ===== -->
     <section class="reviews-wrap">
