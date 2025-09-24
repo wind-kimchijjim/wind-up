@@ -5,6 +5,8 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from .routers import chat
+from .routers import wine_recommendation as wine_reco_router
+
 from .services.recommendation_service import RecommendationService
 
 from app.database import create_tables
@@ -51,6 +53,7 @@ async def lifespan(app: FastAPI):
         print(f"❌ 시스템 초기화 중 오류: {e}")
         logger.error(f"Startup 초기화 실패: {e}")
     
+   
     yield  # 서버 실행 중
     
     # 종료할 때 실행되는 코드
@@ -76,6 +79,8 @@ app.add_middleware(
 )
 
 app.include_router(chat.router)
+app.include_router(wine_reco_router.router)
+
 
 # 루트 엔드포인트
 @app.get("/")

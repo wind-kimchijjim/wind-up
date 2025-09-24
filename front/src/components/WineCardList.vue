@@ -19,7 +19,7 @@
       <div class="wine-country">
         <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
         <span v-else-if="wine.flag" class="flag">{{ wine.flag }}</span>
-        <span class="country-text">{{ wine.country?.split('(')[0] || wine.country }}</span>
+        <span class="country-text">{{ wine.country }}</span>
       </div>
 
       <div class="wine-rating">
@@ -66,7 +66,12 @@ function goToDetail() {
 
 // 국기 이미지 경로 계산
 const countryImage = computed(() => {
-  return props.wine?.country ? getCountryImagePath(props.wine.country) : null
+  // 이미지를 위해서는 원본 영어 국가명 사용, 없으면 현재 국가명 사용
+  const countryForImage = props.wine?.originalCountry || props.wine?.country;
+  if (!countryForImage) return null;
+  
+  const imagePath = getCountryImagePath(countryForImage);
+  return imagePath;
 })
 </script>
 

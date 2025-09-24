@@ -54,14 +54,39 @@ export function getCountryImageName(countryText) {
 
 // 국가 이미지 경로를 반환하는 함수
 export function getCountryImagePath(countryText) {
-  const englishName = getCountryImageName(countryText);
-  if (!englishName) return null;
+  if (!countryText) return null;
   
-  try {
-    // Vite의 동적 import를 사용하여 이미지 경로를 가져옵니다
-    return new URL(`../assets/country/${englishName}.png`, import.meta.url).href;
-  } catch (error) {
-    console.warn(`Country image not found: ${englishName}.png`);
-    return null;
+  // 한국어 국가명인 경우 영어로 변환
+  let englishName = getCountryImageName(countryText);
+  
+  // 이미 영어인 경우 직접 사용 (API에서 영어로 올 가능성)
+  if (!englishName) {
+    englishName = countryText.trim();
   }
+  
+  // USA -> United States 매핑
+  if (englishName === 'USA') {
+    englishName = 'United States';
+  }
+  
+  // 가능한 이미지 파일명들
+  const possibleNames = [
+    englishName,
+    englishName.replace(/\s+/g, ''), // 공백 제거
+    englishName.replace(/\s+/g, '_'), // 공백을 언더스코어로
+    englishName.replace(/\s+/g, '-'), // 공백을 하이픈으로
+  ];
+  
+  // 각각의 가능한 파일명으로 시도
+  for (const name of possibleNames) {
+    try {
+      return new URL(`../assets/Country/${name}.png`, import.meta.url).href;
+    } catch (error) {
+      // 다음 이름으로 시도
+      continue;
+    }
+  }
+  
+  console.warn(`Country image not found for: ${countryText} (tried: ${possibleNames.join(', ')})`);
+  return null;
 }
