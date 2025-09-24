@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL = 'https://j13e201.p.ssafy.io'
+const API_BASE_URL = ''  // Vite의 프록시를 사용하므로 기본 URL은 비워둡니다
 
 // 와인 목록 조회 API
 export const getWineList = async (filters = {}, page = 1, size = 10, sort = 'ratingDesc') => {
@@ -26,6 +26,24 @@ export const getWineList = async (filters = {}, page = 1, size = 10, sort = 'rat
     return response.data
   } catch (error) {
     console.error('와인 목록 조회 실패:', error)
+    throw error
+  }
+}
+
+// 인기 와인 목록 조회 API
+export const getPopularWines = async () => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/api/v1/wines/popular`)
+    if (Array.isArray(response.data)) {
+      return response.data
+    } else if (response.data && Array.isArray(response.data.result?.wines)) {
+      return response.data.result.wines
+    } else {
+      console.error('예상치 못한 응답 형식:', response.data)
+      return []
+    }
+  } catch (error) {
+    console.error('인기 와인 목록 조회 실패:', error)
     throw error
   }
 }

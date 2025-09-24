@@ -42,13 +42,12 @@ export default {
       if (this.gifTimeout) clearTimeout(this.gifTimeout);
       
       this.gifTimeout = setTimeout(() => {
-        // 쿼리 파라미터가 있으면 챗봇 페이지로 전달
-        const message = this.$route.query.message;
-        if (message) {
-          this.$router.replace({ name: 'ChatBot', query: { message } });
-        } else {
-          this.$router.replace({ name: 'ChatBot' });
-        }
+        // 쿼리 파라미터가 있으면 챗봇 페이지로 전달하고 화살표 추가
+        const message = this.$route.params.message;
+        this.$router.replace({ 
+          name: 'loading-to-chat',
+          query: { message, showArrow: true } 
+        });
       }, this.gifDuration * 1000);
     }
   },
