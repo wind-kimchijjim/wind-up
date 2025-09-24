@@ -244,7 +244,7 @@ function useQuick(text) {
   draft.value = text.replace(/^#\s?/, '')
 
   // 바로 user 메시지로 push
-  messages.value.push({ role: 'user', text: draft.value })
+  // messages.value.push({ role: 'user', text: draft.value })
 
   // send 실행
   nextTick(() => send())
