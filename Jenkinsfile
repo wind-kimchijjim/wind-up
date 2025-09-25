@@ -84,7 +84,7 @@ pipeline {
   post {
     always {
       // 보안상 정리(워크스페이스에 남기지 않기)
-      sh 'rm -f back/.env ai-server/.env || true'
+      sh 'rm -f front/.env back/.env ai-server/.env || true'
     }
     success { echo '성공' }
     failure { echo '실패 - Jenkins 콘솔 로그 확인' }
