@@ -1,6 +1,6 @@
 /* ================= 공통 변수 ================= */
 :root {
-  --imageBoxH: 620px;
+  --imageBoxH: 800px;
   --imageShiftX: 24px;
 }
 
@@ -12,7 +12,7 @@
 /* ===== 이미지 영역 ===== */
 .image-col { display: flex; justify-content: flex-start; }
 .image-box {
-  background: #fff; padding-block: 40px; padding-inline: 110px; box-sizing: border-box;
+  background: #fff; padding-block: 43px; padding-inline: 110px; box-sizing: border-box;
   border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
   max-width: 350px; height: var(--imageBoxH); display: flex; align-items: center; justify-content: center;
   margin-left: var(--imageShiftX);  /* 오른쪽으로 살짝 이동(좌표 기준) */

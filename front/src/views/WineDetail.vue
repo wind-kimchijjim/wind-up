@@ -14,7 +14,10 @@
             <span v-if="liked" class="heart">❤️</span>
             <span v-else class="heart-outline">♡</span>
           </button>
-          <img :src="wine.imgUrl || wineImage" alt="wine bottle" />
+          <img 
+              :src="wine.imgUrl ? wine.imgUrl.replace('_x300', '_x600') : wineImage" 
+              alt="wine bottle" 
+            />
         </div>
       </div>
 
