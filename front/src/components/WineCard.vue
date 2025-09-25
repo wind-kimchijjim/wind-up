@@ -28,7 +28,7 @@
       </div>
 
       <!-- 버튼 2개 (상세보기 + 음식추천) -->
-      <div class="btn-row">
+      <div class="btn-row" v-if="showButton">
         <button
           class="cta"
           type="button"
@@ -182,7 +182,7 @@ function requestFoodPairing() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   text-align: left;
   padding-bottom: 40px;   /* 버튼 들어갈 자리 확보 */
 }
@@ -273,6 +273,7 @@ function requestFoodPairing() {
   right: 15px;
   display: flex;
   gap: 6px;
+  margin-bottom: 4px;
 }
 
 .cta {
