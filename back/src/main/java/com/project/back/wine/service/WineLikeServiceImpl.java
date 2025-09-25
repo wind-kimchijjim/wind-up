@@ -1,6 +1,7 @@
 package com.project.back.wine.service;
 
 import com.project.back.common.domain.WineLike;
+import com.project.back.wine.dto.response.WineItemResponse;
 import com.project.back.wine.dto.response.WineLikeResponse;
 import com.project.back.wine.repository.WineLikeRepository;
 import com.project.back.wine.repository.WineRepository;
@@ -8,6 +9,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -37,5 +39,14 @@ public class WineLikeServiceImpl implements WineLikeService {
                 .ifPresent(wineLikeRepository::delete);
 
         return WineLikeResponse.from(wineId, false);
+    }
+
+    @Override
+    public List<WineItemResponse> getLikedWines(UUID userUuid) {
+        List<Long> likedWineIds = wineLikeRepository.findWineIdsByUserUuid(userUuid);
+
+        return wineRepository.findAllById(likedWineIds).stream()
+                .map(WineItemResponse::from)
+                .toList();
     }
 }
