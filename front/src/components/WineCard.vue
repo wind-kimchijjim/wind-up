@@ -4,17 +4,15 @@
     <img :src="wineImage" alt="" class="thumb" loading="lazy" />
 
     <div class="meta">
-      <!-- 타입 pill + 빈티지 -->
+      <!-- 타입 pill -->
       <div class="pill-wrap">
         <div class="pill" :class="pillClass">{{ displayType }}</div>
-        <span v-if="vintage" class="vintage">({{ vintage }})</span>
       </div>
 
+      <!-- 이름 + 빈티지 -->
       <div class="row name-row">
-        <h4 class="name">
-          {{ name }}
-        </h4>
-        <span class="rating">★ {{ displayRating }}</span>
+        <h4 class="name">{{ name }}</h4>
+        <span v-if="vintage" class="vintage">({{ vintage }})</span>
       </div>
 
       <!-- 국가 정보 -->
@@ -23,19 +21,29 @@
         <span class="country-text">{{ country.split('(')[0] }}</span>
       </div>
 
-      <!-- 가격 -->
-      <div class="row">
+      <!-- 가격 + 별점 -->
+      <div class="row price-row">
         <span class="price" v-if="displayPrice">₩{{ displayPrice }}</span>
+        <span class="rating">★ {{ displayRating }}</span>
       </div>
 
-      <!-- 버튼 -->
-      <button
-        class="cta"
-        type="button"
-        @click.stop="goDetail"
-      >
-        상세 보기
-      </button>
+      <!-- 버튼 2개 (상세보기 + 음식추천) -->
+      <div class="btn-row" v-if="showButton">
+        <button
+          class="cta"
+          type="button"
+          @click.stop="goDetail"
+        >
+          상세 보기
+        </button>
+        <button
+          class="food-btn"
+          type="button"
+          @click.stop="requestFoodPairing"
+        >
+          음식 추천
+        </button>
+      </div>
     </div>
   </article>
 </template>
@@ -52,11 +60,13 @@ const props = defineProps({
   price:      { type: Number, default: null },
   imgUrl:     { type: String, default: '' },
   vintage:    { type: String, default: '' },
+  country:    { type: String, default: '' },
+  countryImage: { type: String, default: '' },
   clickable:  { type: Boolean, default: false },
   showButton: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['detail', 'click'])
+const emit = defineEmits(['detail', 'click', 'food-pairing'])
 const router = useRouter()
 
 /* pill 색상 매핑 */
@@ -71,9 +81,16 @@ const pillClass = computed(() => {
 })
 
 /* 보여줄 type 이름 통일 */
+/* 보여줄 type 이름 → 한글 통일 */
 const displayType = computed(() => {
-  if (/로제|Rosé|Rose/i.test(props.type)) return 'Rose'
-  return props.type
+  const t = props.type
+  if (/레드|Red/i.test(t)) return '레드'
+  if (/화이트|White/i.test(t)) return '화이트'
+  if (/스파클링|Sparkling/i.test(t)) return '스파클링'
+  if (/로제|Rosé|Rose/i.test(t)) return '로제'
+  if (/디저트|Dessert/i.test(t)) return '디저트'
+  if (/주정강화|Fortified/i.test(t)) return '주정강화'
+  return t   // 혹시 매칭 안 되면 props.type 그대로 출력
 })
 
 /* 기본 이미지 */
@@ -119,25 +136,29 @@ function onCardClick() {
 function goDetail() {
   router.push({ name: 'WineDetail', params: { id: props.id } })
 }
+
+/* 음식 추천 버튼 클릭 → 부모(ChatBotPage)에 이벤트 전달 */
+function requestFoodPairing() {
+  emit('food-pairing', props.id)
+}
 </script>
 
 <style scoped>
 .wine-card {
-  min-width: 160px;   /* 👈 카드 폭 줄임 */
+  position: relative;      /* 버튼을 이 안에서 절대 배치 */
   background: #fff;
   border: 1px solid rgba(60,40,40,.08);
   border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0,0,0,.05);
   overflow: hidden;
-  transition: transform .12s ease, box-shadow .12s ease;
   text-align: center;
-  padding: 10px;
-
+  padding: 15px;
   font-family: 'ONEMobileLight', sans-serif;
 
   display: flex;
   flex-direction: column;
-  height: auto;
+  height: 240px;          /* 카드 높이 고정 */
+  width: 160px;
   gap: 8px;
 }
 
@@ -150,9 +171,9 @@ function goDetail() {
 /* 병 이미지 */
 .thumb {
   width: 100%;
-  height: 110px;  /* 👈 이미지 높이 줄임 */
+  height: 110px;
   object-fit: contain;
-  margin: 0 auto 6px;
+  margin: 7px auto 10px;
   display: block;
 }
 
@@ -161,32 +182,31 @@ function goDetail() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: 6px;
+  gap: 5px;
   text-align: left;
+  padding-bottom: 40px;   /* 버튼 들어갈 자리 확보 */
 }
 
 /* pill */
-.pill {
-  display: inline-block;
+.pill {  display: inline-block;
   text-align: center;
   width: 80px;
   padding: 5px 0;
   border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
+  font-size: 14px;
+  margin-bottom: 0px;
+  font-family: 'ONEMobileLight', sans-serif;
   color: #fff;
 }
 .pill-red   { background: #b71c1c; }
-.pill-white { background: #ffe7b5; color:#000; }
+.pill-white { background: #fffcef; color:#000; }
 .pill-spark { background: #0b5c7d; }
 .pill-rose  { background: #f1869d; }
 .pill-dessert { background: #856e60; }
 .pill-fortified { background: #5b2c6f; }
 .pill-default { background: #999; }
 
-/* 이름 + 별점 */
+/* 이름 + 빈티지 */
 .name-row {
   display: flex;
   justify-content: space-between;
@@ -202,10 +222,10 @@ function goDetail() {
   text-overflow: ellipsis;
   max-width: 130px;
 }
-.rating {
+.vintage {
   font-size: 12px;
-  color: #f0a500;
-  margin-left: 6px;
+  font-weight: 400;
+  color: #666;
 }
 
 /* 국가 정보 */
@@ -228,42 +248,67 @@ function goDetail() {
   color: #666;
 }
 
-/* 가격 */
+/* 가격 + 별점 */
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
 .price {
   font-weight: 500;
   font-size: 14px;
   color: #333;
-  margin-top: 2px;
-  display: inline-block;
+}
+.rating {
+  font-size: 12px;
+  color: #f0a500;
 }
 
 /* 버튼 */
+.btn-row {
+  position: absolute;
+  bottom: 5px;           /* 카드 하단과의 여백 */
+  left: 15px;
+  right: 15px;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
 .cta {
-  margin-top: 4px;
-  width: 100%;
+  flex: 5;                /* ✅ 비율 9 */
   padding: 6px 0;
   border: none;
   background: #e0e0e0;
-  color: #281e1eff;
+  color: #281e1e;
   border-radius: 6px;
   cursor: pointer;
-
   font-family: 'ONEMobileLight', sans-serif;
   font-size: 13px;
   letter-spacing: 0.3px;
 }
+
+.food-btn {
+  flex: 5;                /* ✅ 비율 1 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: #686767;
+  color: #eeeeee;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'ONEMobileLight', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.3px;       /* 아이콘 크기 */
+  padding: 0;              /* 아이콘만 딱 중앙 */
+}
+
 .pill-wrap {
   display: flex;
   align-items: center;
-  gap: 6px; /* pill과 빈티지 간격 */
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 4px;
 }
-
-.vintage {
-  font-size: 12px;
-  font-weight: 400;
-  color: #666;
-}
-
 </style>
-
