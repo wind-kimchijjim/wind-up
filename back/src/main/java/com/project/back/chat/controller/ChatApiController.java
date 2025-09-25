@@ -8,12 +8,10 @@ import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.service.ChatRedisService;
 import com.project.back.chat.service.ChatService;
 import com.project.back.common.entity.BaseResponse;
-import com.project.back.common.entity.CommonResponseEntity;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 

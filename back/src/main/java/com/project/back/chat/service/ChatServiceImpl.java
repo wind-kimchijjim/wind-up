@@ -53,7 +53,7 @@ public class ChatServiceImpl implements ChatService{
     public ClientWineRecommendationResponse getRecommendChat(String sessionId, WineRecommendationRequest request) {
         UUID sessionUUID = UUID.fromString(sessionId);
         chatRedisService.saveUserMessage(sessionId, request.getMessage()); // redis 저장
-        messageRepository.save(Message.builder()
+        Message savedQuestionMessage = messageRepository.save(Message.builder()
                         .conversationId(sessionUUID)
                         .content(request.getMessage())
                         .role(MessageRole.USER)
@@ -79,6 +79,8 @@ public class ChatServiceImpl implements ChatService{
                         .build());
             }
         }
+        response.setMessageId(savedMessage.getId());
+        response.setQuestionId(savedQuestionMessage.getId());
         return response;
     }
 
