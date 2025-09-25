@@ -13,5 +13,5 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Collection<User> findAllByUuidIn(Set<UUID> uuids);
 
-    User findByUuid(UUID userUuid);
+    Optional<User> findByUuid(UUID userUuid);
 }

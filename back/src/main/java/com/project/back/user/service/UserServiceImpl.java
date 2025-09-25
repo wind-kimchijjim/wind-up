@@ -65,7 +65,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserProfileResponse getMyProfile(UUID userUuid) {
-        User user = userRepository.findByUuid(userUuid);
+        User user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다: " + userUuid));
 
         long likeCount = wineLikeRepository.countByUserUuid(userUuid);
         long reviewCount = wineReviewRepository.countByUserUuid(userUuid);

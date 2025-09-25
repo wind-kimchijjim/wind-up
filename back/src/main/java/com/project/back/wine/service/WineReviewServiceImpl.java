@@ -1,9 +1,11 @@
 package com.project.back.wine.service;
 
 import com.project.back.common.domain.User;
+import com.project.back.common.domain.Wine;
 import com.project.back.common.domain.WineReview;
 import com.project.back.user.repository.UserRepository;
 import com.project.back.wine.dto.response.ReviewResponse;
+import com.project.back.wine.repository.WineRepository;
 import com.project.back.wine.repository.WineReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WineReviewServiceImpl implements WineReviewService {
 
+    private final WineRepository wineRepository;
     private final WineReviewRepository wineReviewRepository;
     private final UserRepository userRepository;
 
@@ -49,6 +52,10 @@ public class WineReviewServiceImpl implements WineReviewService {
         Map<UUID, User> userMap = userRepository.findAllByUuidIn(uuids).stream()
                 .collect(Collectors.toMap(User::getUuid, Function.identity()));
 
+        // 와인명
+        var wine = wineRepository.findById(wineId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 와인입니다: " + wineId));
+
         // DTO 변환
         return reviews.stream()
                 .map(r -> {
@@ -58,7 +65,26 @@ public class WineReviewServiceImpl implements WineReviewService {
                             .map(User::getNickname)
                             .orElse("알 수 없음");
 
-                    return ReviewResponse.from(r, author, isMine);
+                    return ReviewResponse.from(r, wine.getName(), author, isMine);
+                })
+                .toList();
+    }
+
+    @Override
+    public List<ReviewResponse> getMyReviews(UUID userUuid) {
+        List<WineReview> reviews = wineReviewRepository.findByUserUuid(userUuid);
+
+        return reviews.stream()
+                .map(r -> {
+                    String wineName = wineRepository.findById(r.getWineId())
+                            .map(Wine::getName)
+                            .orElse("알 수 없음");
+
+                    String author = userRepository.findByUuid(r.getUserUuid())
+                            .map(User::getNickname)
+                            .orElse("알 수 없음");
+
+                    return ReviewResponse.from(r, wineName, author, true);
                 })
                 .toList();
     }

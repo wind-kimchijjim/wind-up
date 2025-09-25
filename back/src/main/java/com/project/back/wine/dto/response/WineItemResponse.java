@@ -1,5 +1,6 @@
 package com.project.back.wine.dto.response;
 
+import com.project.back.common.domain.Wine;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -16,4 +17,15 @@ public class WineItemResponse {
     private String imgUrl;
     private BigDecimal expertRating;
 
+    public static WineItemResponse from(Wine wine) {
+        return WineItemResponse.builder()
+                .id(wine.getId())
+                .name(wine.getName())
+                .vintage(wine.getVintage())
+                .type(wine.getType())
+                .price(wine.getPrice())
+                .imgUrl(wine.getImgUrl())
+                .expertRating(wine.getExpertRating())
+                .build();
+    }
 }
