@@ -480,7 +480,7 @@ function closeReviewModal() {
 
 .modal .cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   padding: 10px;
   box-sizing: border-box;

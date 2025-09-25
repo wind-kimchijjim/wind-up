@@ -3,7 +3,7 @@
     <div class="main-center-col">
       <div class="main-header-row">
         <div class="main-header-image-col">
-          <img src="@/assets/메인페이지/john_ham.png" alt="Main Header" class="header-image" />
+          <img src="@/assets/메인페이지/main_test8.png" alt="Main Header" class="header-image" />
         </div>
         <div class="main-header-text-col">
           <h1>완벽한 와인을 추천받으세요</h1>
