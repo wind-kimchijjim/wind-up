@@ -148,13 +148,19 @@ public class ChatServiceImpl implements ChatService{
 
     @Override
     public void updateWineRecommendIsLike(WineRecommendationLikeRequest wineLike) {
-        QuestionAnswer messages = questionAnswerRepository.findByAnswerId(wineLike.getMessageId())
-                .orElseThrow(() -> {
-                    log.error("해당 message Id가 question_answers 테이블에 존재하지 않음 messageId: {}", wineLike.getMessageId());
-                    return new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
-                });
-        messages.setIsLike(wineLike.getIsLike());
-        questionAnswerRepository.save(messages);
+        questionAnswerRepository.findByAnswerId(wineLike.getMessageId())
+                .ifPresentOrElse(
+                        qa -> {
+                            qa.setIsLike(wineLike.getIsLike());
+                            questionAnswerRepository.save(qa);
+                        },
+                        () -> questionAnswerRepository.save(
+                                QuestionAnswer.builder()
+                                        .answerId(wineLike.getMessageId())
+                                        .isLike(wineLike.getIsLike())
+                                        .build()
+                        )
+                );
     }
 
     private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId) {
