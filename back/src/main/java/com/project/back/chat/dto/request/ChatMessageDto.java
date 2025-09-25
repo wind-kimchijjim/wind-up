@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.project.back.chat.dto.response.WineRecommendationDto;
 import lombok.*;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Getter
@@ -13,21 +15,24 @@ import java.util.List;
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ChatMessageDto {
+    private Long messageId;
     private String role;
     private String content;
-    private long timestamp;
+    private String timestamp;
     private List<WineRecommendationDto> recommendWineList;
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
 
     public ChatMessageDto(String role, String content) {
         this.role = role;
         this.content = content;
-        this.timestamp = System.currentTimeMillis();
+        this.timestamp = LocalDateTime.now().format(FORMATTER);
     }
 
     public ChatMessageDto(String role, String content, List<WineRecommendationDto> recommendWineList) {
         this.role = role;
         this.content = content;
-        this.timestamp = System.currentTimeMillis();
+        this.timestamp = LocalDateTime.now().format(FORMATTER);
         this.recommendWineList = recommendWineList;
     }
 }

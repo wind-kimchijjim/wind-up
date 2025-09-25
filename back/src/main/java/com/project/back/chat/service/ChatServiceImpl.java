@@ -24,8 +24,14 @@ import com.project.back.wine.repository.WineRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import java.util.List;
+import java.util.Comparator;
+import java.util.stream.Collectors;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -192,6 +198,52 @@ public class ChatServiceImpl implements ChatService{
                 .recommendationCount(pythonResponse.getRecommendationCount())
                 .build();
 
+    }
+
+    @Override
+    public List<ChatMessageDto> getRecentChatHistoryWithCursor(String sessionId, int cursor, int limit) {
+        // 1. conversation 조회
+        UUID sessionUuid = UUID.fromString(sessionId);
+        Conversation conversation = conversationRepository.findBySessionId(sessionUuid)
+                .orElseThrow(() -> {
+                    log.error("해당 sessionId의 conversation이 존재하지 않음: {}", sessionId);
+                    return new BaseException(BaseResponseStatus.NOT_FOUND_CONVERSATION);
+                });
+
+        // 2. cursor 기반으로 messages 조회
+        List<Message> messages;
+        Pageable pageable = PageRequest.of(0, limit); // Pageable로 선언
+
+        if (cursor == 0) {
+            // 첫 페이지 - 최신 메시지부터
+            messages = messageRepository.findTopByConversationIdOrderByCreatedAtDesc(
+                    sessionUuid,
+                    pageable  // 캐스팅 없이 사용
+            );
+        } else {
+            // cursor 이후 메시지들 조회
+            messages = messageRepository.findByConversationIdAndIdLessThanOrderByCreatedAtDesc(
+                    sessionUuid,
+                    (long) cursor,
+                    pageable  // 캐스팅 없이 사용
+            );
+        }
+
+        // 3. DTO 변환 (시간순으로 정렬 - 오래된 것부터)
+        return messages.stream()
+                .sorted(Comparator.comparing(Message::getCreatedAt))
+                .map(this::convertToChatMessageDto)
+                .collect(Collectors.toList());
+    }
+
+    // DTO 변환 메서드
+    private ChatMessageDto convertToChatMessageDto(Message message) {
+        return ChatMessageDto.builder()
+                .messageId(message.getId())
+                .role(message.getRole().name())
+                .content(message.getContent())
+                .timestamp(message.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+                .build();
     }
 }
 
