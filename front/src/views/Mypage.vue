@@ -201,14 +201,14 @@ async function fetchUser() {
     const token = localStorage.getItem('accessToken')
     if (!token) throw new Error('토큰 없음')
 
-    const res = await axios.get('/api/v1/auth/user', {
+    const res = await axios.get('/api/v1/users/me', {
       headers: { Authorization: `Bearer ${token}` }
     })
 
-    if (res.data.status === 'SUCCESS') {
-      user.value = res.data.data
+    if (res.data.isSuccess) {
+      user.value = res.data.result
     } else {
-      errorMsg.value = '유저 정보를 불러올 수 없습니다.'
+      errorMsg.value = res.data.message || '유저 정보를 불러올 수 없습니다.'
     }
   } catch (err) {
     console.error('유저 정보 가져오기 실패:', err)
@@ -217,7 +217,32 @@ async function fetchUser() {
     loading.value = false
   }
 }
+
+async function fetchReviews() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const res = await axios.get('/api/v1/auth/user/comments', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (res.data.isSuccess) {
+      reviews.value = res.data.result.map(r => ({
+        id: r.id,
+        wineName: r.wineName,
+        rate: r.rating,
+        title: r.content,
+        date: r.createdAt
+      }))
+    }
+  } catch (err) {
+    console.error('리뷰 가져오기 실패:', err)
+  }
+}
+
 onMounted(fetchUser)
+onMounted(fetchReviews)
+
 
 /* ===== 프로필 표시용 ===== */
 const nickname = computed(() =>
@@ -227,28 +252,19 @@ const nickname = computed(() =>
 )
 const email = computed(() => user.value?.email || 'guest@windup.app')
 
-const avatarSeed    = computed(() => user.value?.id || null)
+const avatarSeed    = computed(() => user.value?.uuid || null)
 const avatarVariant = ref('beam')
 const avatarColors  = ref(["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
 const avatarSrc     = ref(avatarPng)
 
-/* ===== 더미 데이터 (관심 와인, 리뷰) ===== */
-const favoriteCount   = ref(28)
-const reviewCount     = ref(12)
+/* ===== 관심 와인, 리뷰 ===== */
+const favoriteCount = computed(() => user.value?.likeCount ?? 0)
+const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
+const wines         = computed(() => user.value?.recentLikedWines ?? [])
+const reviews = ref([])
+
 const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
-
-const wines = ref([
-  { id: 1, name: '와인1', type: '레드', rating: 4.3, price: 32000, image: '' },
-  { id: 2, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
-  { id: 3, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-  { id: 4, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' }
-])
-
-const reviews = ref([
-  { id: 1, wineName: '와인1', rate: 4, title: '가볍고 과실향 상큼!', date: '2025-09-18' },
-  { id: 2, wineName: '와인2', rate: 5, title: '치즈랑 찰떡', date: '2025-09-19' },
-])
 
 /* ===== 리뷰 편집 로직 ===== */
 const editingId = ref(null)
