@@ -1,5 +1,6 @@
 package com.project.back.wine.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.project.back.common.domain.WineReview;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,8 @@ public class MyReviewListItemResponse {
     private String wineName;
     private BigDecimal rating;
     private String content;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDateTime createdAt;
 
     public static MyReviewListItemResponse from(WineReview r, String wineName) {

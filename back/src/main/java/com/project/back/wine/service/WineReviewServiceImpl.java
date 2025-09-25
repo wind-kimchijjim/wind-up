@@ -9,6 +9,7 @@ import com.project.back.wine.dto.response.MyReviewListItemResponse;
 import com.project.back.wine.dto.response.WineDetailReviewItemResponse;
 import com.project.back.wine.repository.WineRepository;
 import com.project.back.wine.repository.WineReviewRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -88,6 +89,7 @@ public class WineReviewServiceImpl implements WineReviewService {
     }
 
     @Override
+    @Transactional
     public WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewWriteRequest request) {
         if (userUuid == null) {
             throw new IllegalArgumentException("로그인이 필요합니다.");
@@ -112,6 +114,7 @@ public class WineReviewServiceImpl implements WineReviewService {
     }
 
     @Override
+    @Transactional
     public WineDetailReviewItemResponse update(UUID userUuid, Long reviewId, ReviewWriteRequest request) {
         if (userUuid == null) throw new IllegalArgumentException("로그인이 필요합니다.");
 
