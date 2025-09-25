@@ -14,7 +14,6 @@ import java.util.List;
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ClientWineRecommendationResponse {
-    private Long questionId;
     private Long messageId;
     private String aiResponse;
     private Boolean needsWineRecommendation;

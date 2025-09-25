@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.request.WineFoodPairingRequest;
+import com.project.back.chat.dto.request.WineRecommendationLikeRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ChatSessionListResponseDto;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
@@ -12,11 +13,9 @@ import com.project.back.chat.dto.response.WineRecommendationDto;
 import com.project.back.chat.dto.response.WineRecommendationResponse;
 import com.project.back.chat.repository.ConversationRepository;
 import com.project.back.chat.repository.MessageRepository;
+import com.project.back.chat.repository.QuestionAnswerRepository;
 import com.project.back.chat.repository.RecommendWineRepository;
-import com.project.back.common.domain.Conversation;
-import com.project.back.common.domain.Message;
-import com.project.back.common.domain.RecommendWine;
-import com.project.back.common.domain.Wine;
+import com.project.back.common.domain.*;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.common.enums.MessageRole;
 import com.project.back.common.enums.UserRole;
@@ -43,6 +42,7 @@ public class ChatServiceImpl implements ChatService{
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final RecommendWineRepository recommendWineRepository;
+    private final QuestionAnswerRepository questionAnswerRepository;
     private final ObjectMapper objectMapper = new ObjectMapper()
             .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
 
@@ -80,7 +80,10 @@ public class ChatServiceImpl implements ChatService{
             }
         }
         response.setMessageId(savedMessage.getId());
-        response.setQuestionId(savedQuestionMessage.getId());
+        questionAnswerRepository.save(QuestionAnswer.builder()
+                        .questionId(savedQuestionMessage.getId())
+                        .answerId(savedMessage.getId())
+                .build());
         return response;
     }
 
@@ -141,6 +144,17 @@ public class ChatServiceImpl implements ChatService{
 
         String endpoint = "/chat/recommend/food-paring";
         return callWineRecommendationApi(endpoint, wineFoodPairingRequest, sessionId);
+    }
+
+    @Override
+    public void updateWineRecommendIsLike(WineRecommendationLikeRequest wineLike) {
+        QuestionAnswer messages = questionAnswerRepository.findByAnswerId(wineLike.getMessageId())
+                .orElseThrow(() -> {
+                    log.error("해당 message Id가 question_answers 테이블에 존재하지 않음 messageId: {}", wineLike.getMessageId());
+                    return new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
+                });
+        messages.setIsLike(wineLike.getIsLike());
+        questionAnswerRepository.save(messages);
     }
 
     private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId) {

@@ -2,6 +2,7 @@ package com.project.back.chat.controller;
 
 import com.project.back.auth.principal.CustomPrincipal;
 import com.project.back.chat.dto.request.ChatMessageDto;
+import com.project.back.chat.dto.request.WineRecommendationLikeRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ChatSessionListResponseDto;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
@@ -82,5 +83,14 @@ public class ChatApiController {
             @PathVariable Long wineId ) {
         ClientWineRecommendationResponse response = chatService.getWineFoodRecommendChat(sessionId, wineId);
         return new BaseResponse<>(response);
+    }
+
+    @PostMapping("/messages/like")
+    @Operation(summary = "와인 추천 좋아요/싫어요 기능 추가")
+    public BaseResponse<?> insertWineRecommendLikeOrDislike(
+            @RequestBody WineRecommendationLikeRequest wineRecommendationLikeRequest
+    ) {
+        chatService.updateWineRecommendIsLike(wineRecommendationLikeRequest);
+        return new BaseResponse<>();
     }
 }

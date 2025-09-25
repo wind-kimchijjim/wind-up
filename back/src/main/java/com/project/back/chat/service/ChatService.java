@@ -1,5 +1,6 @@
 package com.project.back.chat.service;
 
+import com.project.back.chat.dto.request.WineRecommendationLikeRequest;
 import com.project.back.chat.dto.request.WineRecommendationRequest;
 import com.project.back.chat.dto.response.ChatSessionListResponseDto;
 import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
@@ -13,4 +14,5 @@ public interface ChatService {
     String getNewSessionId();
     String getNewSessionId(UUID userId);
     ClientWineRecommendationResponse getWineFoodRecommendChat(String sessionId, Long wineId);
+    void updateWineRecommendIsLike(WineRecommendationLikeRequest wineLike);
 }
