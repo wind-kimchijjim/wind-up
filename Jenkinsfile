@@ -25,11 +25,14 @@ pipeline {
       steps {
         dir("${INFRA_DIR}") {
           withCredentials([
+            file(credentialsId: 'front-dotenv', variable: 'FRONT_ENV'),
             file(credentialsId: 'back-dotenv',  variable: 'BACK_ENV'),
             file(credentialsId: 'ai-dotenv', variable: 'AI_ENV')
           ]) {
             sh '''
               set -eu
+              # front/.env
+              install -D -m 600 "$FRONT_ENV" ../front/.env
               # back/.env
               install -D -m 600 "$BACK_ENV" ../back/.env
               # ai-server/.env
