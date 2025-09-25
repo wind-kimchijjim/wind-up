@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface WineReviewService {
     List<ReviewResponse> getList(Long wineId, int page, int size , String sortKey, UUID userUuid);
+
+    List<ReviewResponse> getMyReviews(UUID userUuid);
 }

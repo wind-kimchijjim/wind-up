@@ -179,74 +179,99 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
+import axios from 'axios'
 import WineCard from '@/components/WineCard.vue'
 import Avatar from 'vue-boring-avatars'
-
 import ivyImg     from '@/assets/MyPage/tree.png'
 import wineSetImg from '@/assets/MyPage/wineset.png'
 import avatarPng  from '@/assets/MyPage/ham_modal.png'
 
-import { onMounted, onUnmounted } from 'vue'
+/* ===== 바디 스크롤 잠금 ===== */
+onMounted(() => { document.body.style.overflow = 'hidden' })
+onUnmounted(() => { document.body.style.overflow = '' })
 
-onMounted(() => {
-  document.body.style.overflow = 'hidden'
-})
-onUnmounted(() => {
-  document.body.style.overflow = ''
-})
-const auth = useAuthStore()
+/* ===== 유저 정보 API 호출 ===== */
+const user = ref(null)
+const loading = ref(true)
+const errorMsg = ref(null)
 
-// 프로필(닉네임/이메일/아바타) - 셋업에서 saveProfile 한 값 사용
+async function fetchUser() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) throw new Error('토큰 없음')
+
+    const res = await axios.get('/api/v1/users/me', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (res.data.isSuccess) {
+      user.value = res.data.result
+    } else {
+      errorMsg.value = res.data.message || '유저 정보를 불러올 수 없습니다.'
+    }
+  } catch (err) {
+    console.error('유저 정보 가져오기 실패:', err)
+    errorMsg.value = '로그인을 먼저 해주세요'
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchReviews() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const res = await axios.get('/api/v1/auth/user/comments', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (res.data.isSuccess) {
+      reviews.value = res.data.result.map(r => ({
+        id: r.id,
+        wineName: r.wineName,
+        rate: r.rating,
+        title: r.content,
+        date: r.createdAt
+      }))
+    }
+  } catch (err) {
+    console.error('리뷰 가져오기 실패:', err)
+  }
+}
+
+onMounted(fetchUser)
+onMounted(fetchReviews)
+
+
+/* ===== 프로필 표시용 ===== */
 const nickname = computed(() =>
-  auth.user?.nickname ||
-  auth.user?.name ||
-  auth.user?.email?.split('@')[0] ||
+  user.value?.nickname ||
+  user.value?.email?.split('@')[0] ||
   'WindUp Guest'
 )
-const email = computed(() => auth.user?.email || 'guest@windup.app')
+const email = computed(() => user.value?.email || 'guest@windup.app')
 
-const avatarSeed    = computed(() => auth.user?.avatar || null)              // 시드 문자열
-const avatarVariant = computed(() => auth.user?.avatarVariant || 'beam')     // 저장 안했으면 기본
-const avatarColors  = computed(() => auth.user?.avatarColors || ["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
+const avatarSeed    = computed(() => user.value?.uuid || null)
+const avatarVariant = ref('beam')
+const avatarColors  = ref(["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
+const avatarSrc     = ref(avatarPng)
 
-// 나머지 기존 코드 그대로
-const avatarSrc = ref(avatarPng)
-const favoriteCount   = ref(28)
-const reviewCount     = ref(12)
+/* ===== 관심 와인, 리뷰 ===== */
+const favoriteCount = computed(() => user.value?.likeCount ?? 0)
+const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
+const wines         = computed(() => user.value?.recentLikedWines ?? [])
+const reviews = ref([])
+
 const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
 
-const wines = ref([
-  { id: 1, name: '와인1', type: '레드', rating: 4.3, price: 32000, image: '' },
-  { id: 2, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
-  { id: 3, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-  { id: 4, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-  { id: 5, name: '와인1', type: '레드', rating: 4.3, price: 32000, image: '' },
-  { id: 6, name: '와인2', type: '화이트', rating: 4.1, price: 32000, image: '' },
-  { id: 7, name: '와인3', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-  { id: 8, name: '와인4', type: '스파클링', rating: 4.7, price: 32000, image: '' },
-])
-
-// 더미 리뷰
-const reviews = ref([
-  { id: 1, wineName: '와인1', rate: 4, title: '가볍고 과실향 상큼! 입문자 추천', date: '2025-09-18' },
-  { id: 2, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-  { id: 3, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-  { id: 4, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-  { id: 5, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-  { id: 6, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-  { id: 7, wineName: '와인2', rate: 5, title: '풍부한 바디감에 치즈랑 찰떡', date: '2025-09-19' },
-])
-
-/* ===== 리뷰 수정 상태 ===== */
+/* ===== 리뷰 편집 로직 ===== */
 const editingId = ref(null)
 const editText = ref('')
 const editRate = ref(0)
 const hoverRate = ref(0)
 
-/* ===== 함수 ===== */
 function startEdit(r) {
   editingId.value = r.id
   editText.value = r.title
@@ -259,12 +284,8 @@ function cancelEdit() {
   editRate.value = 0
   hoverRate.value = 0
 }
-function hoverStar(i) {
-  hoverRate.value = i
-}
-function setStar(i) {
-  editRate.value = i
-}
+function hoverStar(i) { hoverRate.value = i }
+function setStar(i) { editRate.value = i }
 function saveEdit(id) {
   const idx = reviews.value.findIndex(r => r.id === id)
   if (idx !== -1) {
@@ -277,20 +298,11 @@ function deleteReview(id) {
   reviews.value = reviews.value.filter(r => r.id !== id)
 }
 
-
-function openWineModal() { 
-  isWineModalOpen.value = true 
-}
-function closeWineModal() { 
-  isWineModalOpen.value = false 
-}
-
-function openReviewModal() { 
-  isReviewModalOpen.value = true 
-}
-function closeReviewModal() { 
-  isReviewModalOpen.value = false 
-}
+/* ===== 모달 열고 닫기 ===== */
+function openWineModal() { isWineModalOpen.value = true }
+function closeWineModal() { isWineModalOpen.value = false }
+function openReviewModal() { isReviewModalOpen.value = true }
+function closeReviewModal() { isReviewModalOpen.value = false }
 </script>
 
 
