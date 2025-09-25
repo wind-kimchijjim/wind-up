@@ -72,8 +72,8 @@ public class ChatApiController {
             @RequestParam(required = false, defaultValue = "10") Integer limit,
             @RequestParam(required = false, defaultValue = "0") Integer cursor
     ) {
-//        List<ChatMessageDto> response = chatRedisService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
-        List<ChatMessageDto> response = chatService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
+        List<ChatMessageDto> response = chatRedisService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
+//        List<ChatMessageDto> response = chatService.getRecentChatHistoryWithCursor(sessionId, cursor, limit);
         return new BaseResponse<>(response);
     }
 

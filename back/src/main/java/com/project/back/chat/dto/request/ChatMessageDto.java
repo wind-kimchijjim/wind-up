@@ -23,15 +23,17 @@ public class ChatMessageDto {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
 
-    public ChatMessageDto(String role, String content) {
+    public ChatMessageDto(String role, String content, Long messageId) {
         this.role = role;
         this.content = content;
+        this.messageId = messageId;
         this.timestamp = LocalDateTime.now().format(FORMATTER);
     }
 
-    public ChatMessageDto(String role, String content, List<WineRecommendationDto> recommendWineList) {
+    public ChatMessageDto(String role, String content, List<WineRecommendationDto> recommendWineList, Long messageId) {
         this.role = role;
         this.content = content;
+        this.messageId = messageId;
         this.timestamp = LocalDateTime.now().format(FORMATTER);
         this.recommendWineList = recommendWineList;
     }

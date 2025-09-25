@@ -58,38 +58,24 @@ public class ChatServiceImpl implements ChatService{
     @Override
     public ClientWineRecommendationResponse getRecommendChat(String sessionId, WineRecommendationRequest request) {
         UUID sessionUUID = UUID.fromString(sessionId);
-        chatRedisService.saveUserMessage(sessionId, request.getMessage()); // redis 저장
         Message savedQuestionMessage = messageRepository.save(Message.builder()
                         .conversationId(sessionUUID)
                         .content(request.getMessage())
                         .role(MessageRole.USER)
                 .build()); // mysql 저장
+        chatRedisService.saveUserMessage(sessionId, request.getMessage(), savedQuestionMessage.getId());
 
         // context에 대화 기록 추가
         List<ChatMessageDto> context = chatRedisService.getRecentChatHistory(sessionId, 8);
         WineRecommendationRequest wineRecommendationRequest = new WineRecommendationRequest(request.getMessage(), context);
         String endpoint = "/chat/recommend";
-        ClientWineRecommendationResponse response = callWineRecommendationApi(endpoint, wineRecommendationRequest, sessionId);
+        ClientWineRecommendationResponse response = callWineRecommendationApi(endpoint, wineRecommendationRequest, sessionId, savedQuestionMessage.getId());
 
         // 응답 메세지 db에 저장
-        Message savedMessage = messageRepository.save(Message.builder()
-                        .conversationId(sessionUUID)
-                        .content(response.getAiResponse())
-                        .role(MessageRole.ASSISTANT)
-                .build());
-        if(response.getNeedsWineRecommendation()) {
-            for(WineRecommendationDto wine: response.getWineRecommendations()) {
-                recommendWineRepository.save(RecommendWine.builder()
-                                .chatMessageId(savedMessage.getId())
-                                .wineId(wine.getWineId())
-                        .build());
-            }
-        }
-        response.setMessageId(savedMessage.getId());
-        questionAnswerRepository.save(QuestionAnswer.builder()
-                        .questionId(savedQuestionMessage.getId())
-                        .answerId(savedMessage.getId())
-                .build());
+
+ // redis 저장
+//        response.setMessageId(savedMessage.getId());
+
         return response;
     }
 
@@ -149,7 +135,7 @@ public class ChatServiceImpl implements ChatService{
                 .build();
 
         String endpoint = "/chat/recommend/food-paring";
-        return callWineRecommendationApi(endpoint, wineFoodPairingRequest, sessionId);
+        return callWineRecommendationApi(endpoint, wineFoodPairingRequest, sessionId, null);
     }
 
     @Override
@@ -169,7 +155,8 @@ public class ChatServiceImpl implements ChatService{
                 );
     }
 
-    private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId) {
+    private <T> ClientWineRecommendationResponse callWineRecommendationApi (String endpoint, T body, String sessionId, Long questionId) {
+        UUID sessionUuid = UUID.fromString(sessionId);
         String jsonResponse = webClient.post()
                 .uri(pythonServiceUrl + endpoint)
                 .bodyValue(body)
@@ -181,7 +168,6 @@ public class ChatServiceImpl implements ChatService{
 
         try {
             pythonResponse = objectMapper.readValue(jsonResponse, WineRecommendationResponse.class);
-            chatRedisService.saveAiResponse(sessionId, pythonResponse.getAiResponse(), pythonResponse.getWineRecommendations());
         } catch (JsonProcessingException e) {
             log.error("Failed to parse AI server response: {}", jsonResponse, e);
             throw new RuntimeException(e);
@@ -191,7 +177,29 @@ public class ChatServiceImpl implements ChatService{
             log.error("python response가 비어있음");
             throw new BaseException(BaseResponseStatus.INTERNAL_SERVER_ERROR);
         }
+        // 응답 DB에 저장
+        Message savedMessage = messageRepository.save(Message.builder()
+                .conversationId(sessionUuid)
+                .content(pythonResponse.getAiResponse())
+                .role(MessageRole.ASSISTANT)
+                .build());
+        if(pythonResponse.getNeedsWineRecommendation()) {
+            for(WineRecommendationDto wine: pythonResponse.getWineRecommendations()) {
+                recommendWineRepository.save(RecommendWine.builder()
+                        .chatMessageId(savedMessage.getId())
+                        .wineId(wine.getWineId())
+                        .build());
+            }
+        }
+
+        questionAnswerRepository.save(QuestionAnswer.builder()
+                .questionId(questionId)
+                .answerId(savedMessage.getId())
+                .build());
+
+        chatRedisService.saveAiResponse(sessionId, pythonResponse.getAiResponse(), pythonResponse.getWineRecommendations(), savedMessage.getId());
         return ClientWineRecommendationResponse.builder()
+                .messageId(savedMessage.getId())
                 .aiResponse(pythonResponse.getAiResponse())
                 .needsWineRecommendation(pythonResponse.getNeedsWineRecommendation())
                 .wineRecommendations(pythonResponse.getWineRecommendations())
