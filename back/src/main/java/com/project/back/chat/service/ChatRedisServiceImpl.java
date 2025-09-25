@@ -24,15 +24,15 @@ public class ChatRedisServiceImpl implements ChatRedisService{
 
 
     @Override
-    public void saveUserMessage(String sessionId, String message) {
-        ChatMessageDto userMsg = new ChatMessageDto(USER, message);
+    public void saveUserMessage(String sessionId, String message, Long messageId) {
+        ChatMessageDto userMsg = new ChatMessageDto(USER, message, messageId);
         saveChatMessage(sessionId, userMsg);
 
     }
 
     @Override
-    public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine) {
-        ChatMessageDto aiMsg = new ChatMessageDto(AI, message, recommendWine);
+    public void saveAiResponse(String sessionId, String message, List<WineRecommendationDto> recommendWine, Long messageId) {
+        ChatMessageDto aiMsg = new ChatMessageDto(AI, message, recommendWine, messageId);
         saveChatMessage(sessionId, aiMsg);
     }
 
