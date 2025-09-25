@@ -4,7 +4,9 @@ import com.project.back.common.domain.User;
 import com.project.back.common.domain.Wine;
 import com.project.back.common.domain.WineReview;
 import com.project.back.user.repository.UserRepository;
-import com.project.back.wine.dto.response.ReviewResponse;
+import com.project.back.wine.dto.request.ReviewCreateRequest;
+import com.project.back.wine.dto.response.MyReviewListItemResponse;
+import com.project.back.wine.dto.response.WineDetailReviewItemResponse;
 import com.project.back.wine.repository.WineRepository;
 import com.project.back.wine.repository.WineReviewRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,7 @@ public class WineReviewServiceImpl implements WineReviewService {
     private final UserRepository userRepository;
 
     @Override
-    public List<ReviewResponse> getList(Long wineId, int page, int size, String sortKey, UUID userUuid) {
+    public List<WineDetailReviewItemResponse> getList(Long wineId, int page, int size, String sortKey, UUID userUuid) {
 
         // 정렬 키 매핑
         Sort sortOption = switch (sortKey) {
@@ -65,13 +67,13 @@ public class WineReviewServiceImpl implements WineReviewService {
                             .map(User::getNickname)
                             .orElse("알 수 없음");
 
-                    return ReviewResponse.from(r, wine.getName(), author, isMine);
+                    return WineDetailReviewItemResponse.from(r, author, isMine);
                 })
                 .toList();
     }
 
     @Override
-    public List<ReviewResponse> getMyReviews(UUID userUuid) {
+    public List<MyReviewListItemResponse> getMyReviews(UUID userUuid) {
         List<WineReview> reviews = wineReviewRepository.findByUserUuid(userUuid);
 
         return reviews.stream()
@@ -80,12 +82,34 @@ public class WineReviewServiceImpl implements WineReviewService {
                             .map(Wine::getName)
                             .orElse("알 수 없음");
 
-                    String author = userRepository.findByUuid(r.getUserUuid())
-                            .map(User::getNickname)
-                            .orElse("알 수 없음");
-
-                    return ReviewResponse.from(r, wineName, author, true);
+                    return MyReviewListItemResponse.from(r, wineName);
                 })
                 .toList();
+    }
+
+    @Override
+    public WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewCreateRequest request) {
+        if (userUuid == null) {
+            throw new IllegalArgumentException("로그인이 필요합니다.");
+        }
+        var wine = wineRepository.findById(wineId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 와인입니다. id=" + wineId));
+
+        var user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다. userUuid=" + userUuid));
+
+        if (wineReviewRepository.existsByUserUuidAndWineId(userUuid, wineId)) {
+            throw new IllegalStateException("이미 이 와인에 대한 리뷰를 작성하셨습니다.");
+        }
+
+        WineReview review  = new WineReview();
+        review.setWineId(wineId);
+        review.setUserUuid(userUuid);
+        review.setRating(request.getRating());
+        review.setContent(request.getContent());
+
+        WineReview saved = wineReviewRepository.save(review);
+
+        return WineDetailReviewItemResponse.from(saved, user.getNickname(), true);
     }
 }
