@@ -191,9 +191,20 @@ async function loadHistory(id) {
       { params: { limit: 20 } }
     )
     const arr = res.data.result
-    messages.value = arr.map(m => {
-      if (m.recommendWineList) {
-        return {
+
+    // ✅ aiResponse(m.content) + 카드 둘 다 복원
+    messages.value = arr.flatMap(m => {
+      const out = []
+
+      if (m.content) {
+        out.push({
+          role: m.role === 'USER' ? 'user' : 'bot',
+          text: m.content
+        })
+      }
+
+      if (m.recommendWineList && m.recommendWineList.length > 0) {
+        out.push({
           role: m.role === 'USER' ? 'user' : 'bot',
           type: 'cards',
           cards: m.recommendWineList.map(w => ({
@@ -205,14 +216,12 @@ async function loadHistory(id) {
             imgUrl: w.imgUrl,
             vintage: w.vintage,
           }))
-        }
-      } else {
-        return {
-          role: m.role === 'USER' ? 'user' : 'bot',
-          text: m.content
-        }
+        })
       }
+
+      return out
     })
+
     sessionId.value = id
     localStorage.setItem('chatSessionId', id)
     console.log('✅ 히스토리 로드 성공:', id)
