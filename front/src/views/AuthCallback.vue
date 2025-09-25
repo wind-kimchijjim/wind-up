@@ -65,48 +65,25 @@ onMounted(async () => {
   sent = true
 
   try {
-    console.log('[OAuth] MOUNTED')
-    console.log('[OAuth] route.fullPath =', route.fullPath)
-    console.log('[OAuth] route.query   =', route.query)
-
     const codeRaw   = first(route.query.code)  || ''
     const stateRaw  = first(route.query.state) || ''
     const { back = '/' } = stateRaw ? parseState(stateRaw) : {}
 
-    const codeDecoded = safeDecode(codeRaw)
-    console.log('[OAuth] raw code     =', codeRaw)
-    console.log('[OAuth] decoded code =', codeDecoded)
-    console.log('[OAuth] manual mode? =', manual.value)
-    console.log('[OAuth] state.back   =', back)
-
     if (!codeRaw) {
-      console.warn('[OAuth] code 없음 → /login')
       await router.replace('/login')
       return
     }
 
     if (isAlreadyTried(codeRaw)) {
-      console.warn('[OAuth] 동일 code 재시도 감지 → /login')
       await router.replace('/login')
       return
     }
 
     if (manual.value) {
-      console.info('[OAuth][MANUAL] Use this code in Postman:', codeRaw)
       return
     }
 
-    const redirectUri = `${window.location.origin}/auth/callback`
-    const code_verifier = findCodeVerifier()
-
-    // 서버 네이밍 차이 대비: redirectUri & redirect_uri 모두 보냄
-    const payload = {
-      code: codeRaw,
-      // redirectUri,
-      // redirect_uri: redirectUri,
-      // ...(code_verifier ? { code_verifier } : {})
-    }
-    console.log('[OAuth] POST /auth/google payload =', payload)
+    const payload = { code: codeRaw }
 
     const postRes = await axios.post(`${API_BASE}/auth/google`, payload, {
       withCredentials: true,
@@ -114,11 +91,8 @@ onMounted(async () => {
       validateStatus: () => true,
       responseType: 'text',
     })
-    console.log('[OAuth] POST /auth/google =>', postRes.status, postRes.data)
 
     if (postRes.status >= 400) {
-      console.error('[OAuth] 교환 실패:', postRes.status, postRes.data)
-      // 실패해도 코드가 URL에 남아있으면 혼동 → 제거
       clearAuthQueryNow()
       await router.replace('/login')
       return
@@ -132,20 +106,16 @@ onMounted(async () => {
       withCredentials: true,
       validateStatus: () => true
     })
-    console.log('[OAuth] GET /auth/me =>', meRes.status, meRes.data)
 
     if (meRes.status !== 200) {
-      console.error('[OAuth] me 조회 실패:', meRes.status, meRes.data)
       await router.replace('/login')
       return
     }
 
     const hasProfile = !!meRes?.data?.profileCompleted
     const dest = hasProfile ? (back || '/') : '/profile-setup'
-    console.log('[OAuth] navigate to →', dest)
     await router.replace(dest)
   } catch (e) {
-    console.error('[OAuth] 예외:', e?.response?.status, e?.response?.data || e)
     await router.replace('/login')
   }
 })

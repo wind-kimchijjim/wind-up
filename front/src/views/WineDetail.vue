@@ -284,7 +284,7 @@ const wineId = computed(() => Number(route.params.id))
 const loading = ref(false)
 const loadError = ref('')
 
-// 상세 데이터 바인딩용
+/* ========= 상세 데이터 ========= */
 const wine = reactive({
   id: null,
   name: '',
@@ -303,16 +303,20 @@ const wine = reactive({
   type: '',
   liked: false,
 })
- const typeClass = computed(() => {
-   switch (typeKo.value) {
-     case '레드':       return 'red'
-     case '화이트':     return 'white'
-     case '로제':       return 'rose'
-     case '스파클링':   return 'sparkling'
-     case '디저트':     return 'dessert'
-     case '주정강화':   return 'fortified'
-     default:           return ''
-   }
+
+/* ========= 타입/클래스 ========= */
+const TYPE_KO = { Red:'레드', White:'화이트', Rose:'로제', Sparkling:'스파클링', Dessert:'디저트', Fortified:'주정강화' }
+const typeKo = computed(() => TYPE_KO[wine?.type] ?? wine?.type ?? '')
+const typeClass = computed(() => {
+  switch (typeKo.value) {
+    case '레드':       return 'red'
+    case '화이트':     return 'white'
+    case '로제':       return 'rose'
+    case '스파클링':   return 'sparkling'
+    case '디저트':     return 'dessert'
+    case '주정강화':   return 'fortified'
+    default:           return ''
+  }
 })
 
 /* ========= 좋아요 (로컬) ========= */
@@ -322,69 +326,85 @@ onMounted(() => { try { liked.value = localStorage.getItem(likeKey.value) === '1
 watch(liked, v => { try { localStorage.setItem(likeKey.value, v ? '1' : '0') } catch {} })
 function toggleLike() { liked.value = !liked.value }
 
-/* ========= 아이콘/라벨 매핑 ========= */
-const UNIFIED_ICON = new URL('@/assets/icons/red fruit.png', import.meta.url).href
-const iconUrl = () => UNIFIED_ICON
+/* ========= 아로마/음식 아이콘 매핑 (assets/detail/...) ========= */
+const DEFAULT_ICON = new URL('@/assets/detail/default.png', import.meta.url).href
 
-const AROMA_MAP = {
-  ageing: { ko: '숙성향', koHint: '견과·꿀·캐러멜' },
-  'black fruit': { ko: '검은 과실 향', koHint: '블랙베리·블랙체리' },
-  citrus: { ko: '시트러스 향', koHint: '레몬·자몽' },
-  'dried fruit': { ko: '건과일 향' },
-  earthy: { ko: '흙내음' },
-  floral: { ko: '꽃 향' },
-  oaky: { ko: '오크/바닐라 향' },
-  'red fruit': { ko: '붉은 과실 향' },
-  spices: { ko: '스파이스 향' },
-  'tree fruit': { ko: '씨·핵과일 향' },
-  tropical: { ko: '트로피컬 향' },
-  vegetal: { ko: '허브/식물성 향' },
-  yeasty: { ko: '효모/빵 향' },
+// 아로마 (assets/detail/aromas)
+const AROMA_ICON_MAP = {
+  '숙성 향': new URL('@/assets/detail/aromas/숙성향.png', import.meta.url).href,
+  '검은 과일 향': new URL('@/assets/detail/aromas/검은과일향.png', import.meta.url).href,
+  '시트러스': new URL('@/assets/detail/aromas/시트러스.png', import.meta.url).href,
+  '말린 과일 향': new URL('@/assets/detail/aromas/말린과일향.png', import.meta.url).href,
+  '흙 향': new URL('@/assets/detail/aromas/흙향.png', import.meta.url).href,
+  '꽃향기': new URL('@/assets/detail/aromas/꽃향기.png', import.meta.url).href,
+  '오크 향': new URL('@/assets/detail/aromas/오크향.png', import.meta.url).href,
+  '붉은 과일향': new URL('@/assets/detail/aromas/붉은과일향.png', import.meta.url).href,
+  '스파이스': new URL('@/assets/detail/aromas/스파이스.png', import.meta.url).href,
+  '나무 열매 향': new URL('@/assets/detail/aromas/나무열매향.png', import.meta.url).href,
+  '열대 과일 향': new URL('@/assets/detail/aromas/열대과일향.png', import.meta.url).href,
+  '채소 향': new URL('@/assets/detail/aromas/채소향.png', import.meta.url).href,
+  '발효 향': new URL('@/assets/detail/aromas/발효향.png', import.meta.url).href,
 }
-const PAIRING_MAP = {
-  poultry: { ko: '가금류' }, shellfish: { ko: '조개·갑각류' }, beef: { ko: '소고기' }, pork: { ko: '돼지고기' },
-  lamb: { ko: '양고기' }, 'rich fish (salmon, tuna etc)': { ko: '기름진 생선', koHint: '연어·참치' },
-  'game (deer, venison)': { ko: '사냥고기' }, vegetarian: { ko: '채식 요리' }, 'appetizers and snacks': { ko: '에피타이저·스낵' },
-  'mild and soft cheese': { ko: '부드러운 치즈' }, 'cured meat': { ko: '가공육' }, aperitif: { ko: '아페리티프' },
-  'lean fish': { ko: '담백한 생선' }, 'mature and hard cheese': { ko: '숙성 경성 치즈' }, pasta: { ko: '파스타' },
-  veal: { ko: '송아지고기' }, 'spicy food': { ko: '매운 음식' }, 'blue cheese': { ko: '블루치즈' },
-  'fruity desserts': { ko: '과일 디저트' }, 'sweet desserts': { ko: '달콤한 디저트' }, "goat's milk cheese": { ko: '염소젖 치즈' },
-  mushrooms: { ko: '버섯 요리' }, 'any junk food will do': { ko: '아무 정크푸드나 OK' },
+
+// 음식매칭 (assets/detail/pairings)
+const PAIRING_ICON_MAP = {
+  '정크푸드': new URL('@/assets/detail/pairings/정크푸드.png', import.meta.url).href,
+  '식전주': new URL('@/assets/detail/pairings/식전주.png', import.meta.url).href,
+  '전채 및 스낵': new URL('@/assets/detail/pairings/전채및스낵.png', import.meta.url).href,
+  '소고기': new URL('@/assets/detail/pairings/소고기.png', import.meta.url).href,
+  '블루 치즈': new URL('@/assets/detail/pairings/블루치즈.png', import.meta.url).href,
+  '훈제육': new URL('@/assets/detail/pairings/훈제육.png', import.meta.url).href,
+  '과일디저트': new URL('@/assets/detail/pairings/과일디저트.png', import.meta.url).href,
+  '사슴': new URL('@/assets/detail/pairings/사슴.png', import.meta.url).href,
+  '산양유 치즈': new URL('@/assets/detail/pairings/산양유치즈.png', import.meta.url).href,
+  '양고기': new URL('@/assets/detail/pairings/양고기.png', import.meta.url).href,
+  '저지방 생선': new URL('@/assets/detail/pairings/저지방생선.png', import.meta.url).href,
+  '하드 치즈': new URL('@/assets/detail/pairings/하드치즈.png', import.meta.url).href,
+  '부드러운 치즈': new URL('@/assets/detail/pairings/부드러운치즈.png', import.meta.url).href,
+  '버섯': new URL('@/assets/detail/pairings/버섯.png', import.meta.url).href,
+  '파스타': new URL('@/assets/detail/pairings/파스타.png', import.meta.url).href,
+  '돼지고기': new URL('@/assets/detail/pairings/돼지고기.png', import.meta.url).href,
+  '가금류': new URL('@/assets/detail/pairings/가금류.png', import.meta.url).href,
+  '기름진 생선': new URL('@/assets/detail/pairings/기름진생선.png', import.meta.url).href,
+  '갑각류': new URL('@/assets/detail/pairings/갑각류.png', import.meta.url).href,
+  '매운 음식': new URL('@/assets/detail/pairings/매운음식.png', import.meta.url).href,
+  '달콤한 디저트': new URL('@/assets/detail/pairings/달콤한디저트.png', import.meta.url).href,
+  '송아지고기': new URL('@/assets/detail/pairings/송아지고기.png', import.meta.url).href,
+  '채식 요리': new URL('@/assets/detail/pairings/채식요리.png', import.meta.url).href,
 }
-const norm = s => (s || '').toLowerCase().trim()
 
-const aromasEn = computed(() => wine.aromas?.length ? wine.aromas : [])
-const pairingsEn = computed(() => wine.foodPairing?.length ? wine.foodPairing : [])
-
+/* === UI용 리스트 === */
 const aromasUi = computed(() =>
-  aromasEn.value.map(k => {
-    const m = AROMA_MAP[norm(k)]
-    return { key: norm(k), ko: m ? m.ko : k, koHint: m?.koHint || '', iconUrl: iconUrl() }
-  })
+  (wine.aromas || []).map(k => ({
+    key: k,
+    ko: k,
+    koHint: '',
+    iconUrl: AROMA_ICON_MAP[k] || DEFAULT_ICON,
+  }))
 )
+
 const pairingsUi = computed(() =>
-  pairingsEn.value.map(lbl => {
-    const m = PAIRING_MAP[norm(lbl)]
-    return { key: norm(lbl), ko: m ? m.ko : lbl, koHint: m?.koHint || '', iconUrl: iconUrl() }
-  })
+  (wine.foodPairing || []).map(k => ({
+    key: k,
+    ko: k,
+    koHint: '',
+    iconUrl: PAIRING_ICON_MAP[k] || DEFAULT_ICON,
+  }))
 )
 
 /* ========= 비슷한 와인 카드 ========= */
 const wines = ref([])
 
-/* ========= 별점/타입/피처 ========= */
-const TYPE_KO = { Red:'레드', White:'화이트', Rose:'로제', Sparkling:'스파클링', Dessert:'디저트', Fortified:'주정강화' }
-const typeKo = computed(() => TYPE_KO[wine?.type] ?? wine?.type ?? '')
+/* ========= 별점/피처 ========= */
 const to5 = v => Math.max(1, Math.min(5, Math.round((Number(v)||0)/20)))
 
-const avgRatingFromReviews = computed(() => null) // 서버 평점 사용
 const displayScore = computed(() => {
   const v = Number(wine.rating)
-  return Number.isFinite(v) ? Math.min(5, Math.max(0, v)) : avgRatingFromReviews.value
+  return Number.isFinite(v) ? Math.min(5, Math.max(0, v)) : null
 })
 const hasScore = computed(() => displayScore.value != null)
 
-/* ========= 레이아웃 정렬 (기존 코드 유지) ========= */
+/* ========= 레이아웃 정렬 (기존 유지) ========= */
 const imageBoxRef = ref(null)
 const specsRef = ref(null)
 const similarRef = ref(null)
@@ -446,7 +466,7 @@ onBeforeUnmount(() => {
   ro?.disconnect?.()
 })
 
-/* ========= 리뷰 (샘플) ========= */
+/* ========= 리뷰 (샘플; 로직 미구현) ========= */
 const sortBy = ref('latest')
 const reviews = ref([])
 const visibleCount = ref(10)
