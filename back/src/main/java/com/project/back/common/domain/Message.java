@@ -2,18 +2,17 @@ package com.project.back.common.domain;
 
 import com.project.back.common.enums.MessageRole;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "messages")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Message {
@@ -23,7 +22,7 @@ public class Message {
     private Long id;
 
     @Column(name = "conversation_id", nullable = false)
-    private Long conversationId;
+    private UUID conversationId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
