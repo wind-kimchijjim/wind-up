@@ -9,9 +9,15 @@ import com.project.back.common.enums.Provider;
 import com.project.back.common.enums.UserRole;
 import com.project.back.common.exception.BaseException;
 import com.project.back.user.dto.AdditionalUserInfoDto;
+import com.project.back.user.dto.UserProfileResponse;
 import com.project.back.user.repository.UserRepository;
+import com.project.back.wine.dto.response.WineItemResponse;
+import com.project.back.wine.repository.WineLikeRepository;
+import com.project.back.wine.repository.WineRepository;
+import com.project.back.wine.repository.WineReviewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,6 +29,9 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final WineRepository wineRepository;
+    private final WineLikeRepository wineLikeRepository;
+    private final WineReviewRepository wineReviewRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final GooglePeopleApiClient googlePeopleApiClient;
 
@@ -52,6 +61,38 @@ public class UserServiceImpl implements UserService {
     public void logout(UUID userUuid) {
         refreshTokenRepository.deleteByUserUuid(userUuid);
         log.info("Logout completed for user: {}", userUuid);
+    }
+
+    @Override
+    public UserProfileResponse getMyProfile(UUID userUuid) {
+        User user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다: " + userUuid));
+
+        long likeCount = wineLikeRepository.countByUserUuid(userUuid);
+        long reviewCount = wineReviewRepository.countByUserUuid(userUuid);
+
+        var recent5 = wineLikeRepository.findRecentLikedWines(userUuid, PageRequest.of(0, 5));
+
+        var recentDtos = recent5.stream()
+                .map(v -> WineItemResponse.builder()
+                        .id(v.getId())
+                        .name(v.getName())
+                        .vintage(v.getVintage())
+                        .type(v.getType())
+                        .price(v.getPrice())
+                        .imgUrl(v.getImgUrl())
+                        .expertRating(v.getExpertRating())
+                        .build())
+                .toList();
+
+        return UserProfileResponse.builder()
+                .uuid(user.getUuid())
+                .nickname(user.getNickname())
+                .email(user.getEmail())
+                .likeCount(likeCount)
+                .reviewCount(reviewCount)
+                .recentLikedWines(recentDtos)
+                .build();
     }
 
     private User updateExistingUser(User user, String email, String name, String picture, boolean emailVerified) {
