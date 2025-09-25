@@ -28,6 +28,7 @@ public enum BaseResponseStatus {
      */
     OAUTH2_ACCESS_DENIED(HttpStatus.UNAUTHORIZED, false, 407, "사용자가 OAuth2 권한 요청을 거부했습니다."),
     OAUTH2_INVALID_REQUEST(HttpStatus.BAD_REQUEST, false, 408, "OAuth2 요청이 잘못되었습니다. 설정을 확인해주세요."),
+    OAUTH2_INVALID_CODE(HttpStatus.BAD_REQUEST, false, 417, "유효하지 않거나 만료된 인증 코드입니다."),
     OAUTH2_INVALID_CLIENT(HttpStatus.UNAUTHORIZED, false, 409, "OAuth2 클라이언트 정보가 올바르지 않습니다."),
     OAUTH2_INVALID_GRANT(HttpStatus.UNAUTHORIZED, false, 410, "OAuth2 권한 부여가 올바르지 않습니다."),
     OAUTH2_UNAUTHORIZED_CLIENT(HttpStatus.UNAUTHORIZED, false, 411, "OAuth2 클라이언트 권한이 없습니다."),
@@ -75,7 +76,12 @@ public enum BaseResponseStatus {
      * 6000: api error
      */
     // Gpt
-    GPT_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6001, "GPT API 호출에 실패했습니다.");
+    GPT_API_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, false, 6001, "GPT API 호출에 실패했습니다."),
+
+    /**
+     * 7000: data error
+     */
+    NO_EXIST_WINE(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 와인 정보입니다.");
 
     private final HttpStatusCode httpStatusCode;
     private final boolean isSuccess;

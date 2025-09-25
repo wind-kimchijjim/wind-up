@@ -19,7 +19,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'https://j13e201.p.ssafy.io',
+        changeOrigin: true,
+      },
+      '/wine-recommendations': {
+        target: 'https://j13e201.p.ssafy.io',
         changeOrigin: true,
       },
     },

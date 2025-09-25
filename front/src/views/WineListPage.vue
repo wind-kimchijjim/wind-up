@@ -447,7 +447,6 @@ watch([selectedTypes, priceRange, ratingFilter, taste, selectedCountries, search
 const clearSearch = () => {
   searchQuery.value = ""
 }
-
 // URL 쿼리 파라미터 변경 감지
 watch(() => route.query.query, (newQuery) => {
   searchQuery.value = newQuery || ""

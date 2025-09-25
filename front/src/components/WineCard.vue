@@ -28,7 +28,7 @@
       </div>
 
       <!-- 버튼 2개 (상세보기 + 음식추천) -->
-      <div class="btn-row">
+      <div class="btn-row" v-if="showButton">
         <button
           class="cta"
           type="button"
