@@ -14,10 +14,10 @@
             <span v-if="liked" class="heart">❤️</span>
             <span v-else class="heart-outline">♡</span>
           </button>
-          <img 
-              :src="wine.imgUrl ? wine.imgUrl.replace('_x300', '_x600') : wineImage" 
-              alt="wine bottle" 
-            />
+          <img
+            :src="wine.imgUrl ? wine.imgUrl.replace('_x300', '_x600') : wineImage"
+            alt="wine bottle"
+          />
         </div>
       </div>
 
@@ -32,6 +32,15 @@
         </div>
 
         <h1 class="title">{{ wine.name }}</h1>
+
+        <!-- 메타 한 줄: 와이너리 · 지역,국가 · 빈티지 -->
+        <p class="meta bleed">
+          {{ wine.winery || 'Unknown Winery' }}
+          <template v-if="wine.region || wine.country">
+            · {{ [wine.region, wine.country].filter(Boolean).join(', ') }}
+          </template>
+          <template v-if="wine.vintage"> · {{ wine.vintage }}</template>
+        </p>
 
         <!-- 상단 별점: 서버값/리뷰평균 없으면 회색 + '평가 대기중' -->
         <div class="rating-row" :class="{ 'is-empty': !hasScore }">
@@ -49,7 +58,7 @@
             >★</span>
           </div>
           <span class="score">
-            {{ hasScore ? displayScore.toFixed(1) + '/5' : '평가 대기중' }}
+            {{ hasScore ? displayScore?.toFixed(1) + '/5' : '평가 대기중' }}
           </span>
         </div>
 
@@ -104,10 +113,10 @@
           <!-- 오른쪽 컬럼: 스펙 카드 -->
           <aside class="specs-card" ref="specsRef">
             <ul class="specs">
+              <li><span>와이너리</span><b>{{ wine.winery || '-' }}</b></li>
               <li><span>알콜</span><b>{{ wine.abv ? `${wine.abv}%` : '-' }}</b></li>
-              <li><span>생산지</span><b>{{ wine.country || '-' }}</b></li>
-              <li><span>품종</span><b>{{ wine.grapes || '-' }}</b></li>
               <li><span>지역</span><b>{{ wine.region || '-' }}</b></li>
+              <li><span>품종</span><b>{{ wine.grapes || '-' }}</b></li>
               <li><span>빈티지</span><b>{{ wine.vintage ?? '-' }}</b></li>
             </ul>
           </aside>
@@ -289,7 +298,7 @@ const wine = reactive({
   id: null,
   name: '',
   imgUrl: '',
-  rating: null,          // expertRating
+  rating: null,          // expertRating (0~5)
   price: 0,
   description: '',
   features: { 당도: 0, 산도: 0, 바디: 0, 탄닌: 0 },
@@ -302,6 +311,7 @@ const wine = reactive({
   vintage: null,
   type: '',
   liked: false,
+  winery: '',            // ✅ 추가: 와이너리
 })
 
 /* ========= 타입/클래스 ========= */
@@ -396,7 +406,7 @@ const pairingsUi = computed(() =>
 const wines = ref([])
 
 /* ========= 별점/피처 ========= */
-const to5 = v => Math.max(1, Math.min(5, Math.round((Number(v)||0)/20)))
+const to5 = v => Math.max(1, Math.min(5, Math.round((Number(v) || 0) / 20)))
 
 const displayScore = computed(() => {
   const v = Number(wine.rating)
@@ -473,10 +483,10 @@ const visibleCount = ref(10)
 const sortedReviews = computed(() => reviews.value)
 const displayedReviews = computed(() => sortedReviews.value.slice(0, visibleCount.value))
 function loadMore(){ visibleCount.value += 10 }
-function openModal(){}; function closeModal(){};
+function openModal(){}; function closeModal(){}; function submitReview() {}
 const showModal = ref(false); const rating = ref(0); const hoverRating = ref(0);
 const reviewText = ref(''); const errorMsg = ref(''); const MIN_LEN = 20; const MAX_LEN = 500;
-const canSubmit = computed(() => false); const selectedRatingText = computed(()=>''); 
+const canSubmit = computed(() => false); const selectedRatingText = computed(()=>'');
 function fillPercent(){ return 0 } function starAria(){ return '' }
 function onHoverMove(){} function setRatingFromMouse(){} function setRatingFromTouch(){}
 const editingId = ref(null); const editText = ref(''); const editError = ref('');
@@ -513,6 +523,7 @@ async function fetchWineDetail() {
     wine.vintage     = w.vintage ?? null
     wine.type        = w.type || ''
     wine.liked       = !!w.liked
+    wine.winery      = w.winery || ''          // ✅ 매핑 추가
 
     wine.features = {
       당도:  to5(w.sweet),
@@ -544,3 +555,8 @@ watch(() => route.params.id, fetchWineDetail)
 </script>
 
 <style scoped src="../styles/WineDetail.css"></style>
+
+<style scoped>
+/* 메타 한 줄 */
+.meta { color:#666; margin:6px 0 12px; font-size:0.95rem; }
+</style>
