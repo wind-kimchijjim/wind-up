@@ -81,7 +81,8 @@ public enum BaseResponseStatus {
     /**
      * 7000: data error
      */
-    NO_EXIST_WINE(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 와인 정보입니다.");
+    NO_EXIST_WINE(HttpStatus.NOT_FOUND, false, 2105, "존재하지 않는 와인 정보입니다."),
+    NOT_FOUND_CONVERSATION(HttpStatus.NOT_FOUND, false, 2106, "존재하지 않는 세션 정보입니다."); 
 
     private final HttpStatusCode httpStatusCode;
     private final boolean isSuccess;
