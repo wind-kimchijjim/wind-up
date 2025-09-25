@@ -4,7 +4,7 @@ import com.project.back.common.domain.User;
 import com.project.back.common.domain.Wine;
 import com.project.back.common.domain.WineReview;
 import com.project.back.user.repository.UserRepository;
-import com.project.back.wine.dto.request.ReviewCreateRequest;
+import com.project.back.wine.dto.request.ReviewWriteRequest;
 import com.project.back.wine.dto.response.MyReviewListItemResponse;
 import com.project.back.wine.dto.response.WineDetailReviewItemResponse;
 import com.project.back.wine.repository.WineRepository;
@@ -88,14 +88,12 @@ public class WineReviewServiceImpl implements WineReviewService {
     }
 
     @Override
-    public WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewCreateRequest request) {
+    public WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewWriteRequest request) {
         if (userUuid == null) {
             throw new IllegalArgumentException("로그인이 필요합니다.");
         }
-        var wine = wineRepository.findById(wineId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 와인입니다. id=" + wineId));
 
-        var user = userRepository.findByUuid(userUuid)
+        User user = userRepository.findByUuid(userUuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다. userUuid=" + userUuid));
 
         if (wineReviewRepository.existsByUserUuidAndWineId(userUuid, wineId)) {
@@ -111,5 +109,47 @@ public class WineReviewServiceImpl implements WineReviewService {
         WineReview saved = wineReviewRepository.save(review);
 
         return WineDetailReviewItemResponse.from(saved, user.getNickname(), true);
+    }
+
+    @Override
+    public WineDetailReviewItemResponse update(UUID userUuid, Long reviewId, ReviewWriteRequest request) {
+        if (userUuid == null) throw new IllegalArgumentException("로그인이 필요합니다.");
+
+        WineReview review = wineReviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없습니다. id=" + reviewId));
+
+        User user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다. userUuid=" + userUuid));
+
+        if (!review.getUserUuid().equals(userUuid)) {
+            throw new IllegalStateException("본인이 작성한 리뷰만 수정할 수 있습니다.");
+        }
+
+        if (request.getRating() != null) {
+            review.setRating(request.getRating());
+        }
+        if (request.getContent() != null) {
+            String trimmed = request.getContent().trim();
+            if (trimmed.isEmpty()) {
+                throw new IllegalArgumentException("내용은 비어 있을 수 없습니다.");
+            }
+            review.setContent(trimmed);
+        }
+
+        return WineDetailReviewItemResponse.from(review, user.getNickname(), true);
+    }
+
+    @Override
+    public void delete(UUID userUuid, Long reviewId) {
+        if (userUuid == null) throw new IllegalArgumentException("로그인이 필요합니다.");
+
+        var review = wineReviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("리뷰를 찾을 수 없습니다. id=" + reviewId));
+
+        if (!review.getUserUuid().equals(userUuid)) {
+            throw new IllegalStateException("본인이 작성한 리뷰만 삭제할 수 있습니다.");
+        }
+
+        wineReviewRepository.delete(review);
     }
 }

@@ -6,7 +6,7 @@ import lombok.Getter;
 import java.math.BigDecimal;
 
 @Getter
-public class ReviewCreateRequest {
+public class ReviewWriteRequest {
 
     @NotBlank
     private String content;

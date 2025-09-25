@@ -1,6 +1,6 @@
 package com.project.back.wine.service;
 
-import com.project.back.wine.dto.request.ReviewCreateRequest;
+import com.project.back.wine.dto.request.ReviewWriteRequest;
 import com.project.back.wine.dto.response.MyReviewListItemResponse;
 import com.project.back.wine.dto.response.WineDetailReviewItemResponse;
 
@@ -12,5 +12,9 @@ public interface WineReviewService {
 
     List<MyReviewListItemResponse> getMyReviews(UUID userUuid);
 
-    WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewCreateRequest request);
+    WineDetailReviewItemResponse create(UUID userUuid, Long wineId, ReviewWriteRequest request);
+
+    WineDetailReviewItemResponse update(UUID userUuid, Long reviewId, ReviewWriteRequest request);
+
+    void delete(UUID userUuid, Long reviewId);
 }
