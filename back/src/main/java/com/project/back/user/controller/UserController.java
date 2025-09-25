@@ -1,12 +1,12 @@
 package com.project.back.user.controller;
 
 import com.project.back.auth.principal.CustomPrincipal;
-import com.project.back.common.domain.WineReview;
 import com.project.back.common.entity.BaseResponse;
 import com.project.back.common.entity.BaseResponseStatus;
 import com.project.back.user.dto.UserProfileResponse;
 import com.project.back.user.service.UserService;
-import com.project.back.wine.dto.response.ReviewResponse;
+import com.project.back.wine.dto.response.MyReviewListItemResponse;
+import com.project.back.wine.dto.response.WineDetailReviewItemResponse;
 import com.project.back.wine.dto.response.WineItemResponse;
 import com.project.back.wine.service.WineLikeService;
 import com.project.back.wine.service.WineReviewService;
@@ -55,7 +55,7 @@ public class UserController {
     }
 
     @GetMapping("/me/reviews")
-    public BaseResponse<List<ReviewResponse>> getMyReviews(
+    public BaseResponse<List<MyReviewListItemResponse>> getMyReviews(
             @AuthenticationPrincipal CustomPrincipal user
     ) {
         if (user == null) {
@@ -63,7 +63,7 @@ public class UserController {
         }
         UUID userUuid = user.getUserUuid();
 
-        List<ReviewResponse> result = wineReviewService.getMyReviews(userUuid);
+        List<MyReviewListItemResponse> result = wineReviewService.getMyReviews(userUuid);
         return new BaseResponse<>(result);
     }
 }
