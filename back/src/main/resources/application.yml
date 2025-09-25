@@ -38,7 +38,7 @@ spring:
               - profile
               - https://www.googleapis.com/auth/user.birthday.read
               - https://www.googleapis.com/auth/user.gender.read
-            redirect-uri: http://localhost:5173/auth/callback
+            redirect-uri: https://j13e201.p.ssafy.io/auth/callback
         provider:
           google:
             user-name-attribute: sub  # Google의 고유 사용자 ID
