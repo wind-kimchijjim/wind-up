@@ -16,4 +16,6 @@ public interface WineReviewRepository extends JpaRepository<WineReview, Long>, J
     long countByUserUuid(UUID userUuid);
 
     List<WineReview> findByUserUuid(UUID userUuid);
+
+    boolean existsByUserUuidAndWineId(UUID userUuid, Long wineId);
 }

@@ -11,7 +11,7 @@ const app = createApp(App)
 app.use(createPinia())
 app.use(router)
 
-// ✅ localStorage → Pinia 복원
+// ✅ localStorage → Pinia 복원(axios Authorization도 세팅됨)
 useAuthStore().hydrate()
 
 app.mount('#app')
