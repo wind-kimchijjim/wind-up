@@ -9,7 +9,6 @@ import com.project.back.wine.dto.external.CFExternalResponse;
 import com.project.back.wine.dto.external.PopularExternalResponse;
 import com.project.back.wine.dto.external.SimilarExternalResponse;
 import com.project.back.wine.dto.request.WineListRequest;
-import com.project.back.wine.dto.response.SimilarWine;
 import com.project.back.wine.dto.response.WineDetailResponse;
 import com.project.back.wine.dto.response.WineItemResponse;
 import com.project.back.wine.dto.response.WineListItemResponse;
@@ -81,7 +80,7 @@ public class WineServiceImpl implements WineService {
     }
 
     @Override
-    public List<SimilarWine> getSimilarTop5(Long wineId) {
+    public List<WineItemResponse> getSimilarTop5(Long wineId) {
         String jsonResponse = webClient.get()
                 .uri(pythonServiceUrl + "/wine-recommendations/wines/{wineId}/similar", wineId)
                 .retrieve()
@@ -109,7 +108,7 @@ public class WineServiceImpl implements WineService {
                 .limit(5)
                 .map(n -> {
                     var s = n.getSummary();
-                    return SimilarWine.builder()
+                    return WineItemResponse.builder()
                             .id(s.getWineId())
                             .name(s.getName())
                             .price(s.getPrice())
