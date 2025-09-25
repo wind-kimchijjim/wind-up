@@ -44,7 +44,16 @@ pipeline {
       when { anyOf { branch 'master'; branch 'develop' } }
       steps {
         dir("${INFRA_DIR}") {
-          sh 'docker compose build'
+          withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-creds',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+          )]) {
+            sh '''
+              echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+              docker compose build
+            '''
+          }
         }
       }
     }

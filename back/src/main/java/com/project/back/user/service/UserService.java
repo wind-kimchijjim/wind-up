@@ -1,6 +1,7 @@
 package com.project.back.user.service;
 
 import com.project.back.common.domain.User;
+import com.project.back.user.dto.UserProfileResponse;
 
 import java.util.UUID;
 
@@ -13,4 +14,6 @@ public interface UserService {
     User findBySub(String sub);
 
     void logout(UUID id);
+
+    UserProfileResponse getMyProfile(UUID userUuid);
 }
