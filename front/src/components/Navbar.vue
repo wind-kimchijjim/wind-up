@@ -29,7 +29,7 @@
       <!-- 데스크톱 메뉴 -->
       <ul class="menu desktop">
         <li><router-link to="/">Home</router-link></li>
-        <li><router-link to="/ChatBot">ChatBot</router-link></li>
+        <li><router-link to="/ChatBot">Chatbot</router-link></li>
         <li><router-link to="/wines">Wines</router-link></li>
         <li><router-link to="/mypage">Mypage</router-link></li>
 
