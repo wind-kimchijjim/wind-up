@@ -1,6 +1,7 @@
 /* ================= 공통 변수 ================= */
 :root {
-  --imageBoxH: 800px;
+  --imageBoxW: 260px;   
+  --imageBoxH: 560px;
   --imageShiftX: 24px;
 }
 
@@ -11,13 +12,28 @@
 
 /* ===== 이미지 영역 ===== */
 .image-col { display: flex; justify-content: flex-start; }
-.image-box {
-  background: #fff; padding-block: 43px; padding-inline: 110px; box-sizing: border-box;
-  border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
-  max-width: 350px; height: var(--imageBoxH); display: flex; align-items: center; justify-content: center;
-  margin-left: var(--imageShiftX);  /* 오른쪽으로 살짝 이동(좌표 기준) */
+.image-box{
+  background:#fff;
+  padding-block:10px;
+  padding-inline:110px;
+  box-sizing:border-box;
+  border-radius:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+
+  width: var(--imageBoxW);   /* ✅ 폭 고정 */
+  min-width: var(--imageBoxW);
+  height: var(--imageBoxH);  /* ✅ 높이 고정 */
+  display:flex; align-items:center; justify-content:center;
+
+  margin-left: var(--imageShiftX);
+  flex: 0 0 var(--imageBoxW); /* ✅ flex 컨텍스트에서도 줄어들지 않음 */
 }
-.image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.image-box img{
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+  display:block;
+}
 
 /* ===== 본문 상단 ===== */
 .content-col { margin-left: 0px; }
@@ -57,14 +73,40 @@
 /* 좌/우 */
 .left-col{ grid-area: left; display: flex; flex-direction: column; gap: 14px; }
 .specs-card{
-  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 16px; position: static; margin-top: 0;
+  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 5px 15px; position: static; margin-top: 0;
 }
 .specs { list-style: none; padding: 0; margin: 0; }
-.specs li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; gap: 12px; }
+/* 행 자체를 세로 가운데 정렬로 */
+.specs li{
+  display: flex;
+  align-items: center;     /* <- baseline → center */
+  gap: 12px;
+  padding: 1px 0;         /* 필요하면 8~12px로 조절 */
+  border-bottom: 1px solid #f0f0f0;
+}
 .specs li:last-child { border-bottom: none; }
-.specs li span { color: #6b6b6b; }
-.specs li b { color: #2c2c2c; }
+/* 라벨은 한 줄 고정 */
+.specs li > span{
+  color:#6b6b6b;
+  flex: 0 0 72px;
+  white-space: nowrap;
+  word-break: keep-all;
+}
 
+/* 값: 우측정렬 + 어디서든 줄바꿈 + 세로 가운데 유지 */
+.specs li > b{
+  color:#2c2c2c;
+  flex: 1 1 auto;
+  text-align: right;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  align-self: center;      /* 중첩 스타일이 있으면 이 한 줄로도 강제 가능 */
+}
+
+/* (선택) 행 높이를 일정하게 하고 싶으면 */
+.specs li{ min-height: 44px; }  /* 취향껏 40~48px */
 /* ===== 특징 (가로 한줄) ===== */
 .features-clip{ position: relative; width: 100%; }
 .features-row{
