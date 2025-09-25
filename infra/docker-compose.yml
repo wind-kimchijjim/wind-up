@@ -21,7 +21,7 @@ services:
       dockerfile: Dockerfile
     container_name: frontend
     env_file:
-      - ../frontend/.env
+      - ../front/.env
     depends_on: [backend]
     ports:
       - "80:80"
