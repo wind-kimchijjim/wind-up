@@ -1,6 +1,6 @@
 // src/stores/auth.js
 import { defineStore } from 'pinia'
-
+import axios from 'axios'
 const KEY = 'windup_auth_v1'
 
 function load() {
@@ -37,7 +37,10 @@ export const useAuthStore = defineStore('auth', {
     user: null, // { id, email, name, picture, nickname, avatar }
     profileCompleted: false,
   }),
-  getters: { isLoggedIn: (s) => !!s.user },
+  getters: {
+    isLoggedIn: (s) => !!s.accessToken, // 토큰 있으면 로그인으로 간주
+    authHeader: (s) => (s.accessToken ? `Bearer ${s.accessToken}` : ''),
+  },
   actions: {
     hydrate() {
       const data = load()
@@ -46,6 +49,23 @@ export const useAuthStore = defineStore('auth', {
         this.user = data.user
         this.profileCompleted = !!data.profileCompleted
       }
+      // ★ 새로고침 복원 시 axios 헤더 연결
+      if (this.accessToken) {
+        axios.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`
+      } else {
+        delete axios.defaults.headers.common['Authorization']
+      }
+    },
+
+    // ★ 서버(OAuth 교환)에서 받은 accessToken 저장용 (공용)
+    setAccessToken(token) {
+      this.accessToken = token || null
+      if (token) {
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
+      } else {
+        delete axios.defaults.headers.common['Authorization']
+      }
+      save(this)
     },
     // A) 구글 버튼으로 로그인(프론트 디코드, 개발용)
     loginWithGoogleIdToken(idToken) {
@@ -61,6 +81,7 @@ export const useAuthStore = defineStore('auth', {
       }
       this.profileCompleted = !!(this.user.nickname && this.user.avatar)
       save(this)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${idToken}`
     },
     // B) 개발용 게스트 로그인
     devLogin() {
@@ -73,6 +94,7 @@ export const useAuthStore = defineStore('auth', {
       }
       this.profileCompleted = false
       save(this)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`
     },
     saveProfile({ nickname, avatar }) {
       if (!this.user) throw new Error('Not logged in')
@@ -86,6 +108,9 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       this.profileCompleted = false
       localStorage.removeItem(KEY)
+      delete axios.defaults.headers.common['Authorization']
+      // 선택: OAuth 중복제출 방지 키도 정리하고 싶으면
+      // sessionStorage.removeItem('__redeemed_oauth_codes__')
     },
   },
 })

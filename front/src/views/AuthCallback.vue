@@ -8,7 +8,9 @@
 import { onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
+import { useAuthStore } from '@/stores/auth'  
 
+const auth = useAuthStore()   
 const route = useRoute()
 const router = useRouter()
 
@@ -46,7 +48,7 @@ function isAlreadyTried(code) {
   } catch { return false }
 }
 
-/** (선택) PKCE 썼을 가능성 대비: 세션에서 code_verifier 찾아보기 */
+/** (선택) PKCE 썼을 가능성 대비 */
 function findCodeVerifier(){
   try {
     const candidates = ['pkce_verifier','code_verifier','g_pkce_verifier']
@@ -56,6 +58,49 @@ function findCodeVerifier(){
     }
   } catch {}
   return ''
+}
+
+/** JWT exp(초) → ms */
+function jwtExpMs(token) {
+  try {
+    const parts = (token || '').split('.')
+    if (parts.length < 2) return null
+    const payload = JSON.parse(atob(parts[1]))
+    return payload?.exp ? payload.exp * 1000 : null
+  } catch {}
+  return null
+}
+
+/** 응답 바디에서 토큰 추출 (이번 서버는 바디 루트에 넣어줌) */
+function extractTokensFromBody(res) {
+  let body = res?.data
+  if (typeof body === 'string') { try { body = JSON.parse(body) } catch {} }
+  return {
+    accessToken:  body?.accessToken  || '',
+    refreshToken: body?.refreshToken || '',
+    tokenType:    body?.tokenType    || 'Bearer',
+    expiresIn:    body?.expiresIn    ?? null,
+  }
+}
+
+/** 저장 + axios Authorization 세팅 */
+function saveAndWireTokens({ accessToken, refreshToken, tokenType = 'Bearer', expiresIn }) {
+  if (!accessToken) return false
+  try {
+    localStorage.setItem('accessToken', accessToken)
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
+    localStorage.setItem('tokenType', tokenType)
+
+    const expMs = Number.isFinite(Number(expiresIn))
+      ? Date.now() + Number(expiresIn) * 1000
+      : jwtExpMs(accessToken)
+    if (expMs) localStorage.setItem('accessTokenExpiresAt', String(expMs))
+
+    axios.defaults.headers.common['Authorization'] = `${tokenType} ${accessToken}`
+    return true
+  } catch {
+    return false
+  }
 }
 
 let sent = false
@@ -99,7 +144,7 @@ onMounted(async () => {
     const redirectUri = `${window.location.origin}/auth/callback`
     const code_verifier = findCodeVerifier()
 
-    // 서버 네이밍 차이 대비: redirectUri & redirect_uri 모두 보냄
+    // 서버 네이밍 차이 대비: 필요하면 아래 주석 해제
     const payload = {
       code: codeRaw,
       // redirectUri,
@@ -114,35 +159,35 @@ onMounted(async () => {
       validateStatus: () => true,
       responseType: 'text',
     })
-    console.log('[OAuth] POST /auth/google =>', postRes.status, postRes.data)
+    console.log('[OAuth] POST /auth/google => status =', postRes.status)
 
     if (postRes.status >= 400) {
       console.error('[OAuth] 교환 실패:', postRes.status, postRes.data)
-      // 실패해도 코드가 URL에 남아있으면 혼동 → 제거
       clearAuthQueryNow()
       await router.replace('/login')
       return
     }
 
-    // 성공: URL 정리
+    // ★ 토큰 저장
+   const tokens = extractTokensFromBody(postRes)
+   console.log('[DEBUG] extracted tokens =', tokens)
+   auth.setAccessToken(tokens.accessToken)
+   const ok = !!auth.accessToken
+
+    console.log('[DBG] accessToken =', localStorage.getItem('accessToken'))
+    console.log('[DBG] tokenType   =', localStorage.getItem('tokenType'))
+    console.log('[DBG] expiresAt   =', localStorage.getItem('accessTokenExpiresAt'))
+
+    if (!ok) {
+      console.warn('[WARN] accessToken 저장 실패. 응답 포맷 확인 필요:', postRes.data)
+      // 계속 진행은 하지만, 이후 라우터 가드에서 로그인으로 튕길 수 있음
+    }
+
+    // URL 정리
     clearAuthQueryNow()
 
-    // 세션 쿠키 확인
-    // const meRes = await axios.get(`${API_BASE}/auth/me`, {
-    //   withCredentials: true,
-    //   validateStatus: () => true
-    // })
-    // console.log('[OAuth] GET /auth/me =>', meRes.status, meRes.data)
-
-    // if (meRes.status !== 200) {
-    //   console.error('[OAuth] me 조회 실패:', meRes.status, meRes.data)
-    //   await router.replace('/login')
-    //   return
-    // }
-
-    // const hasProfile = !!meRes?.data?.profileCompleted
-    // const dest = hasProfile ? (back || '/') : '/profile-setup'
-    const dest = '/'; 
+    // 목적지: back이 /login이면 무시하고 홈으로
+    const dest = (back && back !== '/login') ? back : '/'
     console.log('[OAuth] navigate to →', dest)
     await router.replace(dest)
   } catch (e) {
