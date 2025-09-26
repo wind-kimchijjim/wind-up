@@ -9,10 +9,18 @@ public class WineSpecifications {
     public static Specification<Wine> withFilters(WineListRequest filter) {
         Specification<Wine> spec = Specification.unrestricted();
 
-        // 검색어: name LIKE (대소문자 무시)
+        // 검색어: name, winery LIKE (대소문자 무시)
         if (filter.getQuery() != null && !filter.getQuery().isBlank()) {
             String keyword = "%" + filter.getQuery().toLowerCase() + "%";
-            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("name")), keyword));
+            spec = spec.and((root, query, cb) -> {
+                if (query != null) {
+                    query.distinct(true); // 중복 제거
+                }
+                return cb.or(
+                        cb.like(cb.lower(root.get("name")), keyword),
+                        cb.like(cb.lower(root.get("winery")), keyword)
+                );
+            });
         }
 
         // 종류 (type IN)
