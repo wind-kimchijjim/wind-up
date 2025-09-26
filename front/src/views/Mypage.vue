@@ -201,7 +201,7 @@ async function fetchUser() {
     const token = localStorage.getItem('accessToken')
     if (!token) throw new Error('토큰 없음')
 
-    const res = await axios.get('/api/v1/users/me', {
+    const res = await axios.get('api/v1/users/me', {
       headers: { Authorization: `Bearer ${token}` }
     })
 
@@ -223,7 +223,7 @@ async function fetchReviews() {
     const token = localStorage.getItem('accessToken')
     if (!token) return
 
-    const res = await axios.get('/api/v1/auth/user/comments', {
+    const res = await axios.get('api/v1/users/me/reviews', {
       headers: { Authorization: `Bearer ${token}` }
     })
     if (res.data.isSuccess) {
