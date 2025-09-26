@@ -312,12 +312,49 @@ const wine = reactive({
    }
 })
 
-/* ========= 좋아요 (로컬) ========= */
+/* ========= 좋아요 (API 연동) ========= */
 const liked = ref(false)
-const likeKey = computed(() => `like:detail:${wine?.id ?? wine?.name ?? 'unknown'}`)
-onMounted(() => { try { liked.value = localStorage.getItem(likeKey.value) === '1' } catch {} })
-watch(liked, v => { try { localStorage.setItem(likeKey.value, v ? '1' : '0') } catch {} })
-function toggleLike() { liked.value = !liked.value }
+
+// 와인 데이터에서 초기 좋아요 상태 설정
+watch(() => wine.liked, (newLiked) => {
+  if (newLiked !== undefined) {
+    liked.value = newLiked
+  }
+}, { immediate: true })
+
+async function toggleLike() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    const { likeWine, unlikeWine } = await import('@/services/wineLikeService.js')
+    const newLikedState = !liked.value
+    
+    if (newLikedState) {
+      await likeWine(wine.id)
+    } else {
+      await unlikeWine(wine.id)
+    }
+    
+    liked.value = newLikedState
+    
+    // 원본 데이터도 업데이트
+    if (wine) {
+      wine.liked = newLikedState
+    }
+    
+  } catch (error) {
+    console.error('좋아요 처리 실패:', error)
+    if (error.message === '로그인이 필요합니다.') {
+      alert('로그인이 필요합니다.')
+    } else {
+      alert('좋아요 처리에 실패했습니다.')
+    }
+  }
+}
 
 /* ========= 아이콘/라벨 매핑 ========= */
 const UNIFIED_ICON = new URL('@/assets/icons/red fruit.png', import.meta.url).href
