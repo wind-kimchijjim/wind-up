@@ -61,9 +61,18 @@
           <WineCard
             v-for="w in wines.slice(0,5)"
             :key="w.id"
-            v-bind="w"
+            :id="w.id"
+            :name="w.name"
+            :type="w.type"
+            :rating="w.rating"
+            :price="w.price"
+            :img-url="w.imgUrl"
+            :vintage="w.vintage"
+            :country="w.country"
             :clickable="true"
             :show-button="false"
+            :liked="true"
+            @likeChanged="handleLikeChanged"
           />
         </div>
       </section>
@@ -88,9 +97,18 @@
           <WineCard
             v-for="w in wines"
             :key="w.id"
-            v-bind="w"
+            :id="w.id"
+            :name="w.name"
+            :type="w.type"
+            :rating="w.rating"
+            :price="w.price"
+            :img-url="w.imgUrl"
+            :vintage="w.vintage"
+            :country="w.country"
             :clickable="true"
             :show-button="false"
+            :liked="true"
+            @likeChanged="handleLikeChanged"
           />
         </div>
       </div>
@@ -258,10 +276,35 @@ const avatarColors  = ref(["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
 const avatarSrc     = ref(avatarPng)
 
 /* ===== 관심 와인, 리뷰 ===== */
-const favoriteCount = computed(() => user.value?.likeCount ?? 0)
+const favoriteCount = computed(() => wines.value?.length ?? 0)
 const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
-const wines         = computed(() => user.value?.recentLikedWines ?? [])
+const wines = ref([])
 const reviews = ref([])
+
+// 좋아요한 와인 목록 가져오기
+async function fetchLikedWines() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const { getLikedWines } = await import('@/services/wineLikeService.js')
+    const res = await getLikedWines()
+    
+    if (res.isSuccess) {
+      wines.value = res.result || []
+    }
+  } catch (err) {
+    console.error('좋아요한 와인 가져오기 실패:', err)
+  }
+}
+
+// 좋아요 상태 변경 처리 (필요시 와인 목록 새로고침)
+function handleLikeChanged() {
+  // 좋아요 상태가 변경되면 와인 목록을 다시 가져와서 정확한 카운트 반영
+  fetchLikedWines()
+}
+
+onMounted(fetchLikedWines)
 
 const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
