@@ -169,10 +169,12 @@ onMounted(async () => {
     }
 
     // ★ 토큰 저장
-   const tokens = extractTokensFromBody(postRes)
-   console.log('[DEBUG] extracted tokens =', tokens)
-   auth.setAccessToken(tokens.accessToken)
-   const ok = !!auth.accessToken
+    const tokens = extractTokensFromBody(postRes)
+    console.log('[DEBUG] extracted tokens =', tokens)
+    // auth.setAccessToken(tokens.accessToken)
+    // const ok = !!auth.accessToken
+    const ok = saveAndWireTokens(tokens)
+    if (ok) auth.setAccessToken(tokens.accessToken)
 
     console.log('[DBG] accessToken =', localStorage.getItem('accessToken'))
     console.log('[DBG] tokenType   =', localStorage.getItem('tokenType'))
