@@ -17,4 +17,6 @@ public interface WineReviewService {
     WineDetailReviewItemResponse update(UUID userUuid, Long reviewId, ReviewWriteRequest request);
 
     void delete(UUID userUuid, Long reviewId);
+
+    List<WineDetailReviewItemResponse> getAllReviews(Long wineId, String sort, UUID userUuid);
 }
