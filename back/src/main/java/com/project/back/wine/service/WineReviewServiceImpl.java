@@ -155,4 +155,31 @@ public class WineReviewServiceImpl implements WineReviewService {
 
         wineReviewRepository.delete(review);
     }
+
+    @Override
+    public List<WineDetailReviewItemResponse> getAllReviews(Long wineId, String sort, UUID userUuid) {
+        List<Object[]> rows = wineReviewRepository.findReviewsWithNickname(wineId);
+
+        List<WineDetailReviewItemResponse> result = rows.stream()
+                .map(row -> {
+                    WineReview review = (WineReview) row[0];
+                    String nickname = (String) row[1];
+                    boolean isMine = review.getUserUuid().equals(userUuid);
+
+                    return WineDetailReviewItemResponse.from(review, nickname, isMine);
+                })
+                .toList();
+
+        return switch (sort) {
+            case "ratingDesc" -> result.stream()
+                    .sorted(Comparator.comparing(WineDetailReviewItemResponse::getRating).reversed())
+                    .toList();
+            case "ratingAsc" -> result.stream()
+                    .sorted(Comparator.comparing(WineDetailReviewItemResponse::getRating))
+                    .toList();
+            default -> result.stream()
+                    .sorted(Comparator.comparing(WineDetailReviewItemResponse::getCreatedAt).reversed())
+                    .toList();
+        };
+    }
 }
