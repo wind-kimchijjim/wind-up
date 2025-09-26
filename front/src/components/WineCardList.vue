@@ -42,20 +42,61 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCountryImagePath } from '@/utils/countryUtils.js'
+import { likeWine, unlikeWine } from '@/services/wineLikeService.js'
 
 const props = defineProps({
   wine: Object
 })
 
+const emit = defineEmits(['likeChanged'])
+
 const router = useRouter()
 const liked = ref(false)
 
-function toggleLike(event) {
+// 초기 좋아요 상태 설정
+onMounted(() => {
+  if (props.wine?.liked !== undefined) {
+    liked.value = props.wine.liked
+  }
+})
+
+async function toggleLike(event) {
   event.stopPropagation() // 카드 클릭 이벤트 방지
-  liked.value = !liked.value
+  
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    const newLikedState = !liked.value
+    
+    if (newLikedState) {
+      await likeWine(props.wine.id)
+    } else {
+      await unlikeWine(props.wine.id)
+    }
+    
+    liked.value = newLikedState
+    
+    // 부모 컴포넌트에 좋아요 상태 변경 알림
+    emit('likeChanged', {
+      wineId: props.wine.id,
+      liked: newLikedState
+    })
+    
+  } catch (error) {
+    console.error('좋아요 처리 실패:', error)
+    if (error.message === '로그인이 필요합니다.') {
+      alert('로그인이 필요합니다.')
+    } else {
+      alert('좋아요 처리에 실패했습니다.')
+    }
+  }
 }
 
 function goToDetail() {
