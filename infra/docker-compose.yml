@@ -20,6 +20,8 @@ services:
       context: ../front
       dockerfile: Dockerfile
     container_name: frontend
+    env_file:
+      - ../front/.env
     depends_on: [backend]
     ports:
       - "80:80"

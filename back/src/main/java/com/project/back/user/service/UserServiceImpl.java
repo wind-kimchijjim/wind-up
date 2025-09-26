@@ -29,7 +29,6 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final WineRepository wineRepository;
     private final WineLikeRepository wineLikeRepository;
     private final WineReviewRepository wineReviewRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -85,14 +84,7 @@ public class UserServiceImpl implements UserService {
                         .build())
                 .toList();
 
-        return UserProfileResponse.builder()
-                .uuid(user.getUuid())
-                .nickname(user.getNickname())
-                .email(user.getEmail())
-                .likeCount(likeCount)
-                .reviewCount(reviewCount)
-                .recentLikedWines(recentDtos)
-                .build();
+        return UserProfileResponse.from(user, likeCount, reviewCount, recentDtos);
     }
 
     private User updateExistingUser(User user, String email, String name, String picture, boolean emailVerified) {
