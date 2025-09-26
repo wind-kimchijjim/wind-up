@@ -171,7 +171,7 @@
             <option value="rating_desc">평점 높은 순</option>
             <option value="rating_asc">평점 낮은 순</option>
           </select>
-          <button class="btn" type="button" @click.stop.prevent="openModal">Write a Review</button>
+          <button class="btn" type="button" @click.stop.prevent="openModal" :disabled="!!myReviewId" >Write a Review</button>
         </div>
       </div>
 
@@ -371,6 +371,42 @@ async function toggleLike() {
     alert('좋아요 처리에 실패했습니다.')
   }
 }
+// 내 리뷰 id/객체
+const myReview = computed(() => reviews.value.find(r => r.mine) || null)
+const myReviewId = computed(() => myReview.value?.id ?? null)
+const maskAuth = (h) => {
+  if (!h) return h
+  const c = { ...h }
+  if (c.Authorization) c.Authorization = 'Bearer *****'
+  return c
+}
+
+axios.interceptors.request.use((config) => {
+  console.log(
+    `[REQ] ${config.method?.toUpperCase()} ${config.url}`,
+    '\nheaders:', maskAuth(config.headers),
+    '\nbody:', config.data
+  )
+  return config
+})
+
+axios.interceptors.response.use(
+  (res) => {
+    console.log(
+      `[RES] ${res.config.method?.toUpperCase()} ${res.config.url} -> ${res.status}`,
+      '\nbody:', res.data
+    )
+    return res
+  },
+  (err) => {
+    const res = err?.response
+    console.log(
+      `[ERR] ${res?.config?.method?.toUpperCase()} ${res?.config?.url} -> ${res?.status}`,
+      '\nresp:', res?.data
+    )
+    return Promise.reject(err)
+  }
+)
 
 /* ========= 아이콘 매핑 ========= */
 const DEFAULT_ICON = new URL('@/assets/detail/default.png', import.meta.url).href
@@ -701,6 +737,14 @@ watch(sortBy, () => {
 function openModal(){
   const token = localStorage.getItem('accessToken')
   if (!token){ alert('로그인이 필요합니다.'); return }
+
+    // ✅ 이미 작성한 리뷰가 있으면 모달 대신 인라인 수정으로 전환
+  const mine = myReview.value
+  if (mine){
+    startEdit(mine)
+    return
+  }
+
   rating.value = 0
   hoverRating.value = 0
   reviewText.value = ''
@@ -736,7 +780,9 @@ async function submitReview(){
     if (!canSubmit.value) return
 
     const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
-    const body = { rating: rating.value, content: reviewText.value }
+    // 서버가 정수 1~5를 기대할 수 있으니 안전하게 정수로 보냄
+    const ratingInt = Math.max(1, Math.min(5, Math.round(Number(rating.value || 0))))
+    const body = { rating: ratingInt, content: reviewText.value.trim() }
 
     const { data } = await axios.post(`${API_BASE}/wines/${wineId.value}/reviews`, body, {
       headers, withCredentials: true
@@ -744,28 +790,29 @@ async function submitReview(){
 
     const result = data?.result ?? data?.data ?? data
     if (result){
-      // 방금 작성한 리뷰를 맨 앞에 추가
       const created = {
         id: result.id ?? result.reviewId,
         author: result.author ?? '나',
         rating: Number(result.rating ?? ratingInt),
         content: result.content ?? body.content,
-        date: (result.createdAt ? new Date(result.createdAt).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR')),
+        date: (result.createdAt
+          ? new Date(result.createdAt).toLocaleDateString('ko-KR')
+          : new Date().toLocaleDateString('ko-KR')),
         mine: true
       }
       reviews.value = [created, ...reviews.value]
     }
     closeModal()
-  }catch(e){
-       const status = e?.response?.status
-      const serverMsg = e?.response?.data?.message
-      errorMsg.value =
-      status === 409 ? '이미 해당 와인에 리뷰를 작성했습니다.' :
-      status === 401 ? '로그인이 필요합니다.' :
-      serverMsg || '리뷰 등록 중 오류가 발생했습니다.'
-      console.error('POST /reviews error', status, e?.response?.data)
+  } catch(e){
+    const st = e?.response?.status
+    if (st === 409) {
+      errorMsg.value = '이미 이 와인에 작성한 리뷰가 있어요. 아래 “수정”을 사용해 주세요.'
+      return
+    }
+    errorMsg.value = e?.response?.data?.message || '리뷰 등록 중 오류가 발생했습니다.'
   }
 }
+
 
 // 인라인 수정
 function startEdit(r){
@@ -785,24 +832,24 @@ async function saveEdit(id){
       editError.value = `본문은 ${MIN_LEN}~${MAX_LEN}자 입니다.`
       return
     }
-   const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
-   // ★ 서버가 int(1~5) 요구 → 정수로 보냄 (혹시 모를 소수/문자/NaN 방지)
-   const ratingInt = Math.max(1, Math.min(5, Math.round(Number(rating.value || 0))))
-   const body = { rating: ratingInt, content: reviewText.value.trim() }
+    const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
+    // 수정은 내용만!
+    const body = { content: editText.value.trim() }
 
     const { data } = await axios.patch(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, body, {
       headers, withCredentials: true
     })
 
-    // 서버가 갱신된 엔티티를 돌려주면 그 내용으로 업데이트
     const result = data?.result ?? data?.data ?? null
     const idx = reviews.value.findIndex(r => r.id === id)
     if (idx !== -1){
       reviews.value[idx] = {
         ...reviews.value[idx],
-        content: result?.content ?? editText.value,
+        content: result?.content ?? body.content,
         rating: result?.rating != null ? Number(result.rating) : reviews.value[idx].rating,
-        date: result?.createdAt ? new Date(result.createdAt).toLocaleDateString('ko-KR') : reviews.value[idx].date
+        date: result?.createdAt
+          ? new Date(result.createdAt).toLocaleDateString('ko-KR')
+          : reviews.value[idx].date
       }
     }
     cancelEdit()
@@ -810,6 +857,7 @@ async function saveEdit(id){
     editError.value = e?.response?.data?.message || '수정 중 오류가 발생했습니다.'
   }
 }
+
 
 async function deleteReview(id){
   try{
