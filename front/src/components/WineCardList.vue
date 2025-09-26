@@ -239,6 +239,7 @@ const countryImage = computed(() => {
   margin: 4px 0 18px 0;
   color: #222;
   font-weight: 500;
+  
 }
 
 .wine-country {
