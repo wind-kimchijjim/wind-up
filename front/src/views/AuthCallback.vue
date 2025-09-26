@@ -157,9 +157,15 @@ onMounted(async () => {
       validateStatus: () => true
     })
 
+    // meRes.status가 200이 아니어도 accessToken이 있으면 메인으로 보냄
     if (meRes.status !== 200) {
-      await router.replace('/login')
-      return
+      if (auth.accessToken) {
+        await router.replace('/')
+        return
+      } else {
+        await router.replace('/login')
+        return
+      }
     }
 
     const hasProfile = !!meRes?.data?.profileCompleted
