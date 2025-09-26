@@ -1,7 +1,10 @@
 /* ================= 공통 변수 ================= */
 :root {
-  --imageBoxH: 620px;
+  --imageBoxW: 380px;
+  --imageBoxH: 560px;
   --imageShiftX: 24px;
+  --bottleMaxH: 460px;
+  --bottleMaxW: 160px;
 }
 
 /* ===== 페이지 레이아웃 ===== */
@@ -11,27 +14,72 @@
 
 /* ===== 이미지 영역 ===== */
 .image-col { display: flex; justify-content: flex-start; }
-.image-box {
-  background: #fff; padding-block: 40px; padding-inline: 110px; box-sizing: border-box;
-  border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
-  max-width: 350px; height: var(--imageBoxH); display: flex; align-items: center; justify-content: center;
-  margin-left: var(--imageShiftX);  /* 오른쪽으로 살짝 이동(좌표 기준) */
+.image-box{
+  background:#fff;
+  padding-block:32px;
+  padding-inline:48px;
+  box-sizing:border-box;
+  border-radius:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+
+  width: var(--imageBoxW);
+  min-width: var(--imageBoxW);
+  height: var(--imageBoxH);
+  display:flex; align-items:center; justify-content:center;
+
+  margin-left: var(--imageShiftX);
+  flex: 0 0 var(--imageBoxW);
+
+  position: relative;
 }
-.image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.image-box img{ max-width:100%; max-height:100%; object-fit:contain; display:block; }
+.image-box > img.bottle{ max-height: var(--bottleMaxH); max-width: var(--bottleMaxW); object-fit: contain; }
 
 /* ===== 본문 상단 ===== */
 .content-col { margin-left: 0px; }
-.breadcrumbs { display: flex; gap: 10px; color: #000; margin-bottom: 8px; }
-.pill { font-size: 12px; padding: 2px 6px; border-radius: 10px; background: #fff; }
+.breadcrumbs { display: flex; gap: 10px; color: #000; margin-bottom: 0px; }
+
+/* ★ CHANGED: pill의 '색/폰트'를 WineCard(.wine-type)과 동일하게.
+   (크기/패딩은 기존 상세 페이지 pill 규격 유지) */
+.pill{
+  display:inline-block;
+  padding:2px 10px;        /* ← 기존 크기 유지 */
+  border-radius:12px;
+  font-size:0.9rem;        /* ← 기존 크기 유지 */
+  font-weight:700;         /* WineCard와 톤 매칭 */
+  line-height:1;
+  border:1.5px solid transparent;
+  letter-spacing:-1px;     /* WineCard 느낌 매칭 */
+  font-family: 'ONEMobileOTFRegular', sans-serif; /* ★ CHANGED */
+}
+
+/* ★ CHANGED: WineCard의 색상표와 동일 적용 (한글 클래스도 지원) */
+.pill.red,
+.pill.레드 { background:#a80000; color:#fff; border-color:#a80000; }
+
+.pill.white,
+.pill.화이트 { background:#fff; color:#222; border-color:#eee; }
+
+.pill.rose,
+.pill.로제 { background:#ffc6c6; color:#222; border-color:#ffc6c6; }
+
+.pill.sparkling,
+.pill.스파클링 { background:#ffeccc; color:#222; border-color:#ffeccc; }
+
+.pill.dessert,
+.pill.디저트 { background:#43a2e4; color:#fff; border-color:#43a2e4; }
+
+.pill.fortified,
+.pill.주정강화 { background:#232e7a; color:#fff; border-color:#232e7a; }
+
 .title { font-size: 32px; font-weight: 800; margin: 4px 0 8px; }
 
-/* 상단 별점(리뷰 리스트와 스타일 분리) */
+/* 상단 별점 */
 .rating-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .rating-row .stars { display: flex; gap: 2px; }
 .rating-row .star { font-size: 22px; color: #ddd; }
 .rating-row .star.on { color: #ffb400; }
 .rating-row .score { font-size: 16px; font-weight: 600; color: #333; }
-/* 값 없을 때 표시 */
 .rating-row.is-empty .star.on { color: #ddd; }
 .rating-row.is-empty .score { color: #9b9b9b; font-weight: 400; }
 
@@ -57,13 +105,27 @@
 /* 좌/우 */
 .left-col{ grid-area: left; display: flex; flex-direction: column; gap: 14px; }
 .specs-card{
-  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 16px; position: static; margin-top: 0;
+  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 5px 15px; position: static; margin-top: 0;
 }
 .specs { list-style: none; padding: 0; margin: 0; }
-.specs li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; gap: 12px; }
+.specs li{
+  display: flex; align-items: center; gap: 12px;
+  padding: 1px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
 .specs li:last-child { border-bottom: none; }
-.specs li span { color: #6b6b6b; }
-.specs li b { color: #2c2c2c; }
+.specs li > span{ color:#6b6b6b; flex: 0 0 72px; white-space: nowrap; word-break: keep-all; }
+.specs li > b{
+  color:#2c2c2c;
+  flex: 1 1 auto;
+  text-align: right;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  align-self: center;
+}
+.specs li{ min-height: 44px; }
 
 /* ===== 특징 (가로 한줄) ===== */
 .features-clip{ position: relative; width: 100%; }
@@ -85,13 +147,12 @@
 
 /* ===== similar(비슷한 와인) ===== */
 .similar-wrap { margin-top: 10px; }
-.similar-inner { margin-left: 0; }  /* JS가 여기 margin-left를 세팅해서 image-box 왼쪽에 수직맞춤 */
+.similar-inner { margin-left: 0; }
 .similar-title{ margin: 6px 0 20px; font-size: 16px; color: #6b5c45; font-weight: 700; }
 
-/* 카드 그리드: 5열 한 줄 */
 .cards.detail-cards{
   display: grid;
-  grid-template-columns: repeat(5, minmax(220px, 1fr)); /* 5열, 남는 공간 균등 분배 */
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
   gap: 16px 50px;
 }
 
@@ -163,9 +224,21 @@
 
 /* ===== 반응형 ===== */
 @media (max-width: 1200px){
+  :root{
+    --imageBoxW: 340px;
+    --imageBoxH: 540px;
+    --bottleMaxH: 430px;
+    --bottleMaxW: 150px;
+  }
   .cards.detail-cards{ grid-template-columns: repeat(3, minmax(200px,1fr)); }
 }
 @media (max-width: 1024px){
+  :root{
+    --imageBoxW: 300px;
+    --imageBoxH: 520px;
+    --bottleMaxH: 400px;
+    --bottleMaxW: 140px;
+  }
   .content-two-col{
     grid-template-columns: 1fr;
     grid-template-areas: "desc" "features" "left" "specs";
@@ -173,9 +246,15 @@
   }
   .specs-card{ order: 2; margin-top: 8px; }
   .cards.detail-cards{ grid-template-columns: repeat(2, minmax(200px,1fr)); }
-  .similar-inner { margin-left: 0 !important; } /* 모바일에선 보정 해제 */
+  .similar-inner { margin-left: 0 !important; }
 }
 @media (max-width: 480px){
+  :root{
+    --imageBoxW: 86vw;
+    --imageBoxH: 440px;
+    --bottleMaxH: 360px;
+    --bottleMaxW: 130px;
+  }
   .cards.detail-cards{ grid-template-columns: 1fr; }
   .modal-card { max-width: 94vw; }
   .star-stack { width: 28px; height: 28px; }
@@ -197,11 +276,11 @@
 .wine-page .features-row .feature .dots > .dot.active:nth-child(4){ background: rgba(208,107,99,.85) !important; }
 .wine-page .features-row .feature .dots > .dot.active:nth-child(5){ background: rgba(208,107,99,1) !important; }
 
-/* 국기/국가 위치 미세조정 */
+/* 국기/국가 */
 .flag { width: 20px; height: auto; object-fit: contain; margin-right: 3px; margin-left: 2px; position: relative; top: 2px; }
-.country { display: inline-flex; align-items: center; gap: 4px; position: relative; bottom: 2px; }
+.country { display: inline-flex; align-items: center; gap: 4px; position: relative; bottom: 0px; }
 
-/* 반쪽 별 표시 (상단 rating-row에만 적용) */
+/* 반쪽 별 */
 .rating-row .star { position: relative; display: inline-block; }
 .rating-row .star.half { color: #ddd; }
 .rating-row .star.half::before {
@@ -213,11 +292,9 @@
   color: #ffb400;
 }
 
-/* 아이콘 크기 */
+/* 아이콘 */
 .ico{ width: 40px; height: 40px; margin-bottom: 4px; object-fit: contain; }
 .icon-grid{ gap: 14px 18px; }
-
-/* 아이콘 섹션(아로마/음식매칭) */
 .left-col .icon-section{ margin: 6px 0 28px; }
 .left-col .icon-section h4{ margin: 0 0 14px; font-size:14px; color:#6b5c45; }
 .left-col .icon-grid{
@@ -228,14 +305,10 @@
 .left-col .icon-grid .ico{ width: 44px; height: 44px; object-fit: contain; margin-bottom: 8px; }
 .left-col .icon-grid .ico-title{ font-weight:700; color:#2d2d2d; }
 .left-col .icon-grid .ico-desc{ font-size:13px; color:#8b8b8b; margin-top:2px; }
-
 @media (max-width:1200px){ .left-col .icon-grid{ grid-template-columns: repeat(3,1fr); } }
 @media (max-width:768px){  .left-col .icon-grid{ grid-template-columns: repeat(2,1fr); } }
 
-/* 이미지 박스가 기준점이 되도록 */
-.image-box { position: relative; }
-
-/* 상세용 하트 버튼 */
+/* 하트 버튼 */
 .like-btn.detail{
   position: absolute;
   top: 10px; right: 10px;
@@ -250,192 +323,36 @@
 }
 .like-btn.detail:hover { transform: translateY(-1px); }
 .like-btn.detail.liked { background: #fff6f5; border-color: #ffd9d4; }
-
-/* 텍스트 아이콘 크기만 정리 */
 .like-btn.detail .heart { font-size: 18px; line-height: 1; position: relative; top: -1px; }
 .like-btn.detail .heart-outline { font-weight: 700; font-size: 20px; line-height: 1; position: relative; top: 0px; }
 
-/* ===== Similar 섹션용 리스트 스타일 ===== */
-.similar-wrap .wine-card-list {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(220px, 1fr));
-  gap: 12px 12px;                      /* 카드 간 가로/세로 간격 */
-}
+/* pill 텍스트 수직 정렬 보정 */
+.breadcrumbs { display: flex; align-items: center; }
 
-/* 카드 바깥 형태(홈 리스트 느낌, 살짝 라이트 버전) */
-.similar-wrap .wine-card.lite {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: #ffffff;
-  border: 1.5px solid #e5ddcf;
-  border-radius: 14px;
-  padding: 12px 12px;                  /* ⬅︎ 양옆 패딩 여기서 조절 */
-  cursor: pointer;
-}
-
-/* 이미지 크기 */
-.similar-wrap .wine-card .wine-img {
-  width: 80px;
-  height: 150px;
-  object-fit: contain;
-}
-
-/* 텍스트 영역 */
-.similar-wrap .wine-card .wine-info { flex: 1; min-width: 0; }
-.similar-wrap .wine-card .wine-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #151515;
-  margin: 6px 0 4px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.similar-wrap .wine-card .wine-price {
-  font-size: 0.95rem;
-  color: #333;
-  margin-bottom: 6px;
-}
-.similar-wrap .wine-card .wine-rating {
-  font-size: 0.95rem;
-  color: #b94a4a;
-}
-.similar-wrap .wine-card .wine-rating .star {
-  margin-right: 6px;
-}
-
-/* 타입 뱃지 */
-.similar-wrap .wine-card .wine-type-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  background: #e2b97f;
-  color: #fff;
-  margin-bottom: 6px;
-}
-.similar-wrap .wine-card .wine-type-badge.red { background: #a80000; }
-.similar-wrap .wine-card .wine-type-badge.blue { background: #43a2e4; }
-.similar-wrap .wine-card .wine-type-badge.yellow { background: #ffeccc; color: #222; }
-
-/* 반응형: 기존 카드 그리드 규칙과 유사하게 축소 */
-@media (max-width: 1200px){
-  .similar-wrap .wine-card-list { grid-template-columns: repeat(3, minmax(200px, 1fr)); }
-}
-@media (max-width: 1024px){
-  .similar-wrap .wine-card-list { grid-template-columns: repeat(2, minmax(200px, 1fr)); }
-  .similar-inner { margin-left: 0 !important; } /* 기존 JS 보정 해제 규칙 유지 */
-}
-@media (max-width: 480px){
-  .similar-wrap .wine-card-list { grid-template-columns: 1fr; }
-}
-
-/* ===== Similar(비슷한 와인) — 홈 리스트와 동일 스타일 ===== */
-.similar-wrap { margin-top: 10px; }
-.similar-inner { margin-left: 0; } /* JS가 margin-left 보정 */
-
-.similar-title {
-  margin: 6px 0 20px;
-  font-size: 16px;
-  color: #6b5c45;
-  font-weight: 700;
-}
-
-/* 홈과 동일한 리스트 레이아웃 */
-.similar-wrap .wine-card-list {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 36px;
-  flex-wrap: nowrap;
-  overflow-x: visible;            /* 필요하면 auto로 바꿔서 좌우 스크롤 허용 */
-  position: relative;
-  justify-content: center;        /* 홈과 동일 */
-  align-items: center;
-}
-
-/* 홈과 동일한 카드 */
-.similar-wrap .wine-card {
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-  padding: 18px 18px 12px 18px;
-  min-width: 230px;
-  max-width: 240px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transition: box-shadow 0.15s;
-  margin-left: 0px;
-  margin-right: 0px;
-  cursor: pointer;
-}
-.similar-wrap .wine-card:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.13); }
-
-/* 이미지/텍스트/뱃지/평점 — 홈과 동일 */
-.similar-wrap .wine-img {
-  width: 60px;
-  height: 140px;
-  object-fit: contain;
-  margin-bottom: 10px;
-}
-.similar-wrap .wine-info { text-align: center; }
-
-.similar-wrap .wine-type-badge {
-  display: inline-block;
-  font-size: 1rem;
-  padding: 2px 12px;
-  border-radius: 10px;
-  margin-bottom: 6px;
-  color: #fff;
-  background: #e2b97f;
-  font-weight: 600;
-  font-family: 'ONEMobileLight', sans-serif;
-}
-.similar-wrap .wine-type-badge.red { background: #b94a4a; }
-.similar-wrap .wine-type-badge.blue { background: #43a2e4; }
-.similar-wrap .wine-type-badge.yellow { background: #ffeccc; color: #7c5e3b; }
-
-.similar-wrap .wine-name {
-  font-size: 1.1rem;
-  font-weight: bold;
-  margin-bottom: 4px;
-}
-.similar-wrap .wine-price {
-  font-size: 1rem;
-  color: #222;
-  margin-bottom: 2px;
-  font-family: 'ONEMobileLight', sans-serif;
-  font-weight: 600;
-}
-.similar-wrap .wine-rating { font-size: 1.1rem; color: #d94a4a; }
-.similar-wrap .star { color: #d94a4a; }
-
-/* 반응형(선택): 필요하면 홈 규칙과 동일하게 */
-@media (max-width: 1024px) {
-  .similar-inner { margin-left: 0 !important; }
-  .similar-wrap .wine-card-list {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
-/* pill 기본 (크기는 그대로) */
+/* 캡슐 */
 .pill{
-  display:inline-block;
-  padding:2px 10px;
-  border-radius:12px;
-  font-size:0.9rem;
-  font-weight:570;
-  line-height:1;
-  border:1.5px solid transparent;
+  display: inline-block;     /* flex 말고 inline-block */
+  height: 20px;              /* 캡슐 고정 높이 */
+  line-height: 26px;         /* ↓ 텍스트 기준선이 약간 아래로 (26 > 24) */
+  padding: 10 10px;           /* 좌우만 패딩 */
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  vertical-align: middle;
 }
 
-/* 리스트 페이지 실제 색상 매칭 */
-.pill.red{          background:#b94a4a; color:#fff;      border-color:#b94a4a; }
-.pill.white{        background:#e2b97f; color:#7c5e3b;   border-color:#e2b97f; }
-.pill.rose{         background:#e2b9c6; color:#7c5e3b;   border-color:#e2b9c6; }
-/* 나머지는 톤만 맞춰 두었어요. 필요 없으면 지워도 됨 */
-.pill.sparkling{    background:#e2b97f; color:#7c5e3b;   border-color:#e2b97f; }
-.pill.dessert{      background:#7a4ad9; color:#fff;      border-color:#7a4ad9; }
-.pill.fortified{    background:#8b5e3c; color:#fff;      border-color:#8b5e3c; }
+/* 색상은 기존 그대로 유지 */
+.pill.red{       background:#b94a4a; color:#fff;      border:1.5px solid #b94a4a; }
+.pill.white{     background:#e2b97f; color:#7c5e3b;   border:1.5px solid #e2b97f; }
+.pill.rose{      background:#e2b9c6; color:#7c5e3b;   border:1.5px solid #e2b9c6; }
+.pill.sparkling{ background:#e2b97f; color:#7c5e3b;   border:1.5px solid #e2b97f; }
+.pill.dessert{   background:#7a4ad9; color:#fff;      border:1.5px solid #7a4ad9; }
+.pill.fortified{ background:#8b5e3c; color:#fff;      border:1.5px solid #8b5e3c; }
+/* 디테일 페이지 국기 이미지도 리스트와 동일한 룩 */
+.country-flag{
+  width: 25px;
+  height: 17px;
+  object-fit: cover;
+  flex-shrink: 0;
+  margin-right: 6px; /* 필요시 조절 */
+}

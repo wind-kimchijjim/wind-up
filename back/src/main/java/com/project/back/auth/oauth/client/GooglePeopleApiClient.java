@@ -25,7 +25,7 @@ public class GooglePeopleApiClient {
                     .block();
         } catch (Exception e) {
             log.warn("Failed to fetch additional user info from Google People API", e);
-            return null;  // 실패 시 null 반환하여 기본 정보로만 진행
+            return null; // 실패 시 null 반환하여 기본 정보로만 진행
         }
     }
 }
