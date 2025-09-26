@@ -8,10 +8,13 @@
       </div>
 
       <!-- ★ CHANGED: 이름에 RouterLink -->
-      <h4 class="wine-name">
-        <RouterLink :to="`/wines/${wine.id}`" class="name-link">
-          {{ wine.name }}
-        </RouterLink>
+      <h4 class="wine-name-row">
+        <span class="name-flex">
+          <RouterLink :to="`/wines/${wine.id}`" class="name-link">
+            {{ wine.name }}
+          </RouterLink>
+          <span v-if="wine.vintage" class="wine-vintage"> ({{ wine.vintage }})</span>
+        </span>
       </h4>
 
       <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
@@ -42,20 +45,61 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getCountryImagePath } from '@/utils/countryUtils.js'
+import { likeWine, unlikeWine } from '@/services/wineLikeService.js'
 
 const props = defineProps({
   wine: Object
 })
 
+const emit = defineEmits(['likeChanged'])
+
 const router = useRouter()
 const liked = ref(false)
 
-function toggleLike(event) {
+// 초기 좋아요 상태 설정
+onMounted(() => {
+  if (props.wine?.liked !== undefined) {
+    liked.value = props.wine.liked
+  }
+})
+
+async function toggleLike(event) {
   event.stopPropagation() // 카드 클릭 이벤트 방지
-  liked.value = !liked.value
+  
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) {
+      alert('로그인이 필요합니다.')
+      return
+    }
+
+    const newLikedState = !liked.value
+    
+    if (newLikedState) {
+      await likeWine(props.wine.id)
+    } else {
+      await unlikeWine(props.wine.id)
+    }
+    
+    liked.value = newLikedState
+    
+    // 부모 컴포넌트에 좋아요 상태 변경 알림
+    emit('likeChanged', {
+      wineId: props.wine.id,
+      liked: newLikedState
+    })
+    
+  } catch (error) {
+    console.error('좋아요 처리 실패:', error)
+    if (error.message === '로그인이 필요합니다.') {
+      alert('로그인이 필요합니다.')
+    } else {
+      alert('좋아요 처리에 실패했습니다.')
+    }
+  }
 }
 
 function goToDetail() {
@@ -157,15 +201,37 @@ const countryImage = computed(() => {
 }
 
 /* ★ CHANGED: 이름 링크 기본/호버 스타일 */
-.wine-name { margin: 0.2rem 0 4px 0; font-family: 'Cafe24Classictype', serif; }
-.wine-name .name-link {
+.wine-name-row {
+  margin: 0.2rem 0 0.2rem 0;
+  font-family: 'Cafe24Classictype', serif;
+}
+.name-flex {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+}
+.name-link {
   font-size: 1.8rem;
   font-weight: normal;
   color: #151515;
   text-decoration: none;
+  display: inline-block;
+  max-width: 410px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
-.wine-name .name-link:hover { 
-  text-decoration: none; 
+.name-link:hover { text-decoration: none; }
+.wine-vintage {
+  font-size: 1.2rem;
+  color: #888;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  margin-left: 6px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-top: 0.4em;
 }
 
 .wine-price {

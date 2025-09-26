@@ -178,9 +178,15 @@ onMounted(async () => {
     console.log('[DBG] tokenType   =', localStorage.getItem('tokenType'))
     console.log('[DBG] expiresAt   =', localStorage.getItem('accessTokenExpiresAt'))
 
-    if (!ok) {
-      console.warn('[WARN] accessToken 저장 실패. 응답 포맷 확인 필요:', postRes.data)
-      // 계속 진행은 하지만, 이후 라우터 가드에서 로그인으로 튕길 수 있음
+    // meRes.status가 200이 아니어도 accessToken이 있으면 메인으로 보냄
+    if (meRes.status !== 200) {
+      if (auth.accessToken) {
+        await router.replace('/')
+        return
+      } else {
+        await router.replace('/login')
+        return
+      }
     }
 
     // URL 정리

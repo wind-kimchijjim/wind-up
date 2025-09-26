@@ -173,8 +173,8 @@ function requestFoodPairing() {
   width: 100%;
   height: 110px;
   object-fit: contain;
-  margin: 7px auto 10px;
   display: block;
+  margin: 7px auto 10px;
 }
 
 /* meta */
