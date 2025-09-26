@@ -110,48 +110,25 @@ onMounted(async () => {
   sent = true
 
   try {
-    console.log('[OAuth] MOUNTED')
-    console.log('[OAuth] route.fullPath =', route.fullPath)
-    console.log('[OAuth] route.query   =', route.query)
-
     const codeRaw   = first(route.query.code)  || ''
     const stateRaw  = first(route.query.state) || ''
     const { back = '/' } = stateRaw ? parseState(stateRaw) : {}
 
-    const codeDecoded = safeDecode(codeRaw)
-    console.log('[OAuth] raw code     =', codeRaw)
-    console.log('[OAuth] decoded code =', codeDecoded)
-    console.log('[OAuth] manual mode? =', manual.value)
-    console.log('[OAuth] state.back   =', back)
-
     if (!codeRaw) {
-      console.warn('[OAuth] code 없음 → /login')
       await router.replace('/login')
       return
     }
 
     if (isAlreadyTried(codeRaw)) {
-      console.warn('[OAuth] 동일 code 재시도 감지 → /login')
       await router.replace('/login')
       return
     }
 
     if (manual.value) {
-      console.info('[OAuth][MANUAL] Use this code in Postman:', codeRaw)
       return
     }
 
-    const redirectUri = `${window.location.origin}/auth/callback`
-    const code_verifier = findCodeVerifier()
-
-    // 서버 네이밍 차이 대비: 필요하면 아래 주석 해제
-    const payload = {
-      code: codeRaw,
-      // redirectUri,
-      // redirect_uri: redirectUri,
-      // ...(code_verifier ? { code_verifier } : {})
-    }
-    console.log('[OAuth] POST /auth/google payload =', payload)
+    const payload = { code: codeRaw }
 
     const postRes = await axios.post(`${API_BASE}/auth/google`, payload, {
       withCredentials: true,
@@ -159,24 +136,26 @@ onMounted(async () => {
       validateStatus: () => true,
       responseType: 'text',
     })
-    console.log('[OAuth] POST /auth/google => status =', postRes.status)
 
     if (postRes.status >= 400) {
-      console.error('[OAuth] 교환 실패:', postRes.status, postRes.data)
       clearAuthQueryNow()
       await router.replace('/login')
       return
     }
 
     // ★ 토큰 저장
-   const tokens = extractTokensFromBody(postRes)
-   console.log('[DEBUG] extracted tokens =', tokens)
-   auth.setAccessToken(tokens.accessToken)
-   const ok = !!auth.accessToken
+    const tokens = extractTokensFromBody(postRes)
+    console.log('[DEBUG] extracted tokens =', tokens)
+    // auth.setAccessToken(tokens.accessToken)
+    // const ok = !!auth.accessToken
+    const ok = saveAndWireTokens(tokens)
+    if (ok) auth.setAccessToken(tokens.accessToken)
 
-    console.log('[DBG] accessToken =', localStorage.getItem('accessToken'))
-    console.log('[DBG] tokenType   =', localStorage.getItem('tokenType'))
-    console.log('[DBG] expiresAt   =', localStorage.getItem('accessTokenExpiresAt'))
+    // 세션 쿠키 확인
+    const meRes = await axios.get(`${API_BASE}/auth/me`, {
+      withCredentials: true,
+      validateStatus: () => true
+    })
 
     // meRes.status가 200이 아니어도 accessToken이 있으면 메인으로 보냄
     if (meRes.status !== 200) {
@@ -189,15 +168,10 @@ onMounted(async () => {
       }
     }
 
-    // URL 정리
-    clearAuthQueryNow()
-
-    // 목적지: back이 /login이면 무시하고 홈으로
-    const dest = (back && back !== '/login') ? back : '/'
-    console.log('[OAuth] navigate to →', dest)
+    const hasProfile = !!meRes?.data?.profileCompleted
+    const dest = hasProfile ? (back || '/') : '/profile-setup'
     await router.replace(dest)
   } catch (e) {
-    console.error('[OAuth] 예외:', e?.response?.status, e?.response?.data || e)
     await router.replace('/login')
   }
 })
