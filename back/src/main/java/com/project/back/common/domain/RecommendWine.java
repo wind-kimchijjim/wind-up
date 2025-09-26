@@ -1,10 +1,7 @@
 package com.project.back.common.domain;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -14,6 +11,7 @@ import java.util.UUID;
 @Table(name = "recommend_wines")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class RecommendWine {
@@ -25,7 +23,7 @@ public class RecommendWine {
     @Column(name = "chat_message_id", nullable = false)
     private Long chatMessageId;
 
-    @Column(name = "user_uuid", nullable = false, columnDefinition = "BINARY(16)")
+    @Column(name = "user_uuid", columnDefinition = "BINARY(16)")
     private UUID userUuid;
 
     @Column(name = "wine_id", nullable = false)

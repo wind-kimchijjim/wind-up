@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 import MainPage from '@/views/MainPage.vue'
 import ChatBotPage from '@/views/ChatBotPage.vue'
@@ -49,7 +50,28 @@ const router = createRouter({
       name: 'LoadingPage',
       component: LoadingPage,
     },
+    {
+      path: '/popular',
+      name: 'popularWines',
+      component: () => import('@/views/PopularWinesPage.vue'),
+    },
+    {
+      path: '/recommended',
+      name: 'recommendedWines',
+      component: () => import('@/views/RecommendedWinesPage.vue'),
+    },
   ],
+})
+
+/* 마이페이지 라우터 가드 추가 */
+router.beforeEach((to, from, next) => {
+  const auth = useAuthStore()
+
+  if (to.name === 'Mypage' && !auth.isLoggedIn) {
+    next({ name: 'Login', query: { message: 'need-login' } }) 
+  } else {
+    next()
+  }
 })
 
 export default router

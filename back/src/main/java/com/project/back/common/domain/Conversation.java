@@ -1,10 +1,7 @@
 package com.project.back.common.domain;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -16,6 +13,7 @@ import java.util.*;
 @Table(name = "conversations")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class Conversation {
@@ -23,6 +21,9 @@ public class Conversation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "session_uuid", nullable = false, columnDefinition = "BINARY(16)")
+    private UUID sessionId;
 
     @Column(name = "user_uuid", nullable = false, columnDefinition = "BINARY(16)")
     private UUID userUuid;

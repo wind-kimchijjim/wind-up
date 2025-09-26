@@ -25,11 +25,14 @@ pipeline {
       steps {
         dir("${INFRA_DIR}") {
           withCredentials([
+            file(credentialsId: 'front-dotenv', variable: 'FRONT_ENV'),
             file(credentialsId: 'back-dotenv',  variable: 'BACK_ENV'),
             file(credentialsId: 'ai-dotenv', variable: 'AI_ENV')
           ]) {
             sh '''
               set -eu
+              # front/.env
+              install -D -m 600 "$FRONT_ENV" ../front/.env
               # back/.env
               install -D -m 600 "$BACK_ENV" ../back/.env
               # ai-server/.env
@@ -44,7 +47,16 @@ pipeline {
       when { anyOf { branch 'master'; branch 'develop' } }
       steps {
         dir("${INFRA_DIR}") {
-          sh 'docker compose build'
+          withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-creds',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+          )]) {
+            sh '''
+              echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+              docker compose build
+            '''
+          }
         }
       }
     }
@@ -72,7 +84,7 @@ pipeline {
   post {
     always {
       // 보안상 정리(워크스페이스에 남기지 않기)
-      sh 'rm -f back/.env ai-server/.env || true'
+      sh 'rm -f front/.env back/.env ai-server/.env || true'
     }
     success { echo '성공' }
     failure { echo '실패 - Jenkins 콘솔 로그 확인' }

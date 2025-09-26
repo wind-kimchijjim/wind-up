@@ -8,7 +8,9 @@
 import { onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
+import { useAuthStore } from '@/stores/auth'  
 
+const auth = useAuthStore()   
 const route = useRoute()
 const router = useRouter()
 
@@ -46,7 +48,7 @@ function isAlreadyTried(code) {
   } catch { return false }
 }
 
-/** (선택) PKCE 썼을 가능성 대비: 세션에서 code_verifier 찾아보기 */
+/** (선택) PKCE 썼을 가능성 대비 */
 function findCodeVerifier(){
   try {
     const candidates = ['pkce_verifier','code_verifier','g_pkce_verifier']
@@ -56,6 +58,49 @@ function findCodeVerifier(){
     }
   } catch {}
   return ''
+}
+
+/** JWT exp(초) → ms */
+function jwtExpMs(token) {
+  try {
+    const parts = (token || '').split('.')
+    if (parts.length < 2) return null
+    const payload = JSON.parse(atob(parts[1]))
+    return payload?.exp ? payload.exp * 1000 : null
+  } catch {}
+  return null
+}
+
+/** 응답 바디에서 토큰 추출 (이번 서버는 바디 루트에 넣어줌) */
+function extractTokensFromBody(res) {
+  let body = res?.data
+  if (typeof body === 'string') { try { body = JSON.parse(body) } catch {} }
+  return {
+    accessToken:  body?.accessToken  || '',
+    refreshToken: body?.refreshToken || '',
+    tokenType:    body?.tokenType    || 'Bearer',
+    expiresIn:    body?.expiresIn    ?? null,
+  }
+}
+
+/** 저장 + axios Authorization 세팅 */
+function saveAndWireTokens({ accessToken, refreshToken, tokenType = 'Bearer', expiresIn }) {
+  if (!accessToken) return false
+  try {
+    localStorage.setItem('accessToken', accessToken)
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken)
+    localStorage.setItem('tokenType', tokenType)
+
+    const expMs = Number.isFinite(Number(expiresIn))
+      ? Date.now() + Number(expiresIn) * 1000
+      : jwtExpMs(accessToken)
+    if (expMs) localStorage.setItem('accessTokenExpiresAt', String(expMs))
+
+    axios.defaults.headers.common['Authorization'] = `${tokenType} ${accessToken}`
+    return true
+  } catch {
+    return false
+  }
 }
 
 let sent = false
@@ -98,8 +143,13 @@ onMounted(async () => {
       return
     }
 
-    // 성공: URL 정리
-    clearAuthQueryNow()
+    // ★ 토큰 저장
+    const tokens = extractTokensFromBody(postRes)
+    console.log('[DEBUG] extracted tokens =', tokens)
+    // auth.setAccessToken(tokens.accessToken)
+    // const ok = !!auth.accessToken
+    const ok = saveAndWireTokens(tokens)
+    if (ok) auth.setAccessToken(tokens.accessToken)
 
     // 세션 쿠키 확인
     const meRes = await axios.get(`${API_BASE}/auth/me`, {

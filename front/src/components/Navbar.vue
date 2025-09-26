@@ -2,7 +2,7 @@
   <nav class="navbar">
     <div class="container">
       <!-- 로고 -->
-      <router-link to="/" class="logo" aria-label="WindUp Home">
+      <router-link to="/" class="logo" aria-label="WindUp Home" @click="closeMobile">
         <img :src="logo" alt="WindUp" />
       </router-link>
 
@@ -29,14 +29,21 @@
       <!-- 데스크톱 메뉴 -->
       <ul class="menu desktop">
         <li><router-link to="/">Home</router-link></li>
-        <li><router-link to="/ChatBot">ChatBot</router-link></li>
+        <li><router-link to="/ChatBot">Chatbot</router-link></li>
         <li><router-link to="/wines">Wines</router-link></li>
         <li><router-link to="/mypage">Mypage</router-link></li>
-        <li><router-link to="/login">Login</router-link></li>
+
+        <!-- 로그인 / 로그아웃 -->
+        <li v-if="!auth.isLoggedIn">
+          <router-link to="/login">Login</router-link>
+        </li>
+        <li v-else>
+          <button class="linklike" @click="handleLogout">Logout</button>
+        </li>
       </ul>
 
       <!-- 모바일 햄버거 -->
-      <button class="hamburger" @click="open = !open" aria-label="toggle menu">
+      <button class="hamburger" @click="open = !open" aria-label="toggle menu" :aria-expanded="open ? 'true' : 'false'">
         <span></span><span></span><span></span>
       </button>
     </div>
@@ -44,27 +51,38 @@
     <!-- 모바일 드롭다운 메뉴 -->
     <div class="mobile-drawer" v-show="open">
       <ul class="menu mobile">
-        <li><router-link to="/" @click.native="open=false">Home</router-link></li>
-        <li><router-link to="/ChatBot" @click.native="open=false">ChatBot</router-link></li>        <li><router-link to="/wines" @click.native="open=false">Wines</router-link></li>
-        <li><router-link to="/mypage" @click.native="open=false">Mypage</router-link></li>
-        <li><router-link to="/login" @click.native="open=false">Login</router-link></li>
+        <li><router-link to="/" @click="closeMobile">Home</router-link></li>
+        <li><router-link to="/ChatBot" @click="closeMobile">ChatBot</router-link></li>
+        <li><router-link to="/wines" @click="closeMobile">Wines</router-link></li>
+        <li><router-link to="/mypage" @click="closeMobile">Mypage</router-link></li>
+
+        <!-- 로그인 / 로그아웃 (모바일) -->
+        <li v-if="!auth.isLoggedIn">
+          <router-link to="/login" @click="closeMobile">Login</router-link>
+        </li>
+        <li v-else>
+          <button class="linklike" @click="handleLogout">Logout</button>
+        </li>
       </ul>
     </div>
   </nav>
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import logo from '@/assets/screens/wind_up.png'
 import searchIcon from '@/assets/메인페이지/새로운_돋보기.png'
-import chatIcon from '@/assets/screens/chatbot_icon.png'
+
+const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
 
 const open = ref(false)
 const showSearch = ref(false)
 const searchQuery = ref('')
 const searchInput = ref(null)
-const router = useRouter()
 
 function toggleSearch() {
   showSearch.value = !showSearch.value
@@ -72,9 +90,7 @@ function toggleSearch() {
     nextTick(() => searchInput.value && searchInput.value.focus())
   }
 }
-function hideSearch() {
-  showSearch.value = false
-}
+function hideSearch() { showSearch.value = false }
 function onSearch() {
   if (searchQuery.value.trim()) {
     router.push({ path: '/wines', query: { query: searchQuery.value.trim() } })
@@ -82,6 +98,32 @@ function onSearch() {
     searchQuery.value = ''
   }
 }
+function closeMobile() { open.value = false }
+
+async function handleLogout() {
+  // 스토어의 토큰/유저 정리
+  auth.logout()
+  // 메뉴/검색 닫기
+  open.value = false
+  showSearch.value = false
+  // 로그인 화면으로 이동 (원하면 홈으로 바꿔도 됨)
+  await router.push('/login')
+}
+
+// 라우트 변경 시 모바일 메뉴 자동 닫기
+function onRouteChanged() { open.value = false; showSearch.value = false }
+onMounted(() => {
+  // 새로고침 후에도 인증 복원되도록(이미 main.js에서 hydrate 호출했다면 생략 가능)
+  if (!auth.accessToken && !auth.user) {
+    try { auth.hydrate() } catch {}
+  }
+  // 라우트 감시
+  router.afterEach(onRouteChanged)
+})
+onBeforeUnmount(() => {
+  // 정리
+  router.afterEach(() => {})
+})
 </script>
 
 <style scoped>
@@ -185,13 +227,22 @@ function onSearch() {
   margin: 0;
   padding: 0;
 }
-.menu a {
+.menu a, .linklike {
   text-decoration: none;
   color: #1d1d1f;
   font-weight: 500;
   line-height: 1;
 }
 .menu .router-link-active { color: #7a4a2a; font-weight: 800; }
+
+/* 링크처럼 보이는 버튼 (Logout) */
+.linklike {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
 
 /* 데스크톱 메뉴: 기본 보임 */
 .menu.desktop { justify-self: end; }
@@ -226,7 +277,4 @@ function onSearch() {
   .hamburger { display: block; }      /* 햄버거 표시 */
   .mobile-drawer { display: block; }  /* v-show 제어 대상 */
 }
-
-
-
 </style>
