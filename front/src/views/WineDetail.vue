@@ -24,7 +24,7 @@
             <span v-else class="heart-outline">♡</span>
           </button>
 
-          <!-- ★ 병 이미지에 bottle 클래스 고정 -->
+          <!-- 병 이미지 -->
           <img
             class="bottle"
             :src="wine.imgUrl ? wine.imgUrl.replace('_x300', '_x600') : wineImage"
@@ -134,7 +134,7 @@
       </div>
     </section>
 
-    <!-- ===== 비슷한 와인 ===== -->
+    <!-- ===== 비슷한 와인 (메인페이지 카드 틀과 동일) ===== -->
     <section class="similar-wrap" ref="similarRef">
       <div class="similar-inner" ref="similarInnerRef">
         <h4 class="similar-title">이 와인과 비슷한 와인</h4>
@@ -142,11 +142,17 @@
         <p v-if="loadingSimilar" class="meta">비슷한 와인 불러오는 중…</p>
         <p v-if="similarError" class="error-msg">{{ similarError }}</p>
 
-        <div class="cards detail-cards">
+        <div class="wine-card-list">
           <WineCard
             v-for="w in wines"
             :key="w.id"
-            v-bind="w"
+            :id="w.id"
+            :name="w.name"
+            :type="w.type"
+            :rating="w.rating"
+            :price="w.price"
+            :img-url="w.imgUrl"
+            :vintage="w.vintage"
             :clickable="true"
             :show-button="false"
             @click="$router.push({ name:'WineDetail', params:{ id:w.id } })"
@@ -155,7 +161,7 @@
       </div>
     </section>
 
-    <!-- ===== 리뷰 (샘플) ===== -->
+    <!-- ===== 리뷰 ===== -->
     <section class="reviews-wrap">
       <div class="reviews-header">
         <h3>All Reviews <small>({{ reviews.length }})</small></h3>
@@ -170,7 +176,7 @@
       </div>
 
       <ul class="review-list">
-        <li v-for="r in displayedReviews" :key="r.id" class="review-card">
+        <li v-for="r in reviews" :key="r.id" class="review-card">
           <div class="review-top">
             <div class="stars">
               <span v-for="i in 5" :key="i" :class="['star', { on: i <= Math.round(r.rating) }]">★</span>
@@ -214,8 +220,8 @@
         </li>
       </ul>
 
-      <div class="reviews-footer">
-        <button class="btn ghost" type="button" @click="loadMore()">Load More Reviews</button>
+      <div class="reviews-footer" v-if="hasNext">
+        <button class="btn ghost" type="button" @click="loadMoreReviews">Load More Reviews</button>
       </div>
     </section>
 
@@ -327,7 +333,7 @@ const wine = reactive({
   winery: '',
 })
 
-// 디테일 페이지용 국기 이미지
+// 국기 이미지
 const countryImage = computed(() => {
   const c = wine.country || ''
   if (!c) return null
@@ -341,62 +347,28 @@ const toKoType = (t) => {
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toLowerCase()
-
-  const MAP = {
-    red: '레드',
-    white: '화이트',
-    rose: '로제',
-    sparkling: '스파클링',
-    dessert: '디저트',
-    fortified: '주정강화',
-  }
+  const MAP = { red:'레드', white:'화이트', rose:'로제', sparkling:'스파클링', dessert:'디저트', fortified:'주정강화' }
   return MAP[norm] ?? (t || '')
 }
-
 const typeKo = computed(() => toKoType(wine?.type))
 const typeClassForStyle = computed(() => typeKo.value || '')
 
-/* ========= 좋아요 (로컬) ========= */
+/* ========= 좋아요 ========= */
 const liked = ref(false)
-
-// 와인 데이터에서 초기 좋아요 상태 설정
-watch(() => wine.liked, (newLiked) => {
-  if (newLiked !== undefined) {
-    liked.value = newLiked
-  }
-}, { immediate: true })
+watch(() => wine.liked, (v) => { if (v !== undefined) liked.value = v }, { immediate: true })
 
 async function toggleLike() {
   try {
     const token = localStorage.getItem('accessToken')
-    if (!token) {
-      alert('로그인이 필요합니다.')
-      return
-    }
-
+    if (!token) { alert('로그인이 필요합니다.'); return }
     const { likeWine, unlikeWine } = await import('@/services/wineLikeService.js')
-    const newLikedState = !liked.value
-    
-    if (newLikedState) {
-      await likeWine(wine.id)
-    } else {
-      await unlikeWine(wine.id)
-    }
-    
-    liked.value = newLikedState
-    
-    // 원본 데이터도 업데이트
-    if (wine) {
-      wine.liked = newLikedState
-    }
-    
-  } catch (error) {
-    console.error('좋아요 처리 실패:', error)
-    if (error.message === '로그인이 필요합니다.') {
-      alert('로그인이 필요합니다.')
-    } else {
-      alert('좋아요 처리에 실패했습니다.')
-    }
+    const next = !liked.value
+    if (next) await likeWine(wine.id); else await unlikeWine(wine.id)
+    liked.value = next
+    wine.liked = next
+  } catch (e) {
+    console.error('좋아요 처리 실패:', e)
+    alert('좋아요 처리에 실패했습니다.')
   }
 }
 
@@ -522,26 +494,8 @@ onBeforeUnmount(() => {
   ro?.disconnect?.()
 })
 
-/* ========= 리뷰 (샘플) ========= */
-const sortBy = ref('latest')
-const reviews = ref([])
-const visibleCount = ref(10)
-const displayedReviews = computed(() => reviews.value.slice(0, visibleCount.value))
-function loadMore(){ visibleCount.value += 10 }
-function openModal(){}; function closeModal(){}; function submitReview() {}
-const showModal = ref(false); const rating = ref(0); const hoverRating = ref(0);
-const reviewText = ref(''); const errorMsg = ref(''); const MIN_LEN = 20; const MAX_LEN = 500;
-const canSubmit = computed(() => false); const selectedRatingText = computed(()=>'');
-
-function fillPercent(){ return 0 } function starAria(){ return '' }
-function onHoverMove(){} function setRatingFromMouse(){} function setRatingFromTouch(){}
-const editingId = ref(null); const editText = ref(''); const editError = ref('');
-function startEdit(){} function cancelEdit(){} function saveEdit(){} function deleteReview(){}
-
 /* ========= API 공통 ========= */
-/* 프록시를 타기 위해 상대경로 사용 권장: /api/v1 */
 const API_BASE = '/api/v1'
-
 const getAuthHeaders = () => {
   const token = localStorage.getItem('accessToken')
   return token ? { Authorization: `Bearer ${token}` } : {}
@@ -594,7 +548,7 @@ async function fetchWineDetail() {
     wine.aromas      = Array.isArray(w.notes)    ? w.notes    : []
     wine.foodPairing = Array.isArray(w.pairings) ? w.pairings : []
 
-    // ★ 이번 스펙: 상세 응답 내 result.similar 사용
+    // similar 1차 매핑
     const similar = Array.isArray(res?.similar) ? res.similar : []
     wines.value = similar.map(s => ({
       id: s.id,
@@ -602,21 +556,270 @@ async function fetchWineDetail() {
       type: toKoType(s.type),
       rating: Number(s.expertRating ?? 0),
       price: s.price ?? 0,
-      image: s.imgUrl || '',
+      imgUrl: s.imgUrl || '',
+      vintage: s.vintage == null ? null : String(s.vintage),
     }))
-    if (!similar.length) {
-      similarError.value = ''
-    }
-    // 리뷰(있다면)
-    reviews.value = Array.isArray(res?.reviews) ? res.reviews : []
+
+    // 상세로 빈티지/이미지 보강
+    await hydrateSimilar()
+
+    // 리뷰 첫 페이지 로드
+    await fetchReviews(true)
   } catch (e) {
     console.error('와인 상세 API 실패:', e?.response?.status, e?.response?.data || e)
     loadError.value = '와인 정보를 불러오지 못했습니다.'
     similarError.value = '비슷한 와인을 불러오지 못했습니다.'
     wines.value = []
+    // 리뷰도 초기화
+    reviews.value = []
+    hasNext.value = false
+    nextCursor.value = null
   } finally {
     loading.value = false
     loadingSimilar.value = false
+  }
+}
+
+/* similar 보강: vintage / imgUrl 없을 때 상세 한번 더 호출 */
+async function hydrateSimilar () {
+  const headers = getAuthHeaders()
+  const targets = wines.value
+    .map((w, idx) => ({ w, idx }))
+    .filter(({ w }) => !w.vintage || !w.imgUrl)
+
+  await Promise.allSettled(
+    targets.map(async ({ w, idx }) => {
+      try {
+        const { data } = await axios.get(`${API_BASE}/wines/${w.id}`, {
+          headers,
+          withCredentials: true,
+        })
+        const dw = data?.result?.wine
+        if (!dw) return
+        wines.value[idx] = {
+          ...wines.value[idx],
+          vintage: wines.value[idx].vintage || (dw.vintage == null ? 'NV' : String(dw.vintage)),
+          imgUrl: wines.value[idx].imgUrl || dw.imgUrl || '',
+          type: wines.value[idx].type || toKoType(dw.type),
+          price: wines.value[idx].price ?? dw.price ?? 0,
+          rating: wines.value[idx].rating || Number(dw.expertRating ?? 0),
+        }
+      } catch (_) { /* 개별 실패는 무시 */ }
+    })
+  )
+}
+
+/* ========= 리뷰 ========== */
+const REV_LIMIT = 10
+const sortBy = ref('latest')              // latest | rating_desc | rating_asc
+const reviews = ref([])                   // 렌더 배열
+const nextCursor = ref(null)              // 서버 커서
+const hasNext = ref(false)                // 다음 페이지 여부
+
+// 작성 모달 상태
+const showModal = ref(false)
+const rating = ref(0)
+const hoverRating = ref(0)
+const reviewText = ref('')
+const errorMsg = ref('')
+const MIN_LEN = 20
+const MAX_LEN = 2000
+
+// 인라인 수정 상태
+const editingId = ref(null)
+const editText = ref('')
+const editError = ref('')
+
+const mapSort = computed(() => {
+  switch (sortBy.value) {
+    case 'rating_desc': return 'rating,desc'
+    case 'rating_asc':  return 'rating,asc'
+    default:            return 'createdAt,desc'
+  }
+})
+
+function mapApiReview(item){
+  const id = item?.reviewId ?? item?.id
+  const author = item?.user?.nickname ?? item?.author ?? '익명'
+  const created = item?.createdAt ?? item?.updatedAt ?? null
+  const date = created ? new Date(created).toLocaleDateString('ko-KR') : ''
+  return {
+    id,
+    author,
+    rating: Number(item?.rating ?? 0),
+    content: item?.content ?? '',
+    date,
+    mine: !!item?.mine
+  }
+}
+
+async function fetchReviews(reset = false){
+  try{
+    const headers = getAuthHeaders()
+    const params = {
+      limit: REV_LIMIT,
+      sort: mapSort.value,
+    }
+    if (!reset && nextCursor.value) params.cursor = nextCursor.value
+
+    const { data } = await axios.get(`${API_BASE}/wines/${wineId.value}/reviews`, {
+      headers,
+      params,
+      withCredentials: true,
+    })
+
+    // 두 형태 모두 대응: {status, data:{items}} | {result:{items}}
+    const bag = data?.data ?? data?.result ?? data
+    const items = bag?.items ?? []
+    const mapped = items.map(mapApiReview)
+
+    if (reset){
+      reviews.value = mapped
+    } else {
+      reviews.value = reviews.value.concat(mapped)
+    }
+
+    nextCursor.value = bag?.nextCursor ?? null
+    hasNext.value = !!bag?.hasNext
+  }catch(e){
+    console.error('리뷰 불러오기 실패:', e?.response?.status, e?.response?.data || e)
+  }
+}
+
+async function loadMoreReviews(){
+  if (!hasNext.value) return
+  await fetchReviews(false)
+}
+
+watch(sortBy, () => {
+  // 정렬 변경 시 커서 초기화 후 새로 로드
+  nextCursor.value = null
+  hasNext.value = false
+  fetchReviews(true)
+})
+
+function openModal(){
+  const token = localStorage.getItem('accessToken')
+  if (!token){ alert('로그인이 필요합니다.'); return }
+  rating.value = 0
+  hoverRating.value = 0
+  reviewText.value = ''
+  errorMsg.value = ''
+  showModal.value = true
+}
+function closeModal(){
+  showModal.value = false
+  errorMsg.value = ''
+}
+
+const reviewTextTrim = computed(() => reviewText.value.trim())
+const canSubmit = computed(() =>
+  rating.value >= 1 && rating.value <= 5 &&
+  reviewTextTrim.value.length >= MIN_LEN &&
+  reviewTextTrim.value.length <= MAX_LEN
+)
+
+// 별점(모달) 인터랙션 – 정수만 지원
+function fillPercent(i){
+  const base = hoverRating.value || rating.value
+  return i <= base ? 100 : 0
+}
+function starAria(i){ return `${i}점` }
+function onHoverMove(_, i){ hoverRating.value = i }
+function setRatingFromMouse(_, i){ rating.value = i }
+function setRatingFromTouch(_, i){ rating.value = i }
+const selectedRatingText = computed(() => rating.value ? `${rating.value} / 5` : '별점을 선택하세요')
+
+async function submitReview(){
+  try{
+    errorMsg.value = ''
+    if (!canSubmit.value) return
+
+    const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
+    const body = { rating: rating.value, content: reviewText.value }
+
+    const { data } = await axios.post(`${API_BASE}/wines/${wineId.value}/reviews`, body, {
+      headers, withCredentials: true
+    })
+
+    const result = data?.result ?? data?.data ?? data
+    if (result){
+      // 방금 작성한 리뷰를 맨 앞에 추가
+      const created = {
+        id: result.id ?? result.reviewId,
+        author: result.author ?? '나',
+        rating: Number(result.rating ?? ratingInt),
+        content: result.content ?? body.content,
+        date: (result.createdAt ? new Date(result.createdAt).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR')),
+        mine: true
+      }
+      reviews.value = [created, ...reviews.value]
+    }
+    closeModal()
+  }catch(e){
+       const status = e?.response?.status
+      const serverMsg = e?.response?.data?.message
+      errorMsg.value =
+      status === 409 ? '이미 해당 와인에 리뷰를 작성했습니다.' :
+      status === 401 ? '로그인이 필요합니다.' :
+      serverMsg || '리뷰 등록 중 오류가 발생했습니다.'
+      console.error('POST /reviews error', status, e?.response?.data)
+  }
+}
+
+// 인라인 수정
+function startEdit(r){
+  editingId.value = r.id
+  editText.value = r.content
+  editError.value = ''
+}
+function cancelEdit(){
+  editingId.value = null
+  editText.value = ''
+  editError.value = ''
+}
+async function saveEdit(id){
+  try{
+    editError.value = ''
+    if (editText.value.length < MIN_LEN || editText.value.length > MAX_LEN){
+      editError.value = `본문은 ${MIN_LEN}~${MAX_LEN}자 입니다.`
+      return
+    }
+   const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
+   // ★ 서버가 int(1~5) 요구 → 정수로 보냄 (혹시 모를 소수/문자/NaN 방지)
+   const ratingInt = Math.max(1, Math.min(5, Math.round(Number(rating.value || 0))))
+   const body = { rating: ratingInt, content: reviewText.value.trim() }
+
+    const { data } = await axios.patch(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, body, {
+      headers, withCredentials: true
+    })
+
+    // 서버가 갱신된 엔티티를 돌려주면 그 내용으로 업데이트
+    const result = data?.result ?? data?.data ?? null
+    const idx = reviews.value.findIndex(r => r.id === id)
+    if (idx !== -1){
+      reviews.value[idx] = {
+        ...reviews.value[idx],
+        content: result?.content ?? editText.value,
+        rating: result?.rating != null ? Number(result.rating) : reviews.value[idx].rating,
+        date: result?.createdAt ? new Date(result.createdAt).toLocaleDateString('ko-KR') : reviews.value[idx].date
+      }
+    }
+    cancelEdit()
+  }catch(e){
+    editError.value = e?.response?.data?.message || '수정 중 오류가 발생했습니다.'
+  }
+}
+
+async function deleteReview(id){
+  try{
+    const headers = getAuthHeaders()
+    await axios.delete(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, {
+      headers, withCredentials: true
+    })
+    reviews.value = reviews.value.filter(r => r.id !== id)
+  }catch(e){
+    alert(e?.response?.data?.message || '삭제 중 오류가 발생했습니다.')
   }
 }
 
@@ -630,11 +833,317 @@ const bottleMaxH  = ref('460px')
 const bottleMaxW  = ref('160px')
 </script>
 
-<!-- 기존 CSS 연결 -->
-<style scoped src="../styles/WineDetail.css"></style>
+<style scoped>
+:root {
+  --imageBoxW: 380px;
+  --imageBoxH: 560px;
+  --imageShiftX: 24px;
+  --bottleMaxH: 460px;
+  --bottleMaxW: 160px;
+}
 
-<!-- 페이지 전역 소소한 보정 -->
-<style>
+.wine-page { max-width: 1440px; margin: 0 auto; padding: 100px 12px 80px 40px; }
+.top-grid { display: grid; grid-template-columns: fit-content(480px) 1fr; gap: 32px; align-items: start; margin-left: -12px; margin-right: 12px; }
+.col { min-width: 0; }
+
+/* 이미지 영역 */
+.image-col { display: flex; justify-content: flex-start; }
+.image-box{
+  background:#fff;
+  padding-block:32px;
+  padding-inline:48px;
+  box-sizing:border-box;
+  border-radius:16px;
+  box-shadow:0 4px 12px rgba(0,0,0,.08);
+
+  width: var(--imageBoxW);
+  min-width: var(--imageBoxW);
+  height: var(--imageBoxH);
+  display:flex; align-items:center; justify-content:center;
+
+  margin-left: var(--imageShiftX);
+  flex: 0 0 var(--imageBoxW);
+
+  position: relative;
+}
+.image-box img{ max-width:100%; max-height:100%; object-fit:contain; display:block; }
+.image-box > img.bottle{ max-height: var(--bottleMaxH); max-width: var(--bottleMaxW); object-fit: contain; }
+
+/* 본문 상단 */
+.content-col { margin-left: 0px; }
+.breadcrumbs { display: flex; gap: 10px; color: #000; margin-bottom: 0px; }
+
+.pill{
+  display:inline-block;
+  padding:2px 10px;
+  border-radius:12px;
+  font-size:0.9rem;
+  font-weight:700;
+  line-height:1;
+  border:1.5px solid transparent;
+  letter-spacing:-1px;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+}
+.pill.red, .pill.레드 { background:#a80000; color:#fff; border-color:#a80000; }
+.pill.white, .pill.화이트 { background:#fff; color:#222; border-color:#eee; }
+.pill.rose, .pill.로제 { background:#ffc6c6; color:#222; border-color:#ffc6c6; }
+.pill.sparkling, .pill.스파클링 { background:#ffeccc; color:#222; border-color:#ffeccc; }
+.pill.dessert, .pill.디저트 { background:#43a2e4; color:#fff; border-color:#43a2e4; }
+.pill.fortified, .pill.주정강화 { background:#232e7a; color:#fff; border-color:#232e7a; }
+
+.title { font-size: 32px; font-weight: 800; margin: 4px 0 8px; }
+
+/* 상단 별점 */
+.rating-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.rating-row .stars { display: flex; gap: 2px; }
+.rating-row .star { font-size: 22px; color: #ddd; }
+.rating-row .star.on { color: #ffb400; }
+.rating-row .score { font-size: 16px; font-weight: 600; color: #333; }
+.rating-row.is-empty .star.on { color: #ddd; }
+.rating-row.is-empty .score { color: #9b9b9b; font-weight: 400; }
+
+.price { font-size: 20px; font-weight: 600; margin: 12px 0; }
+.desc { color: #444; line-height: 1.6; margin: 0; }
+
+/* desc 아래 2열 */
+.content-two-col{
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  grid-template-areas:
+    "desc desc"
+    "features features"
+    "left specs";
+  column-gap: 24px;
+  align-items: start;
+  min-height: var(--imageBoxH);
+  margin-top: 0;
+}
+.desc.bleed{ grid-area: desc; }
+.features-clip.bleed{ grid-area: features; }
+
+.left-col{ grid-area: left; display: flex; flex-direction: column; gap: 14px; }
+.specs-card{
+  grid-area: specs; background: #fff; border: 1px solid #efe9df; border-radius: 12px; padding: 5px 15px; position: static; margin-top: 0;
+}
+.specs { list-style: none; padding: 0; margin: 0; }
+.specs li{
+  display: flex; align-items: center; gap: 12px;
+  padding: 1px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+.specs li:last-child { border-bottom: none; }
+.specs li > span{ color:#6b6b6b; flex: 0 0 72px; white-space: nowrap; word-break: keep-all; }
+.specs li > b{
+  color:#2c2c2c;
+  flex: 1 1 auto;
+  text-align: right;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  align-self: center;
+}
+.specs li{ min-height: 44px; }
+
+/* 특징 (가로 한줄) */
+.features-clip{ position: relative; width: 100%; }
+.features-row{
+  display: flex; flex-wrap: nowrap; white-space: nowrap;
+  gap: clamp(80px, 10vw, 280px);
+  margin-top: 20px; margin-bottom: 20px;
+}
+.feature { display: flex; align-items: center; gap: 8px; }
+.feature .label { font-weight: 700; }
+.dots { display: flex; gap: 7px; }
+.dot { width: 14px; height: 14px; border-radius: 100%;}
+
+/* similar 제목 */
+.similar-wrap { margin-top: 10px; }
+.similar-inner { margin-left: 0; }
+.similar-title{ margin: 6px 0 20px; font-size: 16px; color: #6b5c45; font-weight: 700; }
+
+/* ★ 메인 페이지 카드 틀 복붙 */
+.wine-card-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.wine-card-list :deep(.wine-card) {
+  width: 220px;
+  padding: 12px 18px 4px 18px;
+  font-family: 'ONEMobileOTF', sans-serif;
+}
+.wine-card-list :deep(.name) {
+  font-family: 'ONEMobileOTF', sans-serif;
+  font-weight: bold;
+  max-width: 180px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wine-card-list :deep(.vintage),
+.wine-card-list :deep(.price),
+.wine-card-list :deep(.rating),
+.wine-card-list :deep(.pill) {
+  font-family: 'ONEMobileOTF', sans-serif;
+  font-weight: normal;
+}
+.wine-card-list :deep(.meta) { margin-top: 8px; }
+.wine-card-list :deep(.name-row) { margin-top: 5px; }
+.wine-card-list :deep(.price-row) { margin-top: 4px; margin-bottom: 0; }
+
+/* 모달 / 리뷰 등 나머지 스타일 */
+.modal-overlay{ position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.34); z-index: 9999; padding: 20px; }
+.modal-card{ background: #fff; width: 100%; max-width: 560px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 1px solid #efe9df; outline: none; display: flex; flex-direction: column; max-height: 80vh; overflow: auto; box-sizing: border-box; }
+.modal-header{ display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid #f1ede6; }
+.modal-header h3{ margin: 0; font-size: 20px; }
+.modal-close{ background: transparent; border: 0; font-size: 20px; cursor: pointer; line-height: 1; }
+.modal-body{ padding: 16px 18px; display: grid; gap: 14px; box-sizing: border-box; }
+.modal-footer{ display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px; border-top: 1px solid #f1ede6; }
+.rating-label{ font-weight: 700; color: #6b5c45; }
+.stars-wrap{ display: flex; align-items: center; gap: 8px; }
+.rating-input{ display: flex; gap: 0; }
+.star-btn{ background: transparent; border: 0; padding: 0 3px; cursor: pointer; line-height: 1; width: 32px; height: 32px; }
+.star-stack{ position: relative; display: inline-block; width: 32px; height: 32px; }
+.star-base,.star-fill{ position: absolute; inset: 0; font-size: 28px; line-height: 32px; text-align: center; pointer-events: none; }
+.star-base{ color: #ddd; }
+.star-fill{ color: #ffb400; width: 0; overflow: hidden; white-space: nowrap; transition: width .08s linear; will-change: width; }
+.rating-text{ display: inline-block; height: 32px; line-height: 32px; font-size: 14px; font-weight: 700; color: #333; margin-left: 4px; }
+
+.reviews-wrap{ margin-top: 42px; }
+.reviews-header{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.reviews-header h3{ font-size: 20px; margin: 0; }
+.reviews-header h3 small{ color: #888; font-weight: 400; }
+.reviews-actions{ display: flex; gap: 10px; align-items: center; }
+.reviews-actions select{ height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
+.btn{ height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
+.btn:disabled{ opacity: .4; cursor: not-allowed; }
+.btn.ghost{ background: #fff; color: #1d1df; border-color: #d8d4cc; }
+
+.review-list{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.review-card{ background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
+.review-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.stars .star{ color: #ddd; font-size: 18px; }
+.stars .star.on{ color: #ffb400; }
+.review-card .name{ color: #333; font-weight: 600; margin-left: auto; }
+.review-actions{ display: flex; gap: 6px; margin-left: 8px; }
+.icon-btn{ background: #faf9f6; border: 1px solid #e7e2d7; color: #333; font-size: 12px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.icon-btn:hover{ background: #f1eee7; }
+.icon-btn.danger{ border-color: #f0d2cf; color: #b44a43; background: #fff7f6; }
+.icon-btn.danger:hover{ background: #ffeceb; }
+.review-card .content{ color: #444; line-height: 1.6; margin: 6px 0 10px; }
+.review-card .date{ color: #8b8b8b; font-size: 12px; }
+
+.review-edit-textarea{
+  width: 100%; max-width: 100%; box-sizing: border-box; resize: none; min-height: 90px;
+  border-radius: 10px; border: 1px solid #e5e1d8; padding: 10px 12px; background: #fff; font-size: 14px; color: #2d2d2d;
+}
+.review-edit-textarea:focus{ outline: none; border-color: #d0c8ba; box-shadow: 0 0 0 3px rgba(208,200,186,.25); }
+.edit-help{ display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-top: 6px; }
+.edit-actions{ display: flex; gap: 8px; margin-top: 10px; }
+.reviews-footer{ display: flex; justify-content: center; margin-top: 18px; }
+
+/* 반응형 */
+@media (max-width: 1200px){
+  :root{ --imageBoxW: 340px; --imageBoxH: 540px; --bottleMaxH: 430px; --bottleMaxW: 150px; }
+  .wine-card-list{ grid-template-columns: repeat(3, minmax(200px,1fr)); }
+}
+@media (max-width: 1024px){
+  :root{ --imageBoxW: 300px; --imageBoxH: 520px; --bottleMaxH: 400px; --bottleMaxW: 140px; }
+  .content-two-col{
+    grid-template-columns: 1fr;
+    grid-template-areas: "desc" "features" "left" "specs";
+    min-height: auto;
+  }
+  .specs-card{ order: 2; margin-top: 8px; }
+  .wine-card-list{ grid-template-columns: repeat(2, minmax(200px,1fr)); }
+  .similar-inner { margin-left: 0 !important; }
+}
+@media (max-width: 480px){
+  :root{ --imageBoxW: 86vw; --imageBoxH: 440px; --bottleMaxH: 360px; --bottleMaxW: 130px; }
+  .wine-card-list{ grid-template-columns: 1fr; }
+  .modal-card { max-width: 94vw; }
+  .star-stack { width: 28px; height: 28px; }
+  .star-base, .star-fill { font-size: 26px; line-height: 28px; }
+  .rating-text { height: 28px; line-height: 28px; font-size: 13px; }
+}
+
+/* 특징 점 색상 단계 */
+.wine-page .features-row .feature .dots > .dot{
+  width: 14px; height: 14px; border-radius: 50%;
+  background: transparent !important;
+  border: 1px solid #d6d0c6 !important;
+  box-sizing: border-box;
+}
+.wine-page .features-row .feature .dots > .dot.active { border: none !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(1){ background: rgba(208,107,99,.25) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(2){ background: rgba(208,107,99,.45) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(3){ background: rgba(208,107,99,.65) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(4){ background: rgba(208,107,99,.85) !important; }
+.wine-page .features-row .feature .dots > .dot.active:nth-child(5){ background: rgba(208,107,99,1) !important; }
+
+/* 국기/국가 */
+.country-flag{ width: 25px; height: 17px; object-fit: cover; flex-shrink: 0; margin-right: 6px; }
+
+/* 하트 버튼 */
+.like-btn.detail{
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  background: #fff;
+  border: 1px solid #e6e0d6;
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0,0,0,.06);
+  cursor: pointer;
+  z-index: 2;
+}
+.like-btn.detail:hover { transform: translateY(-1px); }
+.like-btn.detail.liked { background: #fff6f5; border-color: #ffd9d4; }
+.like-btn.detail .heart { font-size: 18px; line-height: 1; position: relative; top: -1px; }
+.like-btn.detail .heart-outline { font-weight: 700; font-size: 20px; line-height: 1; position: relative; top: 0px; }
+
+/* 반쪽 별 */
+.rating-row .star { position: relative; display: inline-block; }
+.rating-row .star.half { color: #ddd; }
+.rating-row .star.half::before {
+  content: '★';
+  position: absolute;
+  left: 0; top: 0;
+  width: 50%;
+  overflow: hidden;
+  color: #ffb400;
+}
 .meta { color:#666; margin:6px 0 12px; font-size:0.95rem; }
 .error-msg { color:#c00; margin: 6px 0 12px; font-size: 0.92rem; }
+
+/* ===== 🔧 FIX: 아로마/음식 아이콘이 커지는 문제, 목록 점 표시 제거 ===== */
+.left-col .icon-section .icon-grid{
+  list-style: none;
+  padding-bottom: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px 32px;
+}
+.left-col .icon-section .icon-grid > li{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.left-col .icon-section .icon-grid .ico{
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  margin-bottom: 8px;
+  max-width: 100%;
+}
+@media (max-width:1200px){
+  .left-col .icon-section .icon-grid{ grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width:768px){
+  .left-col .icon-section .icon-grid{ grid-template-columns: repeat(2, 1fr); }
+}
 </style>
