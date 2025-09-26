@@ -172,6 +172,7 @@
             v-for="wine in wines"
             :key="wine.id"
             :wine="wine"
+            @likeChanged="handleLikeChanged"
           />
         </div>
         <div class="pagination" v-if="totalPages > 1">
@@ -383,6 +384,15 @@ const loadWines = async () => {
     error.value = '서버 연결에 실패했습니다.'
   } finally {
     loading.value = false
+  }
+}
+
+// 좋아요 상태 변경 처리
+function handleLikeChanged({ wineId, liked }) {
+  // 현재 와인 목록에서 해당 와인의 좋아요 상태 업데이트
+  const wineIndex = wines.value.findIndex(wine => wine.id === wineId)
+  if (wineIndex !== -1) {
+    wines.value[wineIndex].liked = liked
   }
 }
 
