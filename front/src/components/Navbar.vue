@@ -107,7 +107,7 @@ async function handleLogout() {
   open.value = false
   showSearch.value = false
   // 로그인 화면으로 이동 (원하면 홈으로 바꿔도 됨)
-  await router.push('/login')
+  await router.push('/')
 }
 
 // 라우트 변경 시 모바일 메뉴 자동 닫기

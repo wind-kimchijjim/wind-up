@@ -199,7 +199,8 @@ async function loadHistory(id) {
       if (m.content) {
         out.push({
           role: m.role === 'USER' ? 'user' : 'bot',
-          text: m.content
+          text: m.content,
+          id: m.messageId
         })
       }
 
@@ -215,7 +216,8 @@ async function loadHistory(id) {
             price: w.price,
             imgUrl: w.imgUrl,
             vintage: w.vintage,
-          }))
+          })),
+          parentId: m.messageId
         })
       }
 
@@ -303,7 +305,11 @@ async function send() {
 
     // ✅ 1. 추천 이유(aiResponse) 출력
     if (data.aiResponse) {
-      messages.value.push({ role: 'bot', text: data.aiResponse })
+        messages.value.push({
+        role: 'bot',
+        text: data.aiResponse,
+        id: data.messageId   // ✅ 추천 이유에만 messageId 저장
+      })
     }
 
     // ✅ 2. 추천 와인 카드 출력
@@ -319,7 +325,8 @@ async function send() {
           price: w.price,
           imgUrl: w.imgUrl,
           vintage: w.vintage,
-        }))
+        })),
+      parentId: data.messageId
       })
     }
 
@@ -353,10 +360,33 @@ async function handleFoodPairing(wineId) {
 }
 
 /* 메시지 평가 */
-function rateMessage(index, isLike) {
+async function rateMessage(index, isLike) {
   const msg = messages.value[index]
-  msg.feedback = isLike ? 'like' : 'dislike'
-  console.log("평가:", msg, "좋아요?", isLike)
+
+  // ✅ 카드면 parentId, 텍스트면 id
+  const messageId = msg.id || msg.parentId
+  if (!messageId) {
+    console.error("❌ messageId 없음, 서버 요청 불가")
+    return
+  }
+
+  try {
+    // ✅ messageId를 path로 전달
+    const res = await axios.post(
+      "https://j13e201.p.ssafy.io/api/v1/chat/messages/like",
+      { messageId,isLike }
+    )
+    console.log("👍 평가 완료:", res.data)
+
+    // ✅ 자동 토글 반영
+    if (isLike) {
+      msg.feedback = msg.feedback === 'like' ? null : 'like'
+    } else {
+      msg.feedback = msg.feedback === 'dislike' ? null : 'dislike'
+    }
+  } catch (err) {
+    console.error("❌ 평가 실패:", err)
+  }
 }
 
 /* 초기 실행 */
@@ -662,7 +692,7 @@ onUnmounted(() => {
 
 .feedback-label {
   font-size: 13px;
-  color: #666;
+  color: #888787;
   text-align: left;   /* 왼쪽 정렬 */
   width: 100%;        /* 줄 전체 쓰게 */
 }
@@ -687,7 +717,7 @@ onUnmounted(() => {
 }
 
 .feedback-btns button.active {
-  color: #ff9800;
+  color: #43413d;
   opacity: 0.9;
 }
 
