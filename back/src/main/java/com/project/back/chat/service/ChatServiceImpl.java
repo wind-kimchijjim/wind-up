@@ -246,11 +246,14 @@ public class ChatServiceImpl implements ChatService{
 
     @Override
     public void deleteChatSession(UUID userId, String sessionId) {
-        int deletedCount = conversationRepository.deleteByUserUuidAndSessionId(userId, sessionId);
+        Conversation conversation = conversationRepository.findBySessionId(UUID.fromString(sessionId))
+                .orElseThrow(() -> new IllegalArgumentException("해당 세션을 찾을 수 없습니다: " + sessionId));
 
-        if (deletedCount == 0) {
-            throw new IllegalArgumentException("삭제할 수 있는 세션이 없습니다. 세션이 존재하지 않거나 권한이 없습니다.");
+        if (!conversation.getUserUuid().equals(userId)) {
+            throw new SecurityException("해당 세션에 대한 삭제 권한이 없습니다.");
         }
+
+        conversationRepository.delete(conversation);
         chatRedisService.deleteChatHistory(sessionId);
     }
 
