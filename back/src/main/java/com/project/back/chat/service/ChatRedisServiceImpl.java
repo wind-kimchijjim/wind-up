@@ -3,6 +3,7 @@ package com.project.back.chat.service;
 import com.project.back.chat.dto.request.ChatMessageDto;
 import com.project.back.chat.dto.response.WineRecommendationDto;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -13,6 +14,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ChatRedisServiceImpl implements ChatRedisService{
 
     private final RedisTemplate<String, Object> redisTemplate;
@@ -87,5 +89,13 @@ public class ChatRedisServiceImpl implements ChatRedisService{
         redisTemplate.opsForList().rightPush(chatKey, message);
         redisTemplate.opsForList().trim(chatKey, -MAX_CHAT_HISTORY, -1);
         redisTemplate.expire(chatKey, Duration.ofHours(24));
+    }
+
+    public void deleteChatHistory(String sessionId) {
+        String chatKey = CHAT_KEY_PREFIX + sessionId;
+        Boolean deleted = redisTemplate.delete(chatKey);
+        if (deleted == null || !deleted) {
+            log.error("redis session key 삭제 실패 , sessionId: {}", sessionId);
+        }
     }
 }
