@@ -9,6 +9,7 @@ import com.project.back.chat.dto.response.ClientWineRecommendationResponse;
 import com.project.back.chat.service.ChatRedisService;
 import com.project.back.chat.service.ChatService;
 import com.project.back.common.entity.BaseResponse;
+import com.project.back.common.exception.BaseException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -44,9 +45,9 @@ public class ChatApiController {
     @Operation(summary = "새로운 채팅 세션 생성 API")
     public BaseResponse<?> startNewRecommendChat(
             @AuthenticationPrincipal CustomPrincipal user
-            ) {
+    ) {
         String sessionId;
-        if(user == null) {
+        if (user == null) {
             sessionId = chatService.getNewSessionId();
         } else {
             UUID userId = user.getUserUuid();
@@ -81,7 +82,7 @@ public class ChatApiController {
     @Operation(summary = "와인-음식 페어링 추천")
     public BaseResponse<?> getWineFoodRecommendChat(
             @PathVariable String sessionId,
-            @PathVariable Long wineId ) {
+            @PathVariable Long wineId) {
         ClientWineRecommendationResponse response = chatService.getWineFoodRecommendChat(sessionId, wineId);
         return new BaseResponse<>(response);
     }
@@ -94,4 +95,16 @@ public class ChatApiController {
         chatService.updateWineRecommendIsLike(wineRecommendationLikeRequest);
         return new BaseResponse<>();
     }
+    @DeleteMapping("/sessions/{sessionId")
+    @Operation(summary ="채팅 세션 삭제")
+    public BaseResponse<?> deleteWineRecommendChatSession(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal CustomPrincipal user
+    ) {
+        UUID userUuid = user.getUserUuid();
+        chatService.deleteChatSession(userUuid, sessionId);
+        return new BaseResponse<>();
+    }
 }
+
+

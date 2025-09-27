@@ -244,6 +244,16 @@ public class ChatServiceImpl implements ChatService{
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void deleteChatSession(UUID userId, String sessionId) {
+        int deletedCount = conversationRepository.deleteByUserUuidAndSessionId(userId, sessionId);
+
+        if (deletedCount == 0) {
+            throw new IllegalArgumentException("삭제할 수 있는 세션이 없습니다. 세션이 존재하지 않거나 권한이 없습니다.");
+        }
+        chatRedisService.deleteChatHistory(sessionId);
+    }
+
     // DTO 변환 메서드
     private ChatMessageDto convertToChatMessageDto(Message message) {
         return ChatMessageDto.builder()

@@ -17,4 +17,5 @@ public interface ChatService {
     ClientWineRecommendationResponse getWineFoodRecommendChat(String sessionId, Long wineId);
     void updateWineRecommendIsLike(WineRecommendationLikeRequest wineLike);
     List<ChatMessageDto> getRecentChatHistoryWithCursor(String sessionId, int cursor, int limit);
+    void deleteChatSession(UUID userId, String sessionId);
 }
