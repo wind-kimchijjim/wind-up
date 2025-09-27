@@ -198,6 +198,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useWineFilterStore } from '@/stores/wineFilter'
 import WineCard from '../components/WineCardList.vue'
 import MultiRangeSlider from '../components/MultiRangeSlider.vue'
 import { getWineList, mapTypeToAPI, mapCountryToAPI, mapTasteToAPI, mapTypeFromAPI, mapCountryFromAPI, getOtherCountries } from '@/services/wineService'
@@ -226,14 +227,13 @@ function getWineImage(type) {
 // 검색어 상태
 const searchQuery = ref(route.query.query || "")
 
-// 필터 상태
-const selectedCountries = ref([])
-const priceRange = ref([0, 1000000])
-const selectedTypes = ref([])
-const ratingFilter = ref("")
-
-// 맛 상태 (각 영역 5개)
-const taste = ref({
+// Pinia 스토어로 필터 상태 관리
+const filterStore = useWineFilterStore()
+const selectedCountries = ref(filterStore.filters?.selectedCountries || [])
+const priceRange = ref(filterStore.filters?.priceRange || [0, 1000000])
+const selectedTypes = ref(filterStore.filters?.selectedTypes || [])
+const ratingFilter = ref(filterStore.filters?.ratingFilter || "")
+const taste = ref(filterStore.filters?.taste || {
   sweet: [false, false, false, false, false],
   acid: [false, false, false, false, false],
   body: [false, false, false, false, false],
@@ -441,12 +441,20 @@ watch(sortType, () => {
   loadWines()
 })
 
-// 필터 변경 시 와인 재로드 (디바운스 적용)
+// 필터 변경 시 와인 재로드 및 Pinia에 저장 (디바운스 적용)
 let filterTimeout
 const reloadWithFilters = () => {
   clearTimeout(filterTimeout)
   filterTimeout = setTimeout(() => {
     page.value = 1
+    // 필터 상태를 Pinia에 저장
+    filterStore.setFilters({
+      selectedCountries: selectedCountries.value,
+      priceRange: priceRange.value,
+      selectedTypes: selectedTypes.value,
+      ratingFilter: ratingFilter.value,
+      taste: taste.value
+    })
     loadWines()
   }, 500)
 }
@@ -464,6 +472,19 @@ watch(() => route.query.query, (newQuery) => {
 
 // 컴포넌트 마운트 시 초기 데이터 로드
 onMounted(() => {
+  // Pinia에 저장된 필터가 있으면 복원
+  if (filterStore.filters) {
+    selectedCountries.value = filterStore.filters.selectedCountries || []
+    priceRange.value = filterStore.filters.priceRange || [0, 1000000]
+    selectedTypes.value = filterStore.filters.selectedTypes || []
+    ratingFilter.value = filterStore.filters.ratingFilter || ""
+    taste.value = filterStore.filters.taste || {
+      sweet: [false, false, false, false, false],
+      acid: [false, false, false, false, false],
+      body: [false, false, false, false, false],
+      tannin: [false, false, false, false, false],
+    }
+  }
   loadWines()
 })
 </script>
