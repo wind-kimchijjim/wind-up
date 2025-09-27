@@ -175,12 +175,12 @@ const countryImage = computed(() => {
   background: #e2b97f;
   letter-spacing: -1px;
 }
-.wine-type.레드 { background: #a80000; color: #fff; }
-.wine-type.화이트 { background: #fff; color: #222; border: 1.5px solid #eee; }
-.wine-type.로제 { background: #ffc6c6; color: #222; }
-.wine-type.스파클링 { background: #ffeccc; color: #222; }
-.wine-type.디저트 { background: #43a2e4; color: #fff; }
-.wine-type.주정강화 { background: #232e7a; color: #fff; }
+.wine-type.레드 { background: #b71c1c; color: #fff; }
+.wine-type.화이트 { background: #fffcef; color: #222; border: 1.5px solid #eee; }
+.wine-type.로제 { background: #f1869d; color: #fff; }
+.wine-type.스파클링 { background: #0b5c7d; color: #fff; }
+.wine-type.디저트 { background: #856e60; color: #fff; }
+.wine-type.주정강화 { background: #5b2c6f; color: #fff; }
 
 .wine-abv-badge {
   background: #e5e6e9;
@@ -239,6 +239,7 @@ const countryImage = computed(() => {
   margin: 4px 0 18px 0;
   color: #222;
   font-weight: 500;
+  
 }
 
 .wine-country {
