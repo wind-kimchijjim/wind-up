@@ -36,7 +36,6 @@
       <!-- 2) 오른쪽: 본문 + 스펙 -->
       <div class="col content-col">
         <div class="breadcrumbs">
-          <!-- ★ 리스트 카드와 스타일 매칭 -->
           <span :class="['pill', typeClassForStyle]">{{ typeKo }}</span>
           <span class="country">
             <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
@@ -540,70 +539,26 @@ const editingId = ref(null); const editText = ref(''); const editError = ref('')
 function startEdit(){} function cancelEdit(){} function saveEdit(){} function deleteReview(){}
 
 /* ========= API 공통 ========= */
-const API_BASE =
-  import.meta.env.VITE_API_BASE ||
-  (import.meta.env.DEV ? 'http://localhost:8080/api/v1'
-                       : 'https://j13e201.p.ssafy.io/api/v1')
+/* 프록시를 타기 위해 상대경로 사용 권장: /api/v1 */
+const API_BASE = '/api/v1'
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem('accessToken')
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-/* ========= 유사 추천 옵션(쿼리 파라미터) ========= */
-const similarOpts = reactive({
-  top_k: 5,
-  use_mmr: false,
-  enforce_same_type: false,
-})
-
 /* ========= 유사 추천 상태 ========= */
 const loadingSimilar = ref(false)
 const similarError = ref('')
 
-/* ========= 유사 추천 호출 ========= */
-async function fetchSimilar(baseWineId) {
-  if (!baseWineId) { wines.value = []; return }
-  loadingSimilar.value = true
-  similarError.value = ''
-  try {
-    const { data } = await axios.get(
-      `${API_BASE}/wine-recommendations/wines/${baseWineId}/similar`,
-      {
-        headers: getAuthHeaders(),
-        params: {
-          top_k: similarOpts.top_k,
-          use_mmr: similarOpts.use_mmr,
-          enforce_same_type: similarOpts.enforce_same_type,
-        },
-        withCredentials: true,
-      }
-    )
-    const items = data?.data?.items ?? []
-    wines.value = items.map(it => ({
-      id: it.wine_id,
-      name: it.name,
-      type: toKoType(it.type),
-      price: it.price ?? 0,
-      rating: Number(it.rating ?? 0),
-      image: it.img_url || '',
-      rank: it.rank,
-      finalScore: it.final_score,
-    }))
-  } catch (e) {
-    console.error('유사 와인 추천 실패:', e?.response?.status, e?.response?.data || e)
-    wines.value = []
-    similarError.value = '비슷한 와인을 불러오지 못했습니다.'
-  } finally {
-    loadingSimilar.value = false
-  }
-}
-
-/* ========= 상세 API 호출 ========= */
+/* ========= 상세 API 호출 (유사 와인 포함) ========= */
 async function fetchWineDetail() {
   if (!wineId.value) return
   loading.value = true
   loadError.value = ''
+  loadingSimilar.value = true
+  similarError.value = ''
+
   try {
     const { data } = await axios.get(`${API_BASE}/wines/${wineId.value}`, {
       headers: getAuthHeaders(),
@@ -614,6 +569,7 @@ async function fetchWineDetail() {
     const w = res?.wine
     if (!w) throw new Error('no wine')
 
+    // 상세 채우기
     wine.id          = w.id
     wine.name        = w.name
     wine.imgUrl      = w.imgUrl || ''
@@ -638,23 +594,34 @@ async function fetchWineDetail() {
     wine.aromas      = Array.isArray(w.notes)    ? w.notes    : []
     wine.foodPairing = Array.isArray(w.pairings) ? w.pairings : []
 
-    // ★ 상세 응답의 similar 사용 ➜ 전용 추천 API 호출
-    fetchSimilar(wine.id)
+    // ★ 이번 스펙: 상세 응답 내 result.similar 사용
+    const similar = Array.isArray(res?.similar) ? res.similar : []
+    wines.value = similar.map(s => ({
+      id: s.id,
+      name: s.name,
+      type: toKoType(s.type),
+      rating: Number(s.expertRating ?? 0),
+      price: s.price ?? 0,
+      image: s.imgUrl || '',
+    }))
+    if (!similar.length) {
+      similarError.value = ''
+    }
+    // 리뷰(있다면)
+    reviews.value = Array.isArray(res?.reviews) ? res.reviews : []
   } catch (e) {
     console.error('와인 상세 API 실패:', e?.response?.status, e?.response?.data || e)
     loadError.value = '와인 정보를 불러오지 못했습니다.'
+    similarError.value = '비슷한 와인을 불러오지 못했습니다.'
+    wines.value = []
   } finally {
     loading.value = false
+    loadingSimilar.value = false
   }
 }
 
 onMounted(fetchWineDetail)
 watch(() => route.params.id, fetchWineDetail)
-
-// 옵션 바뀌면 같은 base_wine으로 재조회
-watch(similarOpts, () => {
-  if (wine.id) fetchSimilar(wine.id)
-}, { deep: true })
 
 /* ========= 병/박스 크기 제어용 ========= */
 const imageBoxW   = ref('380px')
