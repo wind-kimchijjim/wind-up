@@ -356,3 +356,17 @@
   flex-shrink: 0;
   margin-right: 6px; /* 필요시 조절 */
 }
+/* 🔧 left-col 살짝 위로 올리기 */
+.left-col{
+  margin-top: -10px;     /* 기본 데스크톱에서 약간 위로 */
+}
+
+/* 화면이 조금 줄어들면 올리는 정도 완화 */
+@media (max-width: 1200px){
+  .left-col{ margin-top: -6px; }
+}
+
+/* 1열 레이아웃(태블릿 이하)에서는 음수 마진 제거해 겹침 방지 */
+@media (max-width: 1024px){
+  .left-col{ margin-top: 0; }
+}
