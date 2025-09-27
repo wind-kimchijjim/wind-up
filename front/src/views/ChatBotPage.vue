@@ -1,24 +1,38 @@
 <template>
   <div class="chat-page">
     <!-- 1) 좌측: 세션 목록 -->
+    <!-- 사이드바 -->
     <aside class="sidebar">
       <div class="shelf"></div>
 
-      <!-- 새 채팅 버튼 (맨 위) -->
-      <button class="new-chat-btn" @click="newChat">+ 새 채팅</button>
+      <!-- ✅ 로그인 상태 -->
+      <template v-if="auth.isLoggedIn">
+        <button class="new-chat-btn" @click="newChat">+ 새 채팅</button>
+        <ul class="session-list">
+          <li
+            v-for="s in sessions"
+            :key="s.id"
+            :class="{ active: s.id === sessionId }"
+          >
+            <span @click="loadHistory(s.id)" class="session-title">
+              {{ s.title }}
+            </span>
+            <button class="delete-btn" @click.stop="deleteSession(s.id)">
+              <i class="fa-regular fa-trash-can"></i>
+            </button>
+          </li>
+        </ul>
+      </template>
 
-      <!-- 세션 목록 -->
-      <ul class="session-list">
-        <li
-          v-for="s in sessions"
-          :key="s.id"
-          @click="loadHistory(s.id)"
-          :class="{ active: s.id === sessionId }"
-        >
-          {{ s.title }}
-        </li>
-      </ul>
+      <!-- ❌ 비회원 상태 -->
+      <template v-else>
+        <div class="guest-msg">
+          <p>🐹 <br>로그인 하고 <br> 존 햄과의 <br>대화 기록을 남겨보세요!</p>
+          <router-link to="/login" class="login-btn">로그인 하러 가기</router-link>
+        </div>
+      </template>
     </aside>
+
 
     <!-- 2) 가운데: 데코 -->
     <div class="decor-rail" aria-hidden="true">
@@ -118,6 +132,7 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
@@ -130,6 +145,7 @@ import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
 /* 상태 */
+const auth = useAuthStore()
 const messages = ref([])
 const draft = ref('')
 const loading = ref(false)
@@ -246,7 +262,44 @@ watch(messages, scrollToBottom)
 watch(foodLoading, (val) => {
   if (val) scrollToBottom()
 })
+watch(() => auth.isLoggedIn, async (val) => {
+  if (val) {
+    try {
+      // ✅ 서버 세션 목록 불러오기
+      const res = await axios.get("https://j13e201.p.ssafy.io/api/v1/chat/sessions")
+      const serverSessions = res.data.result || []
 
+      // 비회원 모드에서 쓰던 메시지가 있으면 서버에 새 세션 생성
+      if (messages.value.length > 0) {
+        const title = sessions.value[0]?.title || '내 첫 대화'
+        const createRes = await axios.post("https://j13e201.p.ssafy.io/api/v1/chat/sessions", { title })
+        const newId = createRes.data.result.sessionId
+
+        sessionId.value = newId
+        console.log("✅ 비회원 세션 → 회원 세션 전환:", newId)
+      }
+
+      // ✅ 서버 세션을 로컬 세션으로 덮어쓰기
+      sessions.value = serverSessions
+      localStorage.setItem('chatSessions', JSON.stringify(serverSessions))
+    } catch (err) {
+      console.error("❌ 로그인 후 세션 동기화 실패:", err)
+    }
+  }
+})
+watch(() => auth.isLoggedIn, (val) => {
+  if (!val) {
+    // 세션 목록은 유지, UI에서만 숨김
+    sessionId.value = null
+    messages.value = []
+
+    localStorage.removeItem('chatSessionId'
+      
+    )
+    console.log('🚨 로그아웃됨: 비회원 모드로 전환')
+    // 👉 여기서 newChat()도 굳이 안 돌려도 됨
+  }
+})
 
 /* 퀵 태그: draft에 넣고 바로 전송 */
 function useQuick(text) {
@@ -260,7 +313,6 @@ function useQuick(text) {
   nextTick(() => send())
 }
 
-/* ===== 메시지 전송 ===== */
 /* ===== 메시지 전송 ===== */
 async function send() {
   console.log('📩 send() 실행됨')
@@ -389,24 +441,60 @@ async function rateMessage(index, isLike) {
   }
 }
 
-/* 초기 실행 */
+// 세션 삭제
+async function deleteSession(id) {
+  if (!confirm("이 채팅 세션을 정말 삭제하시겠어요?")) return
+
+  try {
+    await axios.delete(`https://j13e201.p.ssafy.io/api/v1/chat/sessions/${id}`, {
+      headers: {
+        Authorization: `Bearer ${auth.accessToken}`, // 로그인 토큰
+      },
+    })
+
+    // 로컬 세션 목록에서 제거
+    sessions.value = sessions.value.filter(s => s.id !== id)
+    localStorage.setItem("chatSessions", JSON.stringify(sessions.value))
+
+    // 현재 열려 있던 세션이면 초기화
+    if (sessionId.value === id) {
+      sessionId.value = null
+      messages.value = []
+      localStorage.removeItem("chatSessionId")
+    }
+
+    console.log("🗑️ 세션 삭제 성공:", id)
+  } catch (err) {
+    console.error("❌ 세션 삭제 실패:", err)
+    alert("세션 삭제에 실패했어요.")
+  }
+}
+
+const firstRun = ref(true)
+// 초기 실행
 onMounted(async () => {
   document.body.style.overflow = 'hidden'
   fetchSessions()
+
   if (sessionId.value) {
     await loadHistory(sessionId.value)
   }
-  
-  // 메인페이지 메시지 처리
+
+  // ✅ 쿼리 파라미터는 최초 1회만 처리
   if (route.query.message) {
-    draft.value = route.query.message
+    const text = route.query.message
 
-    await newChat()
+    // 👇 send() 전에 미리 쿼리 제거 → 뒤로가기/새로고침시 중복 실행 방지
+    router.replace({ path: route.path, query: {} })
+
+    draft.value = text
+    if (!sessionId.value) {
+      await newChat()
+    }
     await send()
-
-    window.history.replaceState({}, '', route.path)
   }
 })
+
 onUnmounted(() => {
   document.body.style.overflow = ''
 })
@@ -744,10 +832,9 @@ onUnmounted(() => {
   font-size: 14px;
   font-family: 'ONEMobileLight', sans-serif;
   transition: background 0.2s, transform 0.1s;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex-shrink: 0;
+  display: flex;                 /* ✅ flex 적용 */
+  align-items: center;           /* 세로 가운데 정렬 */
+  justify-content: space-between;/* 제목 왼쪽 / 아이콘 오른쪽 */
 }
 
 .session-list li:hover {
@@ -776,6 +863,12 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.3);   /* hover 시만 살짝 진하게 */
 }
 
+.session-title {
+  flex: 1;              /* 남는 공간 다 차지해서 제목 밀착 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 새 채팅 버튼 */
 .new-chat-btn {
@@ -799,5 +892,33 @@ onUnmounted(() => {
   transform: translateY(-2px);
 }
 
+.guest-msg {
+  margin-top: 16px;
+  padding: 12px;
+  color: #fff;
+  font-size: 15px;
+}
+.login-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #836969;
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  transition: color 0.2s, transform 0.1s;
+}
 
+.delete-btn:hover {
+  color: #ff6b6b;
+  transform: scale(1.1);
+}
 </style>
