@@ -11,4 +11,5 @@ public interface ChatRedisService {
     public List<ChatMessageDto> getRecentChatHistory(String sessionId, int limit);
     public List<ChatMessageDto> getRecentChatHistoryWithCursor(String sessionId, int cursor, int limit);
     public List<ChatMessageDto> getAllChatHistory(String sessionId);
+    public void deleteChatHistory(String sessionId);
 }
