@@ -95,7 +95,7 @@ public class ChatApiController {
         chatService.updateWineRecommendIsLike(wineRecommendationLikeRequest);
         return new BaseResponse<>();
     }
-    @DeleteMapping("/sessions/{sessionId")
+    @DeleteMapping("/sessions/{sessionId}")
     @Operation(summary ="채팅 세션 삭제")
     public BaseResponse<?> deleteWineRecommendChatSession(
             @PathVariable String sessionId,
