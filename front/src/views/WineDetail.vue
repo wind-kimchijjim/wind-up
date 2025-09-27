@@ -706,7 +706,7 @@ async function fetchReviews(reset = false){
 
     // 두 형태 모두 대응: {status, data:{items}} | {result:{items}}
     const bag = data?.data ?? data?.result ?? data
-    const items = bag?.items ?? []
+    const items = Array.isArray(bag) ? bag : (bag?.items ?? [])
     const mapped = items.map(mapApiReview)
 
     if (reset){
