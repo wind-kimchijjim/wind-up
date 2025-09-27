@@ -449,7 +449,10 @@ onMounted(async () => {
   if (route.query.message) {
     draft.value = route.query.message
 
-    await newChat()
+    if (!sessionId.value) {
+      await newChat()
+    }
+    
     await send()
 
     window.history.replaceState({}, '', route.path)
