@@ -12,10 +12,14 @@
           <li
             v-for="s in sessions"
             :key="s.id"
-            @click="loadHistory(s.id)"
             :class="{ active: s.id === sessionId }"
           >
-            {{ s.title }}
+            <span @click="loadHistory(s.id)" class="session-title">
+              {{ s.title }}
+            </span>
+            <button class="delete-btn" @click.stop="deleteSession(s.id)">
+              <i class="fa-regular fa-trash-can"></i>
+            </button>
           </li>
         </ul>
       </template>
@@ -437,6 +441,35 @@ async function rateMessage(index, isLike) {
   }
 }
 
+// 세션 삭제
+async function deleteSession(id) {
+  if (!confirm("이 채팅 세션을 정말 삭제하시겠어요?")) return
+
+  try {
+    await axios.delete(`https://j13e201.p.ssafy.io/api/v1/chat/sessions/${id}`, {
+      headers: {
+        Authorization: `Bearer ${auth.accessToken}`, // 로그인 토큰
+      },
+    })
+
+    // 로컬 세션 목록에서 제거
+    sessions.value = sessions.value.filter(s => s.id !== id)
+    localStorage.setItem("chatSessions", JSON.stringify(sessions.value))
+
+    // 현재 열려 있던 세션이면 초기화
+    if (sessionId.value === id) {
+      sessionId.value = null
+      messages.value = []
+      localStorage.removeItem("chatSessionId")
+    }
+
+    console.log("🗑️ 세션 삭제 성공:", id)
+  } catch (err) {
+    console.error("❌ 세션 삭제 실패:", err)
+    alert("세션 삭제에 실패했어요.")
+  }
+}
+
 const firstRun = ref(true)
 // 초기 실행
 onMounted(async () => {
@@ -799,10 +832,9 @@ onUnmounted(() => {
   font-size: 14px;
   font-family: 'ONEMobileLight', sans-serif;
   transition: background 0.2s, transform 0.1s;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex-shrink: 0;
+  display: flex;                 /* ✅ flex 적용 */
+  align-items: center;           /* 세로 가운데 정렬 */
+  justify-content: space-between;/* 제목 왼쪽 / 아이콘 오른쪽 */
 }
 
 .session-list li:hover {
@@ -831,6 +863,12 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.3);   /* hover 시만 살짝 진하게 */
 }
 
+.session-title {
+  flex: 1;              /* 남는 공간 다 차지해서 제목 밀착 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 새 채팅 버튼 */
 .new-chat-btn {
@@ -868,5 +906,19 @@ onUnmounted(() => {
   color: #fff;
   border-radius: 6px;
   text-decoration: none;
+}
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  transition: color 0.2s, transform 0.1s;
+}
+
+.delete-btn:hover {
+  color: #ff6b6b;
+  transform: scale(1.1);
 }
 </style>
