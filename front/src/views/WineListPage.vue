@@ -47,6 +47,7 @@
         </section>
         <section class="filter-group">
           <h3>맛</h3>
+          <div style="font-size:0.85rem; color:#888; margin-top:-0.7rem; margin-bottom:1.5rem;">선택한 단계 이하의 와인을 모두 보여줍니다</div>
           <div class="taste-group">
             <div>
               <span>당도</span>
