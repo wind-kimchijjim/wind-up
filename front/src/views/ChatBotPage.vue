@@ -133,7 +133,7 @@
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
 import WineCard from '@/components/WineCard.vue'
@@ -153,6 +153,7 @@ const foodLoading = ref(false)
 const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세션 로컬스토리지 저장
 const sessions = ref([])
 const route = useRoute()  
+const router = useRouter()
 
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
