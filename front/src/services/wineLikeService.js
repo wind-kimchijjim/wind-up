@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL = ''  // Vite의 프록시를 사용하므로 기본 URL은 비워둡니다
+const API_BASE_URL = '' // Vite의 프록시를 사용하므로 기본 URL은 비워둡니다
 
 // 와인 좋아요 추가
 export const likeWine = async (wineId) => {
@@ -10,11 +10,15 @@ export const likeWine = async (wineId) => {
       throw new Error('로그인이 필요합니다.')
     }
 
-    const response = await axios.post(`${API_BASE_URL}/api/v1/wines/${wineId}/likes`, {}, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    })
+    const response = await axios.post(
+      `${API_BASE_URL}/api/v1/wines/${wineId}/likes`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    )
 
     return response.data
   } catch (error) {
@@ -33,8 +37,8 @@ export const unlikeWine = async (wineId) => {
 
     const response = await axios.delete(`${API_BASE_URL}/api/v1/wines/${wineId}/likes`, {
       headers: {
-        Authorization: `Bearer ${token}`
-      }
+        Authorization: `Bearer ${token}`,
+      },
     })
 
     return response.data
@@ -54,8 +58,8 @@ export const getLikedWines = async () => {
 
     const response = await axios.get(`${API_BASE_URL}/api/v1/users/me/wines/likes`, {
       headers: {
-        Authorization: `Bearer ${token}`
-      }
+        Authorization: `Bearer ${token}`,
+      },
     })
 
     return response.data

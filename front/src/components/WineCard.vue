@@ -9,10 +9,10 @@
         <div class="pill" :class="pillClass">{{ displayType }}</div>
       </div>
 
-      <!-- 이름 + 빈티지 -->
+            <!-- AFTER -->
       <div class="row name-row">
         <h4 class="name">{{ name }}</h4>
-        <span v-if="vintage" class="vintage">({{ vintage }})</span>
+        <span v-if="hasVintage" class="vintage">({{ displayVintage }})</span>
       </div>
 
       <!-- 국가 정보 -->
@@ -52,6 +52,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+// props에 Number도 허용해 주세요 (API가 숫자로 줄 수 있음)
 const props = defineProps({
   id:         { type: [String, Number], required: true },
   name:       { type: String, required: true },
@@ -59,12 +60,21 @@ const props = defineProps({
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
   imgUrl:     { type: String, default: '' },
-  vintage:    { type: String, default: '' },
+  vintage:    { type: [String, Number], default: null },
   country:    { type: String, default: '' },
   countryImage: { type: String, default: '' },
   clickable:  { type: Boolean, default: false },
   showButton: { type: Boolean, default: true },
 })
+
+// 추가: 빈티지 표시용 계산값
+ const hasVintage = computed(() => {
+   const v = props.vintage
+   return !(v === null || v === undefined || String(v).trim() === '')
+ })
+ const displayVintage = computed(() =>
+   hasVintage.value ? String(props.vintage).trim() : ''
+ )
 
 const emit = defineEmits(['detail', 'click', 'food-pairing'])
 const router = useRouter()
