@@ -39,7 +39,7 @@
           <span :class="['pill', typeClassForStyle]">{{ typeKo }}</span>
           <span class="country">
             <img v-if="countryImage" :src="countryImage" alt="" class="country-flag" />
-            {{ wine.country }}<template v-if="wine.region"> ({{ wine.region }})</template>
+            <span class="country-text">{{ wine.country }}</span>
           </span>
         </div>
 
@@ -48,12 +48,9 @@
         <!-- 메타 한 줄 -->
         <p class="meta bleed">
           {{ wine.winery || 'Unknown Winery' }}
-          <template v-if="wine.region || wine.country">
-            · {{ [wine.region, wine.country].filter(Boolean).join(', ') }}
-          </template>
+          <template v-if="wine.country"> · {{ wine.country }}</template>
           <template v-if="wine.vintage"> · {{ wine.vintage }}</template>
         </p>
-
         <!-- 상단 별점 -->
         <div class="rating-row" :class="{ 'is-empty': !hasScore }">
           <div class="stars">
@@ -171,7 +168,7 @@
             <option value="rating_desc">평점 높은 순</option>
             <option value="rating_asc">평점 낮은 순</option>
           </select>
-          <button class="btn" type="button" @click.stop.prevent="openModal" :disabled="!!myReviewId" >Write a Review</button>
+          <button class="btn" type="button" @click.stop.prevent="openModal" :disabled="!!myReviewId">Write a Review</button>
         </div>
       </div>
 
@@ -183,7 +180,7 @@
             </div>
             <span class="name">{{ r.author }}</span>
 
-            <div class="review-actions">
+            <div class="review-actions" v-if="r.mine">
               <button class="icon-btn" type="button" @click="startEdit(r)">수정</button>
               <button class="icon-btn danger" type="button" @click="deleteReview(r.id)">삭제</button>
             </div>
@@ -204,12 +201,11 @@
             ></textarea>
 
             <div class="edit-help">
-              <span :class="['counter', { invalid: editText.length < MIN_LEN || editText.length > MAX_LEN }]">
+              <span :class="['counter', { invalid: editText.length > MAX_LEN }]">
                 {{ editText.length }} / {{ MAX_LEN }}
               </span>
-              <span class="hint">최소 {{ MIN_LEN }}자 이상, 최대 {{ MAX_LEN }}자</span>
+              <span class="hint">최대 {{ MAX_LEN }}자</span>
             </div>
-
             <p v-if="editError" class="error-msg">{{ editError }}</p>
 
             <div class="edit-actions">
@@ -272,22 +268,21 @@
               v-model.trim="reviewText"
               :maxlength="MAX_LEN"
               rows="5"
-              placeholder="리뷰를 입력해주세요 (최소 20자)."
+              placeholder="리뷰를 입력해주세요 (최대 2000자)."
             ></textarea>
 
             <div class="field-help">
-              <span :class="['counter', { invalid: reviewText.length < MIN_LEN || reviewText.length > MAX_LEN }]">
+              <span :class="['counter', { invalid: reviewText.length > MAX_LEN }]">
                 {{ reviewText.length }} / {{ MAX_LEN }}
               </span>
-              <span class="hint">최소 {{ MIN_LEN }}자 이상, 최대 {{ MAX_LEN }}자</span>
+              <span class="hint">최대 {{ MAX_LEN }}자</span>
             </div>
-
             <p v-if="errorMsg" class="error-msg">{{ errorMsg }}</p>
           </div>
 
           <div class="modal-footer">
             <button class="btn ghost" type="button" @click="closeModal">취소</button>
-            <button class="btn" type="submit" :disabled="!canSubmit" :title="!canSubmit ? '별점 + 최소 20자 리뷰가 필요해요' : ''">
+            <button class="btn" type="submit" :disabled="!canSubmit" :title="!canSubmit ? '별점과 리뷰(최대 2000자)가 필요해요' : ''">
               등록
             </button>
           </div>
@@ -304,6 +299,7 @@ import axios from 'axios'
 import wineImage from '@/assets/chat_bot/sample.png'
 import WineCard from '@/components/WineCard.vue'
 import { getCountryImagePath } from '@/utils/countryUtils.js'
+import { mapCountryFromAPI } from '@/services/wineService'
 
 /* ========= 라우트 & 상태 ========= */
 const route = useRoute()
@@ -325,6 +321,7 @@ const wine = reactive({
   foodPairing: [],
   abv: null,
   country: '',
+  countryEn: '',   // 국기 이미지용 원본(영어)
   region: '',
   grapes: '',
   vintage: null,
@@ -333,9 +330,9 @@ const wine = reactive({
   winery: '',
 })
 
-// 국기 이미지
+// 국기 이미지 (영어 원본으로 찾음)
 const countryImage = computed(() => {
-  const c = wine.country || ''
+  const c = wine.countryEn || wine.country || ''
   if (!c) return null
   return getCountryImagePath(c)
 })
@@ -354,6 +351,26 @@ const typeKo = computed(() => toKoType(wine?.type))
 const typeClassForStyle = computed(() => typeKo.value || '')
 
 /* ========= 좋아요 ========= */
+// 좋아요 로컬 반영 + 브로드캐스트 (다른 페이지는 수정 안 해도 무해)
+function applyLike(next) {
+  const v = !!next
+  liked.value = v
+  wine.liked = v
+
+  // 선택: 필요하면 나중에 활용 가능(다른 탭/페이지에서도 storage 이벤트 발생)
+  try {
+    localStorage.setItem(
+      `wine-like:${wine.id}`,
+      JSON.stringify({ id: wine.id, liked: v, ts: Date.now() })
+    )
+  } catch {}
+
+  // 선택: 앱 전역에 커스텀 이벤트 브로드캐스트(듣는 쪽이 없으면 그냥 무시됨)
+  window.dispatchEvent(new CustomEvent('wine-like-changed', {
+    detail: { id: wine.id, liked: v }
+  }))
+}
+
 const liked = ref(false)
 watch(() => wine.liked, (v) => { if (v !== undefined) liked.value = v }, { immediate: true })
 
@@ -361,16 +378,25 @@ async function toggleLike() {
   try {
     const token = localStorage.getItem('accessToken')
     if (!token) { alert('로그인이 필요합니다.'); return }
-    const { likeWine, unlikeWine } = await import('@/services/wineLikeService.js')
+
     const next = !liked.value
-    if (next) await likeWine(wine.id); else await unlikeWine(wine.id)
-    liked.value = next
-    wine.liked = next
+    const prev = liked.value
+
+    // 1) UI 먼저 반영(낙관적)
+    applyLike(next)
+
+    // 2) 서버 반영
+    const { likeWine, unlikeWine } = await import('@/services/wineLikeService.js')
+    if (next) await likeWine(wine.id)
+    else      await unlikeWine(wine.id)
   } catch (e) {
+    // 3) 실패 시 롤백
     console.error('좋아요 처리 실패:', e)
+    applyLike(!liked.value)
     alert('좋아요 처리에 실패했습니다.')
   }
 }
+
 // 내 리뷰 id/객체
 const myReview = computed(() => reviews.value.find(r => r.mine) || null)
 const myReviewId = computed(() => myReview.value?.id ?? null)
@@ -422,7 +448,7 @@ const AROMA_ICON_MAP = {
   '스파이스': new URL('@/assets/detail/aromas/스파이스.png', import.meta.url).href,
   '나무 열매 향': new URL('@/assets/detail/aromas/나무열매향.png', import.meta.url).href,
   '열대 과일 향': new URL('@/assets/detail/aromas/열대과일향.png', import.meta.url).href,
-  '채소 향': new URL('@/assets/detail/aromas/채소향.png', import.meta.url).href,
+  '채소향': new URL('@/assets/detail/aromas/채소향.png', import.meta.url).href,
   '발효 향': new URL('@/assets/detail/aromas/발효향.png', import.meta.url).href,
 }
 const PAIRING_ICON_MAP = {
@@ -432,7 +458,7 @@ const PAIRING_ICON_MAP = {
   '소고기': new URL('@/assets/detail/pairings/소고기.png', import.meta.url).href,
   '블루 치즈': new URL('@/assets/detail/pairings/블루치즈.png', import.meta.url).href,
   '훈제육': new URL('@/assets/detail/pairings/훈제육.png', import.meta.url).href,
-  '과일디저트': new URL('@/assets/detail/pairings/과일디저트.png', import.meta.url).href,
+  '과일 디저트': new URL('@/assets/detail/pairings/과일디저트.png', import.meta.url).href,
   '사슴': new URL('@/assets/detail/pairings/사슴.png', import.meta.url).href,
   '산양유 치즈': new URL('@/assets/detail/pairings/산양유치즈.png', import.meta.url).href,
   '양고기': new URL('@/assets/detail/pairings/양고기.png', import.meta.url).href,
@@ -447,7 +473,7 @@ const PAIRING_ICON_MAP = {
   '갑각류': new URL('@/assets/detail/pairings/갑각류.png', import.meta.url).href,
   '매운 음식': new URL('@/assets/detail/pairings/매운음식.png', import.meta.url).href,
   '달콤한 디저트': new URL('@/assets/detail/pairings/달콤한디저트.png', import.meta.url).href,
-  '송아지고기': new URL('@/assets/detail/pairings/송아지고기.png', import.meta.url).href,
+  '송아지 고기': new URL('@/assets/detail/pairings/송아지고기.png', import.meta.url).href,
   '채식 요리': new URL('@/assets/detail/pairings/채식요리.png', import.meta.url).href,
 }
 
@@ -567,14 +593,15 @@ async function fetchWineDetail() {
     wine.price       = w.price ?? 0
     wine.description = w.description ?? ''
     wine.abv         = w.abv ?? null
-    wine.country     = w.country || ''
-    wine.region      = w.region || ''
+    wine.countryEn   = w.country || ''                    // 영어 원본 보관
+    wine.country     = mapCountryFromAPI(w.country) || '' // 화면용 한글로 매핑
+    wine.region      = w.region || ''                     // 값은 유지(표시는 안 함)
     wine.grapes      = w.grapes || ''
     wine.vintage     = w.vintage ?? null
     wine.type        = w.type || ''
     wine.liked       = !!w.liked
     wine.winery      = w.winery || ''
-
+    applyLike(!!w.liked)
     wine.features = {
       당도:  Math.max(1, Math.min(5, Math.round((Number(w.sweet)  || 0) / 20))),
       산도:  Math.max(1, Math.min(5, Math.round((Number(w.acidic) || 0) / 20))),
@@ -634,7 +661,7 @@ async function hydrateSimilar () {
         if (!dw) return
         wines.value[idx] = {
           ...wines.value[idx],
-          vintage: wines.value[idx].vintage || (dw.vintage == null ? 'NV' : String(dw.vintage)),
+          vintage: (wines.value[idx].vintage ?? (dw.vintage == null ? null : String(dw.vintage))),
           imgUrl: wines.value[idx].imgUrl || dw.imgUrl || '',
           type: wines.value[idx].type || toKoType(dw.type),
           price: wines.value[idx].price ?? dw.price ?? 0,
@@ -647,10 +674,10 @@ async function hydrateSimilar () {
 
 /* ========= 리뷰 ========== */
 const REV_LIMIT = 10
-const sortBy = ref('latest')              // latest | rating_desc | rating_asc
-const reviews = ref([])                   // 렌더 배열
-const nextCursor = ref(null)              // 서버 커서
-const hasNext = ref(false)                // 다음 페이지 여부
+const sortBy = ref('latest') // UI: latest | rating_desc | rating_asc
+const reviews = ref([])      // 렌더 배열
+const nextCursor = ref(null) // 서버 커서
+const hasNext = ref(false)   // 다음 페이지 여부
 
 // 작성 모달 상태
 const showModal = ref(false)
@@ -658,7 +685,6 @@ const rating = ref(0)
 const hoverRating = ref(0)
 const reviewText = ref('')
 const errorMsg = ref('')
-const MIN_LEN = 20
 const MAX_LEN = 2000
 
 // 인라인 수정 상태
@@ -666,54 +692,54 @@ const editingId = ref(null)
 const editText = ref('')
 const editError = ref('')
 
-const mapSort = computed(() => {
-  switch (sortBy.value) {
-    case 'rating_desc': return 'rating,desc'
-    case 'rating_asc':  return 'rating,asc'
-    default:            return 'createdAt,desc'
-  }
-})
+/* ① UI 값 → 서버 파라미터 매핑 */
+const SORT_UI_TO_PARAM = {
+  latest: 'createdAt,desc',
+  rating_desc: 'rating,desc',
+  rating_asc: 'rating,asc',
+  helpful_desc: 'helpfulCount,desc',
+}
+const mapSort = computed(() => SORT_UI_TO_PARAM[sortBy.value] ?? 'createdAt,desc')
 
+/* ② 응답 매핑 (정렬용 키 포함) */
 function mapApiReview(item){
-  const id = item?.reviewId ?? item?.id
-  const author = item?.user?.nickname ?? item?.author ?? '익명'
-  const created = item?.createdAt ?? item?.updatedAt ?? null
-  const date = created ? new Date(created).toLocaleDateString('ko-KR') : ''
+  const createdISO = item?.createdAt ?? item?.updatedAt ?? null
   return {
-    id,
-    author,
+    id: item?.reviewId ?? item?.id,
+    author: item?.user?.nickname ?? item?.author ?? '익명',
     rating: Number(item?.rating ?? 0),
     content: item?.content ?? '',
-    date,
+    date: createdISO ? new Date(createdISO).toLocaleDateString('ko-KR') : '',
+    createdTs: createdISO ? Date.parse(createdISO) : 0,
+    helpfulCount: Number(item?.helpfulCount ?? 0),
     mine: !!item?.mine
   }
 }
 
+/* ③ 페치 & 정렬(누적 후 한 번만) */
 async function fetchReviews(reset = false){
   try{
     const headers = getAuthHeaders()
-    const params = {
-      limit: REV_LIMIT,
-      sort: mapSort.value,
-    }
+    const params = { limit: REV_LIMIT, sort: mapSort.value }
     if (!reset && nextCursor.value) params.cursor = nextCursor.value
 
     const { data } = await axios.get(`${API_BASE}/wines/${wineId.value}/reviews`, {
-      headers,
-      params,
-      withCredentials: true,
+      headers, params, withCredentials: true,
     })
 
-    // 두 형태 모두 대응: {status, data:{items}} | {result:{items}}
     const bag = data?.data ?? data?.result ?? data
     const items = Array.isArray(bag) ? bag : (bag?.items ?? [])
     const mapped = items.map(mapApiReview)
 
-    if (reset){
-      reviews.value = mapped
-    } else {
-      reviews.value = reviews.value.concat(mapped)
+    const combined = reset ? mapped : reviews.value.concat(mapped)
+
+    switch (mapSort.value) {
+      case 'rating,desc':       combined.sort((a,b) => b.rating - a.rating); break
+      case 'rating,asc':        combined.sort((a,b) => a.rating - b.rating); break
+      case 'helpfulCount,desc': combined.sort((a,b) => b.helpfulCount - a.helpfulCount); break
+      default: /* createdAt,desc */ combined.sort((a,b) => b.createdTs - a.createdTs)
     }
+    reviews.value = combined
 
     nextCursor.value = bag?.nextCursor ?? null
     hasNext.value = !!bag?.hasNext
@@ -738,7 +764,7 @@ function openModal(){
   const token = localStorage.getItem('accessToken')
   if (!token){ alert('로그인이 필요합니다.'); return }
 
-    // ✅ 이미 작성한 리뷰가 있으면 모달 대신 인라인 수정으로 전환
+  // 이미 작성한 리뷰가 있으면 모달 대신 인라인 수정으로 전환
   const mine = myReview.value
   if (mine){
     startEdit(mine)
@@ -759,9 +785,9 @@ function closeModal(){
 const reviewTextTrim = computed(() => reviewText.value.trim())
 const canSubmit = computed(() =>
   rating.value >= 1 && rating.value <= 5 &&
-  reviewTextTrim.value.length >= MIN_LEN &&
   reviewTextTrim.value.length <= MAX_LEN
 )
+
 
 // 별점(모달) 인터랙션 – 정수만 지원
 function fillPercent(i){
@@ -780,7 +806,6 @@ async function submitReview(){
     if (!canSubmit.value) return
 
     const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
-    // 서버가 정수 1~5를 기대할 수 있으니 안전하게 정수로 보냄
     const ratingInt = Math.max(1, Math.min(5, Math.round(Number(rating.value || 0))))
     const body = { rating: ratingInt, content: reviewText.value.trim() }
 
@@ -789,20 +814,10 @@ async function submitReview(){
     })
 
     const result = data?.result ?? data?.data ?? data
-    if (result){
-      const created = {
-        id: result.id ?? result.reviewId,
-        author: result.author ?? '나',
-        rating: Number(result.rating ?? ratingInt),
-        content: result.content ?? body.content,
-        date: (result.createdAt
-          ? new Date(result.createdAt).toLocaleDateString('ko-KR')
-          : new Date().toLocaleDateString('ko-KR')),
-        mine: true
-      }
-      reviews.value = [created, ...reviews.value]
+    if (result){ /* 서버 성공이면 목록 재조회로 동기화 */
+      closeModal()
     }
-    closeModal()
+    await fetchReviews(true)
   } catch(e){
     const st = e?.response?.status
     if (st === 409) {
@@ -812,7 +827,6 @@ async function submitReview(){
     errorMsg.value = e?.response?.data?.message || '리뷰 등록 중 오류가 발생했습니다.'
   }
 }
-
 
 // 인라인 수정
 function startEdit(r){
@@ -828,44 +842,45 @@ function cancelEdit(){
 async function saveEdit(id){
   try{
     editError.value = ''
-    if (editText.value.length < MIN_LEN || editText.value.length > MAX_LEN){
-      editError.value = `본문은 ${MIN_LEN}~${MAX_LEN}자 입니다.`
+    if (editText.value.length > MAX_LEN){
+      editError.value = `본문은 최대 ${MAX_LEN}자 입니다.`
       return
     }
-    const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
-    // 수정은 내용만!
-    const body = { content: editText.value.trim() }
+    const mine = reviews.value.find(r => r.id === id)
+    if (!mine || !mine.mine){
+      editError.value = '내 리뷰만 수정할 수 있어요.'
+      return
+    }
 
-    const { data } = await axios.patch(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, body, {
+    const headers = { ...getAuthHeaders(), 'Content-Type':'application/json' }
+    const body = {
+      rating: Math.max(1, Math.min(5, Math.round(Number(mine.rating || 5)))),
+      content: editText.value.trim()
+    }
+
+    await axios.put(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, body, {
       headers, withCredentials: true
     })
 
-    const result = data?.result ?? data?.data ?? null
-    const idx = reviews.value.findIndex(r => r.id === id)
-    if (idx !== -1){
-      reviews.value[idx] = {
-        ...reviews.value[idx],
-        content: result?.content ?? body.content,
-        rating: result?.rating != null ? Number(result.rating) : reviews.value[idx].rating,
-        date: result?.createdAt
-          ? new Date(result.createdAt).toLocaleDateString('ko-KR')
-          : reviews.value[idx].date
-      }
-    }
     cancelEdit()
+    await fetchReviews(true)
   }catch(e){
     editError.value = e?.response?.data?.message || '수정 중 오류가 발생했습니다.'
   }
 }
 
-
 async function deleteReview(id){
   try{
+    const mine = reviews.value.find(r => r.id === id)
+    if (!mine || !mine.mine){
+      alert('내 리뷰만 삭제할 수 있어요.')
+      return
+    }
     const headers = getAuthHeaders()
     await axios.delete(`${API_BASE}/wines/${wineId.value}/reviews/${id}`, {
       headers, withCredentials: true
     })
-    reviews.value = reviews.value.filter(r => r.id !== id)
+    await fetchReviews(true)
   }catch(e){
     alert(e?.response?.data?.message || '삭제 중 오류가 발생했습니다.')
   }
@@ -882,6 +897,28 @@ const bottleMaxW  = ref('160px')
 </script>
 
 <style scoped>
+
+/* === Cafe24 폰트 등록 (이름은 깔끔하게 정리해서 사용) === */
+@font-face {
+  font-family: 'Cafe24Classictype';
+  src: url('@/assets/fonts/Cafe24Classictype-v1.1.woff2') format('woff2'),
+       url('@/assets/fonts/Cafe24Classictype-v1.1.woff')  format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* (원한다면 다른 폰트도 선언해 두고 교체해 사용 가능)
+@font-face {
+  font-family: 'Cafe24OhsquareAir';
+  src: url('@/assets/fonts/Cafe24OhsquareAir-v2.0.woff2') format('woff2'),
+       url('@/assets/fonts/Cafe24OhsquareAir-v2.0.woff')  format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+*/
+
 :root {
   --imageBoxW: 380px;
   --imageBoxH: 560px;
@@ -903,15 +940,12 @@ const bottleMaxW  = ref('160px')
   box-sizing:border-box;
   border-radius:16px;
   box-shadow:0 4px 12px rgba(0,0,0,.08);
-
   width: var(--imageBoxW);
   min-width: var(--imageBoxW);
   height: var(--imageBoxH);
   display:flex; align-items:center; justify-content:center;
-
   margin-left: var(--imageShiftX);
   flex: 0 0 var(--imageBoxW);
-
   position: relative;
 }
 .image-box img{ max-width:100%; max-height:100%; object-fit:contain; display:block; }
@@ -920,25 +954,34 @@ const bottleMaxW  = ref('160px')
 /* 본문 상단 */
 .content-col { margin-left: 0px; }
 .breadcrumbs { display: flex; gap: 10px; color: #000; margin-bottom: 0px; }
-
+.breadcrumbs .country{ font-weight: 600; }  /* 원하는 값(400~900) */
 .pill{
   display:inline-block;
-  padding:2px 10px;
+  padding: 6px 10px 0;   /* ⬅ 위쪽 여백↑, 아래쪽 여백↓ */
+  line-height: 1; 
   border-radius:12px;
   font-size:0.9rem;
-  font-weight:700;
+  font-weight:600;
   line-height:1;
   border:1.5px solid transparent;
   letter-spacing:-1px;
   font-family: 'ONEMobileOTFRegular', sans-serif;
 }
-.pill.red, .pill.레드 { background:#a80000; color:#fff; border-color:#a80000; }
-.pill.white, .pill.화이트 { background:#fff; color:#222; border-color:#eee; }
-.pill.rose, .pill.로제 { background:#ffc6c6; color:#222; border-color:#ffc6c6; }
-.pill.sparkling, .pill.스파클링 { background:#ffeccc; color:#222; border-color:#ffeccc; }
-.pill.dessert, .pill.디저트 { background:#43a2e4; color:#fff; border-color:#43a2e4; }
-.pill.fortified, .pill.주정강화 { background:#232e7a; color:#fff; border-color:#232e7a; }
+.pill.red, .pill.레드 { background:#b71c1c;; color:#fff; }
+.pill.white, .pill.화이트 { background: #fffcef; color:#000; }
+.pill.rose, .pill.로제 { background:#f1869d; color:#ffffff;  }
+.pill.sparkling, .pill.스파클링 { background:#0b5c7d; color:#ffffff;  }
+.pill.dessert, .pill.디저트 { background:#856e60; color:#fff; }
+.pill.fortified, .pill.주정강화 { background:#5b2c6f; color:#fff;}
 
+
+.pill-red   { background: #b71c1c; }
+.pill-white { background: #fffcef; color:#000; }
+.pill-spark { background: #0b5c7d; }
+.pill-rose  { background: #f1869d; }
+.pill-dessert { background: #856e60; }
+.pill-fortified { background: #5b2c6f; }
+.pill-default { background: #999; }
 .title { font-size: 32px; font-weight: 800; margin: 4px 0 8px; }
 
 /* 상단 별점 */
@@ -1067,7 +1110,17 @@ const bottleMaxW  = ref('160px')
 .reviews-actions select{ height: 36px; border-radius: 8px; border: 1px solid #e5e2db; padding: 0 10px; background: #fff; }
 .btn{ height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #1d1d1f; background: #1d1d1f; color: #fff; font-weight: 600; cursor: pointer; }
 .btn:disabled{ opacity: .4; cursor: not-allowed; }
-.btn.ghost{ background: #fff; color: #1d1df; border-color: #d8d4cc; }
+.btn.ghost{
+  background:#fff;
+  color:#1d1d1d;
+  border:1px solid #d8d4cc;
+}
+.btn.ghost:hover{ background:#f8f8f8; border-color:#cfc9bf; }
+.btn.ghost:active{ background:#f0f0f0; }
+.btn.ghost:focus-visible{
+  outline:2px solid #1d1dff33;
+  outline-offset:2px;
+}
 
 .review-list{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .review-card{ background: #fff; border: 1px solid #efe9df; border-radius: 14px; padding: 16px; }
@@ -1132,7 +1185,7 @@ const bottleMaxW  = ref('160px')
 .wine-page .features-row .feature .dots > .dot.active:nth-child(5){ background: rgba(208,107,99,1) !important; }
 
 /* 국기/국가 */
-.country-flag{ width: 25px; height: 17px; object-fit: cover; flex-shrink: 0; margin-right: 6px; }
+.country-flag{ width: 25px; height: 17px; object-fit: cover; flex-shrink: 0; margin-right: 6px; margin-bottom:}
 
 /* 하트 버튼 */
 .like-btn.detail{
@@ -1194,4 +1247,206 @@ const bottleMaxW  = ref('160px')
 @media (max-width:768px){
   .left-col .icon-section .icon-grid{ grid-template-columns: repeat(2, 1fr); }
 }
+/* 기존 .breadcrumbs 정의를 이렇게 수정 */
+.breadcrumbs{
+  display:flex;
+  gap:10px;
+  color:#000;
+  margin-bottom:0;
+  align-items:center;       /* ✅ 추가: 행 안의 아이템(필/국가)을 세로 중앙 정렬 */
+}
+
+/* ✅ 추가: 국기+국가 텍스트를 한 줄 중앙 정렬 */
+.breadcrumbs .country{
+  display:inline-flex;      /* inline 유지 + flex 배치 */
+  align-items:center;       /* 세로 중앙 */
+  gap:6px;                  /* 국기와 텍스트 간격 */
+  line-height:1;            /* 줄높이로 인한 들뜸 방지 */
+  /* 필요시 두께 조절 */
+  /* font-weight: 700;  원하는 굵기로 조절 */
+}
+
+/* ✅ 추가/수정: 국기 기본값 정리(베이스라인 영향 제거) */
+.country-flag{
+  display:block;            /* 인라인 이미지의 베이스라인 제거 */
+  width:25px;
+  height:17px;
+  object-fit:cover;
+  margin-right:0;
+  /* 여전히 미세하게 떠 보이면 아래 1px 정도만 보정
+  transform: translateY(1px);
+  */
+}
+
+/* 본문 상단 */
+.content-col { margin-left: 0px; }
+
+/* 🔧 정렬/간격 한 번에 정리 */
+.breadcrumbs{
+  display:flex;
+  gap:13px;
+  color:#000;
+  margin-bottom:0;
+  align-items:center;              /* 행 세로 중앙 정렬 */
+}
+
+/* 국기 + 텍스트 묶음 */
+.breadcrumbs .country{
+  display:inline-flex;
+  align-items:center;              /* 세로 중앙 */
+  gap:10px;
+  line-height:1;                   /* 들뜸 방지 */
+}
+
+/* 국기 아이콘 */
+.country-flag{
+  display:block;                   /* 인라인 이미지 베이스라인 영향 제거 */
+  width:25px;
+  height:17px;
+  object-fit:cover;
+  flex-shrink:0;
+  margin-right:0;
+}
+
+/* ✅ 텍스트만 살짝 위로 올리기 */
+.country-text{
+  position:relative;
+  top:-1px;                        /* -1~-2px 사이로 취향껏 */
+  /* 글자 두께 조절 원하면 아래 주석 해제 */
+  /* font-weight:600; */
+}
+/* 왼쪽 아이콘 묶음 전체를 위로 당김 */
+.left-col{
+  margin-top: -20px;   /* 취향에 따라 -10 ~ -18px 사이로 조절 */
+}
+@media (max-width: 1200px){
+  .left-col{ margin-top: -10px; }
+}
+@media (max-width: 1024px){
+  .left-col{ margin-top: -8px; }  /* 모바일/태블릿은 당김 정도 완화 */
+}
+
+/* 아로마/음식 라벨 글자 굵기 */
+.left-col .icon-section .ico-title{
+  font-weight: 600;        /* 원하는 굵기: 500~800 사이로 조절 */
+  /* 선택 사항 */
+  /* font-family: 'ONEMobileOTF', sans-serif; */
+  /* color: #1f1f1f; */
+}
+
+/* (선택) 라벨 보조설명 텍스트는 얇게 */
+.left-col .icon-section .ico-desc{
+  font-weight: 400;
+  color: #666;
+}
+/* ===== 모달 스타일 폴리시(이쁘게) ===== */
+.modal-overlay{
+  backdrop-filter: blur(2px);
+}
+
+.modal-card{
+  border: 1px solid #efe9df;
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  overflow: hidden; /* 둥근 모서리에 맞게 */
+}
+
+/* 상단 고정 + 은은한 배경 */
+.modal-header{
+  position: sticky; top: 0; z-index: 1;
+  padding: 14px 18px;
+  background: linear-gradient(180deg,#fff,#f9f6f1);
+  border-bottom: 1px solid #f1ede6;
+}
+.modal-header h3{
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+
+/* 닫기 버튼 */
+.modal-close{
+  width: 32px; height: 32px;
+  border-radius: 999px;
+  background: #faf8f2;
+  border: 1px solid #eee5d8;
+  display: grid; place-items: center;
+  font-size: 18px;
+  transition: transform .12s ease, background .12s ease, box-shadow .12s ease;
+}
+.modal-close:hover{
+  transform: translateY(-1px);
+  background: #f3efe7;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+.modal-body{ gap: 12px; }
+.rating-label{ color:#6b5c45; font-weight:700; font-size:14px; }
+
+/* 별점 버튼 미세 인터랙션 */
+.star-btn{ transition: transform .08s ease; }
+.star-btn:hover{ transform: scale(1.06); }
+.star-base{ color:#e2dfd8; }
+.star-fill{ color:#e2a400; }
+
+/* 텍스트 영역 강화 */
+.review-textarea{
+  border-radius: 12px;
+  border: 1px solid #e9e4da;
+  background: #fffdf8;
+  transition: box-shadow .12s ease, border-color .12s ease;
+}
+.review-textarea:focus{
+  border-color: #d6cbbc;
+  box-shadow: 0 0 0 4px rgb(214 203 188 / .25);
+}
+
+/* ===== 카운터/힌트 글자 작게 ===== */
+.field-help{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top: 6px;
+  font-size: 12px;          /* 전체 작게 */
+  color:#7c766c;
+}
+.field-help .counter{
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.field-help .counter.invalid{ color:#b44a43; }
+.field-help .hint{
+  font-size: 11px;          /* 힌트는 더 작게 */
+  color:#9e978c;
+}
+
+/* (옵션) 인라인 수정 영역도 살짝 축소 */
+.edit-help{ font-size: 12px; color:#7c766c; }
+.edit-help .hint{ font-size: 11px; color:#9e978c; }
+
+/* 플레이스홀더 스타일 */
+.review-textarea::placeholder,
+.review-edit-textarea::placeholder{
+  font-family: 'ONEMobileOTF', sans-serif; /* 사용 폰트 맞추기 */
+  font-weight: 500;       /* 살짝 굵게 */
+  font-style: italic;     /* 감성 톤 */
+  letter-spacing: -0.2px; /* 한국어 자간 살짝 조정 */
+  color: #7a6c5a;         /* 전체 톤과 어울리는 웜그레이 */
+  opacity: 0.85;          /* 기본보다 선명하게 */
+}
+
+/* 입력칸도 살짝 고급스럽게(선택) */
+.review-textarea,
+.review-edit-textarea{
+  border-radius: 12px;
+  border: 1px solid #e5e1d8;
+  padding: 12px 14px;
+  transition: box-shadow .15s ease, border-color .15s ease;
+}
+.review-textarea:focus,
+.review-edit-textarea:focus{
+  outline: none;
+  border-color: #d0c8ba;
+  box-shadow: 0 0 0 4px rgba(208,200,186,.22);
+}
+
 </style>

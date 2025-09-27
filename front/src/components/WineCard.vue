@@ -12,7 +12,7 @@
             <!-- AFTER -->
       <div class="row name-row">
         <h4 class="name">{{ name }}</h4>
-        <span class="vintage">({{ vintageText }})</span>
+        <span v-if="hasVintage" class="vintage">({{ displayVintage }})</span>
       </div>
 
       <!-- 국가 정보 -->
@@ -60,7 +60,7 @@ const props = defineProps({
   rating:     { type: Number, default: null },
   price:      { type: Number, default: null },
   imgUrl:     { type: String, default: '' },
-  vintage:    { type: [String, Number], default: '' }, // ← 변경
+  vintage:    { type: [String, Number], default: null },
   country:    { type: String, default: '' },
   countryImage: { type: String, default: '' },
   clickable:  { type: Boolean, default: false },
@@ -68,12 +68,13 @@ const props = defineProps({
 })
 
 // 추가: 빈티지 표시용 계산값
-const vintageText = computed(() => {
-  const v = props.vintage
-  if (v === null || v === undefined) return 'NV'
-  const s = String(v).trim()
-  return s === '' ? 'NV' : s
-})
+ const hasVintage = computed(() => {
+   const v = props.vintage
+   return !(v === null || v === undefined || String(v).trim() === '')
+ })
+ const displayVintage = computed(() =>
+   hasVintage.value ? String(props.vintage).trim() : ''
+ )
 
 const emit = defineEmits(['detail', 'click', 'food-pairing'])
 const router = useRouter()
