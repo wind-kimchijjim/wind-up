@@ -14,6 +14,21 @@ pipeline {
   triggers { pollSCM('H/15 * * * *') }
 
   stages {
+    stage('Check .env') {
+      steps {
+        withCredentials([file(credentialsId: 'back-dotenv', variable: 'BACK_ENV')]) {
+          sh '''
+            # 안전하게 확인
+            if grep -q "^DB_HOST=" "$BACK_ENV"; then
+              echo "DB_HOST 변수 있음"
+            else
+              echo "DB_HOST 변수 없음"
+            fi
+          '''
+        }
+      }
+    }
+    
     stage('Checkout') {
       steps {
         checkout scm
