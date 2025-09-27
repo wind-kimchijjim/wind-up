@@ -1,24 +1,34 @@
 <template>
   <div class="chat-page">
     <!-- 1) 좌측: 세션 목록 -->
+    <!-- 사이드바 -->
     <aside class="sidebar">
       <div class="shelf"></div>
 
-      <!-- 새 채팅 버튼 (맨 위) -->
-      <button class="new-chat-btn" @click="newChat">+ 새 채팅</button>
+      <!-- ✅ 로그인 상태 -->
+      <template v-if="auth.isLoggedIn">
+        <button class="new-chat-btn" @click="newChat">+ 새 채팅</button>
+        <ul class="session-list">
+          <li
+            v-for="s in sessions"
+            :key="s.id"
+            @click="loadHistory(s.id)"
+            :class="{ active: s.id === sessionId }"
+          >
+            {{ s.title }}
+          </li>
+        </ul>
+      </template>
 
-      <!-- 세션 목록 -->
-      <ul class="session-list">
-        <li
-          v-for="s in sessions"
-          :key="s.id"
-          @click="loadHistory(s.id)"
-          :class="{ active: s.id === sessionId }"
-        >
-          {{ s.title }}
-        </li>
-      </ul>
+      <!-- ❌ 비회원 상태 -->
+      <template v-else>
+        <div class="guest-msg">
+          <p>🐹 로그인 하고 존햄과의 대화 기록을 남겨보세요!</p>
+          <router-link to="/login" class="login-btn">로그인 하러 가기</router-link>
+        </div>
+      </template>
     </aside>
+
 
     <!-- 2) 가운데: 데코 -->
     <div class="decor-rail" aria-hidden="true">
@@ -118,6 +128,7 @@
 
 <script setup>
 import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { useRoute } from 'vue-router'
 import axios from 'axios'
 import MarkdownIt from "markdown-it"
@@ -130,6 +141,7 @@ import sendIcon from '@/assets/chat_bot/sendIcon.png'
 const img = { light, chairham, sendIcon }
 
 /* 상태 */
+const auth = useAuthStore()
 const messages = ref([])
 const draft = ref('')
 const loading = ref(false)
@@ -246,7 +258,44 @@ watch(messages, scrollToBottom)
 watch(foodLoading, (val) => {
   if (val) scrollToBottom()
 })
+watch(() => auth.isLoggedIn, async (val) => {
+  if (val) {
+    // 로그인 직후
+    if (sessionId.value && messages.value.length > 0) {
+      try {
+        // 서버에 새 세션 생성
+        const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions', {
+          title: sessions.value[0]?.title || '내 첫 대화'
+        })
+        const id = res.data.result.sessionId
 
+        // 기존 messages 서버에 업로드 (선택사항: 구현 가능 여부 확인)
+        // 여기서는 그냥 이어가기 위해 세션ID만 교체
+        sessionId.value = id
+        localStorage.setItem('chatSessionId', id)
+        console.log('✅ 비회원 세션 → 회원 세션 전환:', id)
+
+        // 새로고침 후에도 목록 유지
+        fetchSessions()
+      } catch (err) {
+        console.error('❌ 세션 전환 실패:', err)
+      }
+    }
+  }
+})
+watch(() => auth.isLoggedIn, (val) => {
+  if (!val) {
+    // 세션 목록은 유지, UI에서만 숨김
+    sessionId.value = null
+    messages.value = []
+
+    localStorage.removeItem('chatSessionId'
+      
+    )
+    console.log('🚨 로그아웃됨: 비회원 모드로 전환')
+    // 👉 여기서 newChat()도 굳이 안 돌려도 됨
+  }
+})
 
 /* 퀵 태그: draft에 넣고 바로 전송 */
 function useQuick(text) {
@@ -260,7 +309,6 @@ function useQuick(text) {
   nextTick(() => send())
 }
 
-/* ===== 메시지 전송 ===== */
 /* ===== 메시지 전송 ===== */
 async function send() {
   console.log('📩 send() 실행됨')
@@ -799,5 +847,19 @@ onUnmounted(() => {
   transform: translateY(-2px);
 }
 
-
+.guest-msg {
+  margin-top: 16px;
+  padding: 12px;
+  color: #fff;
+  font-size: 14px;
+}
+.login-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #836969;
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+}
 </style>
