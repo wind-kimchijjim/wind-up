@@ -60,8 +60,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         // 보호/공개 엔드포인트 정책
-                        .requestMatchers("/api/v1/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/chat/sessions").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/chat/sessions").authenticated()
                         .requestMatchers("/").permitAll()
                         .anyRequest().permitAll()
                 );
