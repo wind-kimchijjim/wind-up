@@ -16,19 +16,20 @@ pipeline {
   stages {
     stage('Check .env') {
       steps {
-        withCredentials([file(credentialsId: 'back-dotenv', variable: 'BACK_ENV')]) {
+        withCredentials([file(credentialsId: 'ai-dotenv', variable: 'AI_ENV')]) {
           sh '''
-            # 안전하게 확인
-            if grep -q "^DB_HOST=" "$BACK_ENV"; then
-              echo "DB_HOST 변수 있음"
+            if grep -q "^GMS_MODEL=" "$AI_ENV"; then
+              # 변수 값 추출
+              value=$(grep "^GMS_MODEL=" "$AI_ENV" | cut -d '=' -f2-)
+              echo "GMS_MODEL 값은: $value"
             else
-              echo "DB_HOST 변수 없음"
+              echo "GMS_MODEL 변수가 없음"
             fi
           '''
         }
       }
     }
-    
+
     stage('Checkout') {
       steps {
         checkout scm
