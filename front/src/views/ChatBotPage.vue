@@ -23,7 +23,7 @@
       <!-- ❌ 비회원 상태 -->
       <template v-else>
         <div class="guest-msg">
-          <p>🐹 로그인 하고 존햄과의 대화 기록을 남겨보세요!</p>
+          <p>🐹 <br>로그인 하고 <br> 존 햄과의 <br>대화 기록을 남겨보세요!</p>
           <router-link to="/login" class="login-btn">로그인 하러 가기</router-link>
         </div>
       </template>
@@ -260,26 +260,26 @@ watch(foodLoading, (val) => {
 })
 watch(() => auth.isLoggedIn, async (val) => {
   if (val) {
-    // 로그인 직후
-    if (sessionId.value && messages.value.length > 0) {
-      try {
-        // 서버에 새 세션 생성
-        const res = await axios.post('https://j13e201.p.ssafy.io/api/v1/chat/sessions', {
-          title: sessions.value[0]?.title || '내 첫 대화'
-        })
-        const id = res.data.result.sessionId
+    try {
+      // ✅ 서버 세션 목록 불러오기
+      const res = await axios.get("https://j13e201.p.ssafy.io/api/v1/chat/sessions")
+      const serverSessions = res.data.result || []
 
-        // 기존 messages 서버에 업로드 (선택사항: 구현 가능 여부 확인)
-        // 여기서는 그냥 이어가기 위해 세션ID만 교체
-        sessionId.value = id
-        localStorage.setItem('chatSessionId', id)
-        console.log('✅ 비회원 세션 → 회원 세션 전환:', id)
+      // 비회원 모드에서 쓰던 메시지가 있으면 서버에 새 세션 생성
+      if (messages.value.length > 0) {
+        const title = sessions.value[0]?.title || '내 첫 대화'
+        const createRes = await axios.post("https://j13e201.p.ssafy.io/api/v1/chat/sessions", { title })
+        const newId = createRes.data.result.sessionId
 
-        // 새로고침 후에도 목록 유지
-        fetchSessions()
-      } catch (err) {
-        console.error('❌ 세션 전환 실패:', err)
+        sessionId.value = newId
+        console.log("✅ 비회원 세션 → 회원 세션 전환:", newId)
       }
+
+      // ✅ 서버 세션을 로컬 세션으로 덮어쓰기
+      sessions.value = serverSessions
+      localStorage.setItem('chatSessions', JSON.stringify(serverSessions))
+    } catch (err) {
+      console.error("❌ 로그인 후 세션 동기화 실패:", err)
     }
   }
 })
@@ -437,27 +437,31 @@ async function rateMessage(index, isLike) {
   }
 }
 
-/* 초기 실행 */
+const firstRun = ref(true)
+// 초기 실행
 onMounted(async () => {
   document.body.style.overflow = 'hidden'
   fetchSessions()
+
   if (sessionId.value) {
     await loadHistory(sessionId.value)
   }
-  
-  // 메인페이지 메시지 처리
-  if (route.query.message) {
-    draft.value = route.query.message
 
+  // ✅ 쿼리 파라미터는 최초 1회만 처리
+  if (route.query.message) {
+    const text = route.query.message
+
+    // 👇 send() 전에 미리 쿼리 제거 → 뒤로가기/새로고침시 중복 실행 방지
+    router.replace({ path: route.path, query: {} })
+
+    draft.value = text
     if (!sessionId.value) {
       await newChat()
     }
-    
     await send()
-
-    window.history.replaceState({}, '', route.path)
   }
 })
+
 onUnmounted(() => {
   document.body.style.overflow = ''
 })
@@ -854,7 +858,7 @@ onUnmounted(() => {
   margin-top: 16px;
   padding: 12px;
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
 }
 .login-btn {
   display: inline-block;
