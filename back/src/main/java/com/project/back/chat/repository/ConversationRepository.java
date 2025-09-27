@@ -12,8 +12,4 @@ import java.util.UUID;
 public interface ConversationRepository extends JpaRepository<Conversation, Long> {
     List<Conversation> findAllByUserUuidOrderByUpdatedAtDesc(UUID userId);
     Optional<Conversation> findBySessionId(UUID sessionId);
-
-    @Modifying
-    @Transactional
-    int deleteByUserUuidAndSessionId(UUID userUuid, String sessionId);
 }
