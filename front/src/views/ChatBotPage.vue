@@ -265,28 +265,43 @@ watch(foodLoading, (val) => {
 watch(() => auth.isLoggedIn, async (val) => {
   if (val) {
     try {
-      // ✅ 서버 세션 목록 불러오기
       const res = await axios.get("https://j13e201.p.ssafy.io/api/v1/chat/sessions")
-      const serverSessions = res.data.result || []
+      const serverSessions = (res.data.result || []).map(s => ({
+        id: s.sessionId,
+        title: s.title
+      }))
 
       // 비회원 모드에서 쓰던 메시지가 있으면 서버에 새 세션 생성
       if (messages.value.length > 0) {
         const title = sessions.value[0]?.title || '내 첫 대화'
-        const createRes = await axios.post("https://j13e201.p.ssafy.io/api/v1/chat/sessions", { title })
+        const createRes = await axios.post(
+          "https://j13e201.p.ssafy.io/api/v1/chat/sessions",
+          { title }
+        )
         const newId = createRes.data.result.sessionId
 
         sessionId.value = newId
         console.log("✅ 비회원 세션 → 회원 세션 전환:", newId)
+
+        const newSession = { id: newId, title }
+        sessions.value.unshift(newSession)
       }
 
-      // ✅ 서버 세션을 로컬 세션으로 덮어쓰기
-      sessions.value = serverSessions
-      localStorage.setItem('chatSessions', JSON.stringify(serverSessions))
+      // ✅ 덮어쓰기 대신 합치기
+      const merged = [...sessions.value, ...serverSessions].reduce((acc, cur) => {
+        if (!acc.find(s => s.id === cur.id)) acc.push(cur)
+        return acc
+      }, [])
+
+      sessions.value = merged
+      localStorage.setItem('chatSessions', JSON.stringify(merged))
     } catch (err) {
       console.error("❌ 로그인 후 세션 동기화 실패:", err)
     }
   }
 })
+
+
 watch(() => auth.isLoggedIn, (val) => {
   if (!val) {
     // 세션 목록은 유지, UI에서만 숨김
@@ -442,32 +457,38 @@ async function rateMessage(index, isLike) {
 }
 
 // 세션 삭제
+// 세션 삭제
 async function deleteSession(id) {
   if (!confirm("이 채팅 세션을 정말 삭제하시겠어요?")) return
 
-  try {
-    await axios.delete(`https://j13e201.p.ssafy.io/api/v1/chat/sessions/${id}`, {
-      headers: {
-        Authorization: `Bearer ${auth.accessToken}`, // 로그인 토큰
-      },
-    })
-
-    // 로컬 세션 목록에서 제거
-    sessions.value = sessions.value.filter(s => s.id !== id)
-    localStorage.setItem("chatSessions", JSON.stringify(sessions.value))
-
-    // 현재 열려 있던 세션이면 초기화
-    if (sessionId.value === id) {
-      sessionId.value = null
-      messages.value = []
-      localStorage.removeItem("chatSessionId")
-    }
-
-    console.log("🗑️ 세션 삭제 성공:", id)
-  } catch (err) {
-    console.error("❌ 세션 삭제 실패:", err)
-    alert("세션 삭제에 실패했어요.")
+  // 👉 현재 활성화된 세션이면 먼저 닫아준다
+  if (sessionId.value === id) {
+    sessionId.value = null
+    messages.value = []
+    localStorage.removeItem("chatSessionId")
+    console.log("🔒 활성 세션 닫음:", id)
   }
+
+  try {
+    // 👉 서버에 삭제 요청 (로그인 상태일 때만)
+    if (auth.isLoggedIn) {
+      await axios.delete(`https://j13e201.p.ssafy.io/api/v1/chat/sessions/${id}`, {
+        headers: {
+          Authorization: `Bearer ${auth.accessToken}`,
+        },
+      })
+      console.log("🗑️ 서버 세션 삭제 성공:", id)
+    } else {
+      console.log("⚠️ 비회원 세션이므로 서버 삭제는 생략:", id)
+    }
+  } catch (err) {
+    console.warn("❌ 서버 세션 삭제 실패, 로컬만 삭제합니다:", err)
+  }
+
+  // 👉 로컬 세션 목록에서도 제거 (항상 실행)
+  sessions.value = sessions.value.filter(s => s.id !== id)
+  localStorage.setItem("chatSessions", JSON.stringify(sessions.value))
+  console.log("🗑️ 로컬 세션 삭제 완료:", id)
 }
 
 const firstRun = ref(true)
