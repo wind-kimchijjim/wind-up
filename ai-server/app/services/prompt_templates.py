@@ -182,11 +182,28 @@ class PromptTemplates:
    - 예: "미래적" → 모던하고 혁신적인 느낌의 특성
    - 예: "자유로운" → 가볍고 상쾌한 특성
 
+            **가격 분석 (price_range 및 price)**:
+            - 필터링을 위한 `price_range`와 유사도 계산을 위한 대표값 `price`를 함께 추출합니다.
+            - **`price_range` 규칙**:
+                - "A원 이하", "최대 A원": `{{"min_price": null, "max_price": A}}`
+                - "A원 이상", "최소 A원": `{{"min_price": A, "max_price": null}}`
+                - "A원 ~ B원": `{{"min_price": A, "max_price": B}}`
+                - "A만원대": `{{"min_price": A*10000, "max_price": A*10000 + 9999}}`
+                - 가격 언급 없으면: `{{"min_price": null, "max_price": null}}`
+            - **`price` 규칙**:
+                - 가격 범위가 주어지면, 그 범위 내의 적절한 값 (예: 중간값)
+                - 가격 언급이 없으면, 대화 맥락에 맞는 추론 값 (예: 선물용 -> 50000, 데일리 -> 25000)
+                - 아무 정보도 없으면 일반적인 기본값 (예: 30000)
+
             사용자의 요청과 잘 어울리는 와인 특성을 추출해주세요. 다음 JSON 형식으로 와인 특성을 추출해주세요:
             {{
             "extracted_preferences": {{
                 "type": "White|Red|Sparkling|Rosé|Dessert|Fortified",
-                "price": 가격(원),
+                "price_range": {{
+                    "min_price": "최소 가격(원), 없으면 null",
+                    "max_price": "최대 가격(원), 없으면 null"
+                }},
+                "price": "유사도 계산용 대표 가격(원)",
                 "abv": 알코올도수,
                 "rating": 평점(1-5),
                 "bold": 0-100(100에 가까울수록 무거움),
