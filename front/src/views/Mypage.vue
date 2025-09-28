@@ -7,7 +7,6 @@
 
       <div class="profile">
         <div class="avatar-wrap">
-  <!-- 저장된 아바타(시드 기반) -->
           <Avatar
             v-if="avatarSeed"
             class="avatar"
@@ -17,9 +16,7 @@
             :colors="avatarColors"
             :square="false"
           />
-          <!-- 없을 때만 플레이스홀더 -->
           <div v-else class="avatar placeholder" aria-hidden="true"></div>
-
           <div class="avatar-ring"></div>
         </div>
 
@@ -41,7 +38,6 @@
 
     <!-- 우측 메인 -->
     <main class="main">
-      <!-- 상단 인사 -->
       <section class="greeting">
         <img class="wine-set" :src="wineSetImg" alt="" aria-hidden="true" />
         <div class="hello-wrap">
@@ -50,7 +46,6 @@
         </div>
       </section>
 
-      <!-- 내 관심 와인 -->
       <section class="panel">
         <header class="panel-head">
           <h3>내 관심 와인</h3>
@@ -73,11 +68,11 @@
             :show-button="false"
             :liked="true"
             @likeChanged="handleLikeChanged"
+            @cardClick="goWineDetail" 
           />
         </div>
       </section>
 
-      <!-- 내가 작성한 리뷰 (모달 버튼만) -->
       <section class="panel">
         <header class="panel-head">
           <h3>내가 작성한 리뷰</h3>
@@ -113,7 +108,6 @@
         </div>
       </div>
 
-      <!-- 🔑 모달 바깥으로 튀어나오는 존햄 -->
       <div class="hamster-bubble">
         <div class="bubble">
           멋진 취향을 가지고 계시군요.<br />저 존햄도 반했어요.
@@ -133,33 +127,26 @@
         <ul class="review-list">
           <li v-for="r in reviews" :key="r.id" class="review-card">
             <template v-if="editingId !== r.id">
-            <!-- 상단: 와인 이름 + 별점 -->
-            <div class="review-header">
-              <h4 class="wine-name">{{ r.wineName }}</h4>
-              <div class="stars">
-                <i 
-                  v-for="i in 5" 
-                  :key="i" 
-                  class="fa-star fa-solid"
-                  :class="{ on: i <= r.rate }"
-                ></i>
+              <div class="review-header">
+                <h4 class="wine-name">{{ r.wineName }}</h4>
+                <div class="stars">
+                  <i 
+                    v-for="i in 5" 
+                    :key="i" 
+                    class="fa-star fa-solid"
+                    :class="{ on: i <= r.rate }"
+                  ></i>
+                </div>
               </div>
-            </div>
-
-            <!-- 리뷰 내용 -->
-            <p class="content">{{ r.title }}</p>
-
-            <!-- 하단: 날짜 + 수정/삭제 -->
-            <div class="review-footer">
-              <span class="date">{{ r.date }}</span>
-              <div class="review-actions">
-                <button class="edit" @click="startEdit(r)">수정</button>
-                <button class="danger" @click="deleteReview(r.id)">삭제</button>
+              <p class="content">{{ r.title }}</p>
+              <div class="review-footer">
+                <span class="date">{{ r.date }}</span>
+                <div class="review-actions">
+                  <button class="edit" @click="startEdit(r)">수정</button>
+                  <button class="danger" @click="deleteReview(r.id)">삭제</button>
+                </div>
               </div>
-            </div>
             </template>
-            
-            <!-- 수정 상태 -->
             <template v-else>
               <div class="review-top">
                 <div class="stars editable">
@@ -174,7 +161,6 @@
                   ></i>
                 </div>
               </div>
-
               <textarea v-model="editText" class="review-edit-textarea"></textarea>
               <div class="edit-actions">
                 <button class="btn save" @click="saveEdit(r.id)">저장</button>
@@ -184,8 +170,6 @@
           </li>
         </ul>
       </div>
-      
-      <!-- 🔑 모달 바깥으로 튀어나오는 존햄 -->
       <div class="hamster-bubble">
         <div class="bubble">
           당신이 경험한 와인들에 대한<br />생각은 흥미롭군요.
@@ -198,6 +182,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import WineCard from '@/components/WineCard.vue'
 import Avatar from 'vue-boring-avatars'
@@ -205,32 +190,54 @@ import ivyImg     from '@/assets/MyPage/tree.png'
 import wineSetImg from '@/assets/MyPage/wineset.png'
 import avatarPng  from '@/assets/MyPage/ham_modal.png'
 
-/* ===== 바디 스크롤 잠금 ===== */
 onMounted(() => { document.body.style.overflow = 'hidden' })
 onUnmounted(() => { document.body.style.overflow = '' })
 
-/* ===== 유저 정보 API 호출 ===== */
 const user = ref(null)
 const loading = ref(true)
 const errorMsg = ref(null)
+const router = useRouter()
+
+function goWineDetail(id) {
+  router.push({ name: 'WineDetail', params: { id } })
+}
 
 async function fetchUser() {
   try {
     const token = localStorage.getItem('accessToken')
     if (!token) throw new Error('토큰 없음')
 
-    const res = await axios.get('api/v1/users/me', {
+    const res = await axios.get('/api/v1/users/me', {
       headers: { Authorization: `Bearer ${token}` }
     })
-
     if (res.data.isSuccess) {
       user.value = res.data.result
     } else {
       errorMsg.value = res.data.message || '유저 정보를 불러올 수 없습니다.'
     }
   } catch (err) {
-    console.error('유저 정보 가져오기 실패:', err)
-    errorMsg.value = '로그인을 먼저 해주세요'
+    if (err.response && err.response.status === 401) {
+      try {
+        const refreshToken = localStorage.getItem('refreshToken')
+        if (!refreshToken) throw new Error('리프레시 토큰 없음')
+        const res = await axios.post('/api/v1/auth/refresh', { refreshToken })
+        const newAccessToken = res.data.result.accessToken
+        localStorage.setItem('accessToken', newAccessToken)
+        const retry = await axios.get('/api/v1/users/me', {
+          headers: { Authorization: `Bearer ${newAccessToken}` }
+        })
+        if (retry.data.isSuccess) {
+          user.value = retry.data.result
+          return
+        }
+      } catch (refreshErr) {
+        errorMsg.value = '로그인을 다시 해주세요'
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
+      }
+    } else {
+      errorMsg.value = '로그인을 먼저 해주세요'
+    }
   } finally {
     loading.value = false
   }
@@ -241,7 +248,7 @@ async function fetchReviews() {
     const token = localStorage.getItem('accessToken')
     if (!token) return
 
-    const res = await axios.get('api/v1/users/me/reviews', {
+    const res = await axios.get('/api/v1/users/me/reviews', {
       headers: { Authorization: `Bearer ${token}` }
     })
     if (res.data.isSuccess) {
@@ -254,6 +261,32 @@ async function fetchReviews() {
       }))
     }
   } catch (err) {
+    if (err.response && err.response.status === 401) {
+      try {
+        const refreshToken = localStorage.getItem('refreshToken')
+        if (!refreshToken) throw new Error('리프레시 토큰 없음')
+        const res = await axios.post('/api/v1/auth/refresh', { refreshToken })
+        const newAccessToken = res.data.result.accessToken
+        localStorage.setItem('accessToken', newAccessToken)
+        const retry = await axios.get('/api/v1/users/me/reviews', {
+          headers: { Authorization: `Bearer ${newAccessToken}` }
+        })
+        if (retry.data.isSuccess) {
+          reviews.value = retry.data.result.map(r => ({
+            id: r.id,
+            wineName: r.wineName,
+            rate: r.rating,
+            title: r.content,
+            date: r.createdAt
+          }))
+          return
+        }
+      } catch (refreshErr) {
+        console.error("refresh 실패:", refreshErr)
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
+      }
+    }
     console.error('리뷰 가져오기 실패:', err)
   }
 }
@@ -261,8 +294,6 @@ async function fetchReviews() {
 onMounted(fetchUser)
 onMounted(fetchReviews)
 
-
-/* ===== 프로필 표시용 ===== */
 const nickname = computed(() =>
   user.value?.nickname ||
   user.value?.email?.split('@')[0] ||
@@ -275,21 +306,17 @@ const avatarVariant = ref('beam')
 const avatarColors  = ref(["#92A1C6","#146A7C","#F0AB3D","#C271B4","#C20D90"])
 const avatarSrc     = ref(avatarPng)
 
-/* ===== 관심 와인, 리뷰 ===== */
 const favoriteCount = computed(() => wines.value?.length ?? 0)
 const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
 const wines = ref([])
 const reviews = ref([])
 
-// 좋아요한 와인 목록 가져오기
 async function fetchLikedWines() {
   try {
     const token = localStorage.getItem('accessToken')
     if (!token) return
-
     const { getLikedWines } = await import('@/services/wineLikeService.js')
     const res = await getLikedWines()
-    
     if (res.isSuccess) {
       wines.value = res.result || []
     }
@@ -298,9 +325,7 @@ async function fetchLikedWines() {
   }
 }
 
-// 좋아요 상태 변경 처리 (필요시 와인 목록 새로고침)
 function handleLikeChanged() {
-  // 좋아요 상태가 변경되면 와인 목록을 다시 가져와서 정확한 카운트 반영
   fetchLikedWines()
 }
 
@@ -309,7 +334,6 @@ onMounted(fetchLikedWines)
 const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
 
-/* ===== 리뷰 편집 로직 ===== */
 const editingId = ref(null)
 const editText = ref('')
 const editRate = ref(0)
@@ -341,7 +365,6 @@ function deleteReview(id) {
   reviews.value = reviews.value.filter(r => r.id !== id)
 }
 
-/* ===== 모달 열고 닫기 ===== */
 function openWineModal() { isWineModalOpen.value = true }
 function closeWineModal() { isWineModalOpen.value = false }
 function openReviewModal() { isReviewModalOpen.value = true }
