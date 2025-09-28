@@ -20,7 +20,7 @@
             :country="wine.country"
             :clickable="true"
             :show-button="false"
-            @click="goToWineDetail"
+            @cardClick="goToWineDetail"
           />
         </div>
         <div v-if="!isLoggedIn" class="message-box" @click="goToLogin">
