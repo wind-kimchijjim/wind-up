@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.project.back.common.domain.Wine;
+import com.project.back.common.translate.TranslationService;
 import com.project.back.wine.dto.external.CFExternalRequest;
 import com.project.back.wine.dto.external.CFExternalResponse;
 import com.project.back.wine.dto.external.PopularExternalResponse;
@@ -25,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.*;
@@ -37,6 +39,7 @@ public class WineServiceImpl implements WineService {
     private final WineRepository wineRepository;
     private final WineLikeRepository wineLikeRepository;
     private final WebClient webClient;
+    private final TranslationService translationService;
 
     @Value("${python.service.url}")
     private String pythonServiceUrl;
@@ -69,9 +72,21 @@ public class WineServiceImpl implements WineService {
     }
 
     @Override
+    @Transactional
     public WineDetailResponse getDetail(Long wineId, UUID userUuid) {
         Wine wine = wineRepository.findById(wineId)
                 .orElseThrow(() -> new NoSuchElementException("해당 와인을 찾을 수 없습니다. id=" + wineId));
+
+        if ((wine.getDescriptionKo() == null || wine.getDescriptionKo().isBlank())
+                && wine.getDescription() != null && !wine.getDescription().isBlank()) {
+
+            String translated = translationService.toKorean(wine.getDescription());
+
+            if (translated != null && !translated.isBlank()) {
+                wine.setDescriptionKo(translated);
+                wineRepository.save(wine);
+            }
+        }
 
         boolean liked = (userUuid != null)
                 && wineLikeRepository.existsByUserUuidAndWineId(userUuid, wine.getId());
