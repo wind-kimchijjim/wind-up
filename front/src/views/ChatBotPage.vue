@@ -109,6 +109,11 @@
             {{ q }}
           </button>
         </section>
+        
+        <!-- 🐹 토스트 추가 -->
+        <div v-if="showToast" class="toast">
+          🐹 답변이 끝나고 입력할 수 있어요!
+        </div>
 
         <!-- 입력창 -->
         <section class="composer">
@@ -116,11 +121,12 @@
             v-model="draft"
             type="text"
             :placeholder="placeholder"
-            @keydown.enter="send"
+            @keydown.enter.prevent="handleSend"
           />
-          <button class="send" @click="send">
+          <button class="send" @click="handleSend">
             <img :src="img.sendIcon" alt="send" />
           </button>
+
         </section>
       </section>
     </main>
@@ -154,6 +160,7 @@ const sessionId = ref(localStorage.getItem('chatSessionId') || null) // ✅ 세�
 const sessions = ref([])
 const route = useRoute()  
 const router = useRouter()
+const showToast = ref(false)
 
 const quick = [
   '# 해산물에 어울리는 상큼한 화이트',
@@ -166,6 +173,16 @@ const placeholder = 'ex) 친구랑 해변에서 마실 상큼한 와인 추천�
 const md = new MarkdownIt({ html: true, breaks: true })
 function renderMarkdown(text) {
   return md.render(text)
+}
+
+/* 챗봇 응답 중 입력 막 들어가는거 방지 */
+function handleSend() {
+  if (loading.value || foodLoading.value) {
+    showToast.value = true
+    setTimeout(() => (showToast.value = false), 2000) // 2초 후 자동 닫힘
+    return
+  }
+  send()
 }
 
 /* ===== 세션 관리 ===== */
@@ -457,7 +474,6 @@ async function rateMessage(index, isLike) {
   }
 }
 
-// 세션 삭제
 // 세션 삭제
 async function deleteSession(id) {
   if (!confirm("이 채팅 세션을 정말 삭제하시겠어요?")) return
@@ -942,5 +958,26 @@ onUnmounted(() => {
 .delete-btn:hover {
   color: #ff6b6b;
   transform: scale(1.1);
+}
+
+.toast {
+  position: absolute;
+  bottom: 90px; /* 입력창보다 위쪽으로 */
+  left: 30%;    /* 화면 가운데보다 살짝 왼쪽 */
+  transform: translateX(-50%);
+  background: rgba(60, 40, 40, 0.9);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  z-index: 500; /* 무조건 위로 */
+  animation: fade-in-out 2s forwards;
+}
+
+@keyframes fade-in-out {
+  0% { opacity: 0; transform: translateY(10px); }
+  10% { opacity: 1; transform: translateY(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(10px); }
 }
 </style>

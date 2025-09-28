@@ -203,6 +203,33 @@ function goWineDetail(id) {
   router.push({ name: 'WineDetail', params: { id } })
 }
 
+/** ✅ 공통 API 호출 with refresh */
+async function apiWithRefresh(requestFn) {
+  try {
+    return await requestFn()
+  } catch (err) {
+    if (err.response && err.response.status === 401) {
+      try {
+        const refreshToken = localStorage.getItem('refreshToken')
+        if (!refreshToken) throw new Error('리프레시 토큰 없음')
+
+        const refreshRes = await axios.post('/api/v1/auth/refresh', { refreshToken })
+        if (refreshRes.data.isSuccess) {
+          const newAccessToken = refreshRes.data.result.accessToken
+          localStorage.setItem('accessToken', newAccessToken)
+
+          // retry with new token
+          return await requestFn(newAccessToken)
+        }
+      } catch (refreshErr) {
+        console.error('🔴 토큰 갱신 실패:', refreshErr)
+        errorMsg.value = '세션이 만료되었습니다. 다시 로그인해주세요.'
+      }
+    }
+    throw err
+  }
+}
+
 /** ✅ 내 정보 가져오기 */
 async function fetchUser() {
   try {
@@ -212,30 +239,40 @@ async function fetchUser() {
     const res = await axios.get('/api/v1/users/me', {
       headers: { Authorization: `Bearer ${token}` }
     })
+
     if (res.data.isSuccess) {
       user.value = res.data.result
     } else {
       errorMsg.value = res.data.message || '유저 정보를 불러올 수 없습니다.'
     }
   } catch (err) {
+    // ✅ accessToken 만료 시 refreshToken으로 재발급
     if (err.response && err.response.status === 401) {
       try {
         const refreshToken = localStorage.getItem('refreshToken')
         if (!refreshToken) throw new Error('리프레시 토큰 없음')
-        const res = await axios.post('/api/v1/auth/refresh', { refreshToken })
-        const newAccessToken = res.data.result.accessToken
-        localStorage.setItem('accessToken', newAccessToken)
-        const retry = await axios.get('/api/v1/users/me', {
-          headers: { Authorization: `Bearer ${newAccessToken}` }
-        })
-        if (retry.data.isSuccess) {
-          user.value = retry.data.result
-          return
+
+        const refreshRes = await axios.post('/api/v1/auth/refresh', { refreshToken })
+        if (refreshRes.data.isSuccess) {
+          const newAccessToken = refreshRes.data.result.accessToken
+          localStorage.setItem('accessToken', newAccessToken)
+
+          // 다시 시도
+          const retry = await axios.get('/api/v1/users/me', {
+            headers: { Authorization: `Bearer ${newAccessToken}` }
+          })
+          if (retry.data.isSuccess) {
+            user.value = retry.data.result
+            return
+          }
+        } else {
+          throw new Error('리프레시 실패')
         }
       } catch (refreshErr) {
-        errorMsg.value = '로그인을 다시 해주세요'
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('refreshToken')
+        console.error("🔴 토큰 갱신 실패:", refreshErr)
+        errorMsg.value = '세션이 만료되었습니다. 다시 로그인해주세요.'
+        // 여기서 **바로 localStorage 지우지 말고**, 유저한테 알려주기만
+        return
       }
     } else {
       errorMsg.value = '로그인을 먼저 해주세요'
@@ -246,11 +283,10 @@ async function fetchUser() {
 }
 
 /** ✅ 내가 작성한 리뷰 가져오기 */
+/** ✅ 내가 작성한 리뷰 가져오기 */
 async function fetchReviews() {
-  try {
-    const token = localStorage.getItem('accessToken')
-    if (!token) return
-
+  await apiWithRefresh(async (newToken) => {
+    const token = newToken || localStorage.getItem('accessToken')
     const res = await axios.get('/api/v1/users/me/reviews', {
       headers: { Authorization: `Bearer ${token}` }
     })
@@ -264,17 +300,13 @@ async function fetchReviews() {
         date: r.createdAt
       }))
     }
-  } catch (err) {
-    console.error('리뷰 가져오기 실패:', err)
-  }
+  })
 }
 
 /** ✅ 관심 와인 가져오기 */
 async function fetchLikedWines() {
-  try {
-    const token = localStorage.getItem('accessToken')
-    if (!token) return
-
+  await apiWithRefresh(async (newToken) => {
+    const token = newToken || localStorage.getItem('accessToken')
     const res = await axios.get('/api/v1/users/me/wines/likes', {
       headers: { Authorization: `Bearer ${token}` }
     })
@@ -282,14 +314,12 @@ async function fetchLikedWines() {
     if (res.data.isSuccess) {
       wines.value = (res.data.result || []).map(w => ({
         ...w,
-        rating: w.rating ?? w.expertRating ?? 0   // 별점 fallback
+        rating: w.rating ?? w.expertRating ?? 0
       }))
     }
 
     console.log("내 관심 와인 데이터:", wines.value)
-  } catch (err) {
-    console.error('좋아요한 와인 가져오기 실패:', err)
-  }
+  })
 }
 
 onMounted(fetchUser)
