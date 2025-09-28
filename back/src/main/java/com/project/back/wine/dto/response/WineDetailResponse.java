@@ -39,6 +39,9 @@ public class WineDetailResponse {
     private boolean liked;
 
     public static WineDetailResponse from(Wine w, boolean liked) {
+
+        String description = (w.getDescriptionKo() != null && !w.getDescriptionKo().isBlank()) ? w.getDescriptionKo() : w.getDescription();
+
         var notesAll    = TextArrayParser.parseNotesWithCounts(w.getNotes());
         var pairingsAll = TextArrayParser.parseSemicolonList(w.getPairings());
 
@@ -63,7 +66,7 @@ public class WineDetailResponse {
                 .price(w.getPrice())
                 .imgUrl(w.getImgUrl())
                 .abv(w.getAbv())
-                .description(w.getDescription())
+                .description(description)
                 .expertRating(w.getExpertRating())
                 .sweet(w.getSweet())
                 .acidic(w.getAcidic())
