@@ -47,7 +47,7 @@ spring:
 jwt:
   secret: ${JWT_SECRET}
   access-token:
-    expiration: 900000         # 15분 (1000 * 60 * 15)
+    expiration: 86400000         # 15분 (1000 * 60 * 15)
   refresh-token:
     expiration: 1209600000    # 14일 (1000 * 60 * 60 * 24 * 14)
 
