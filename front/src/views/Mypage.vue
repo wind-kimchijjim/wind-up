@@ -104,6 +104,7 @@
             :show-button="false"
             :liked="true"
             @likeChanged="handleLikeChanged"
+            @cardClick="goWineDetail"
           />
         </div>
       </div>
@@ -202,6 +203,7 @@ function goWineDetail(id) {
   router.push({ name: 'WineDetail', params: { id } })
 }
 
+/** ✅ 내 정보 가져오기 */
 async function fetchUser() {
   try {
     const token = localStorage.getItem('accessToken')
@@ -243,6 +245,7 @@ async function fetchUser() {
   }
 }
 
+/** ✅ 내가 작성한 리뷰 가져오기 */
 async function fetchReviews() {
   try {
     const token = localStorage.getItem('accessToken')
@@ -254,6 +257,7 @@ async function fetchReviews() {
     if (res.data.isSuccess) {
       reviews.value = res.data.result.map(r => ({
         id: r.id,
+        wineId: r.wineId,
         wineName: r.wineName,
         rate: r.rating ?? r.expertRating ?? 0,
         title: r.content,
@@ -261,38 +265,36 @@ async function fetchReviews() {
       }))
     }
   } catch (err) {
-    if (err.response && err.response.status === 401) {
-      try {
-        const refreshToken = localStorage.getItem('refreshToken')
-        if (!refreshToken) throw new Error('리프레시 토큰 없음')
-        const res = await axios.post('/api/v1/auth/refresh', { refreshToken })
-        const newAccessToken = res.data.result.accessToken
-        localStorage.setItem('accessToken', newAccessToken)
-        const retry = await axios.get('/api/v1/users/me/reviews', {
-          headers: { Authorization: `Bearer ${newAccessToken}` }
-        })
-        if (retry.data.isSuccess) {
-          reviews.value = retry.data.result.map(r => ({
-            id: r.id,
-            wineName: r.wineName,
-            rate: r.rating,
-            title: r.content,
-            date: r.createdAt
-          }))
-          return
-        }
-      } catch (refreshErr) {
-        console.error("refresh 실패:", refreshErr)
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('refreshToken')
-      }
-    }
     console.error('리뷰 가져오기 실패:', err)
+  }
+}
+
+/** ✅ 관심 와인 가져오기 */
+async function fetchLikedWines() {
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const res = await axios.get('/api/v1/users/me/wines/likes', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (res.data.isSuccess) {
+      wines.value = (res.data.result || []).map(w => ({
+        ...w,
+        rating: w.rating ?? w.expertRating ?? 0   // 별점 fallback
+      }))
+    }
+
+    console.log("내 관심 와인 데이터:", wines.value)
+  } catch (err) {
+    console.error('좋아요한 와인 가져오기 실패:', err)
   }
 }
 
 onMounted(fetchUser)
 onMounted(fetchReviews)
+onMounted(fetchLikedWines)
 
 const nickname = computed(() =>
   user.value?.nickname ||
@@ -311,33 +313,12 @@ const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
 const wines = ref([])
 const reviews = ref([])
 
-async function fetchLikedWines() {
-  try {
-    const token = localStorage.getItem('accessToken')
-    if (!token) return
-
-    const { getLikedWines } = await import('@/services/wineLikeService.js')
-    const res = await getLikedWines()
-
-    if (res.isSuccess) {
-      wines.value = (res.result || []).map(w => ({
-        ...w,
-        rating: w.rating ?? w.expertRating ?? 0   // ✅ 별점 fallback
-      }))
-    }
-
-    console.log("내 관심 와인 데이터:", wines.value)
-  } catch (err) {
-    console.error('좋아요한 와인 가져오기 실패:', err)
-  }
-}
-
+/** 관심 와인 좋아요 변경 시 새로고침 */
 function handleLikeChanged() {
   fetchLikedWines()
 }
 
-onMounted(fetchLikedWines)
-
+/** 모달 관련 상태 */
 const isWineModalOpen = ref(false)
 const isReviewModalOpen = ref(false)
 
@@ -360,16 +341,52 @@ function cancelEdit() {
 }
 function hoverStar(i) { hoverRate.value = i }
 function setStar(i) { editRate.value = i }
-function saveEdit(id) {
-  const idx = reviews.value.findIndex(r => r.id === id)
-  if (idx !== -1) {
-    reviews.value[idx].title = editText.value
-    reviews.value[idx].rate = editRate.value
+async function saveEdit(id) {
+  const review = reviews.value.find(r => r.id === id)
+  if (!review) return
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const res = await axios.put(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
+      content: editText.value,
+      rating: editRate.value
+    }, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (res.data.isSuccess) {
+      console.log("✅ 리뷰 수정 성공")
+      await fetchReviews()   // 서버 데이터 다시 불러오기
+      cancelEdit()
+    } else {
+      console.error("❌ 리뷰 수정 실패:", res.data.message)
+    }
+  } catch (err) {
+    console.error("리뷰 수정 에러:", err)
   }
-  cancelEdit()
 }
-function deleteReview(id) {
-  reviews.value = reviews.value.filter(r => r.id !== id)
+
+async function deleteReview(id) {
+  const review = reviews.value.find(r => r.id === id)
+  if (!review) return
+  try {
+    const token = localStorage.getItem('accessToken')
+    if (!token) return
+
+    const res = await axios.delete(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    if (res.data.isSuccess) {
+      console.log("🗑️ 리뷰 삭제 성공")
+      await fetchReviews()
+    } else {
+      console.error("❌ 리뷰 삭제 실패:", res.data.message)
+    }
+  } catch (err) {
+    console.error("리뷰 삭제 에러:", err)
+  }
 }
 
 function openWineModal() { isWineModalOpen.value = true }
@@ -377,7 +394,6 @@ function closeWineModal() { isWineModalOpen.value = false }
 function openReviewModal() { isReviewModalOpen.value = true }
 function closeReviewModal() { isReviewModalOpen.value = false }
 </script>
-
 
 <style scoped>
 .mypage {
