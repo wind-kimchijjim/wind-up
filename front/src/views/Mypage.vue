@@ -255,7 +255,7 @@ async function fetchReviews() {
       reviews.value = res.data.result.map(r => ({
         id: r.id,
         wineName: r.wineName,
-        rate: r.rating,
+        rate: r.rating ?? r.expertRating ?? 0,
         title: r.content,
         date: r.createdAt
       }))
@@ -315,11 +315,18 @@ async function fetchLikedWines() {
   try {
     const token = localStorage.getItem('accessToken')
     if (!token) return
+
     const { getLikedWines } = await import('@/services/wineLikeService.js')
     const res = await getLikedWines()
+
     if (res.isSuccess) {
-      wines.value = res.result || []
+      wines.value = (res.result || []).map(w => ({
+        ...w,
+        rating: w.rating ?? w.expertRating ?? 0   // ✅ 별점 fallback
+      }))
     }
+
+    console.log("내 관심 와인 데이터:", wines.value)
   } catch (err) {
     console.error('좋아요한 와인 가져오기 실패:', err)
   }
