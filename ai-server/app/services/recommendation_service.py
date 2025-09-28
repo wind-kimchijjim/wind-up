@@ -19,6 +19,10 @@ class RecommendationService:
             if llm_result.get('needs_wine_recommendation', False):
                 preferences = llm_result.get('extracted_preferences')
                 
+                # LLM이 'null' 문자열을 반환하는 경우를 실제 None으로 변환
+                if preferences and preferences.get('type') == 'null':
+                    preferences['type'] = None
+                
                 if preferences:
                     try:
                         # KNN 모델로 와인 추천
@@ -32,6 +36,9 @@ class RecommendationService:
                                 llm_result.get('ai_response', ''), 
                                 wine_recommendations
                             )
+                        else:
+                            # 추천 실패 시 대안 제시
+                            llm_result['ai_response'] = "흠, 그 조건에 꼭 맞는 와인은 아쉽게도 찾지 못했습니다.<br>괜찮으시다면 조건을 조금 완화하여, 가장 비슷한 와인을 찾아봐 드릴까요?<br>**저 존햄도 완벽한 추천을 위해선 가끔 타협이 필요하답니다.**"
                         
                     except Exception as e:
                         logging.error(f"KNN 추천 실패: {e}")

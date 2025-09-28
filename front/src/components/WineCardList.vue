@@ -8,10 +8,13 @@
       </div>
 
       <!-- ★ CHANGED: 이름에 RouterLink -->
-      <h4 class="wine-name">
-        <RouterLink :to="`/wines/${wine.id}`" class="name-link">
-          {{ wine.name }}
-        </RouterLink>
+      <h4 class="wine-name-row">
+        <span class="name-flex">
+          <RouterLink :to="`/wines/${wine.id}`" class="name-link">
+            {{ wine.name }}
+          </RouterLink>
+          <span v-if="wine.vintage" class="wine-vintage"> ({{ wine.vintage }})</span>
+        </span>
       </h4>
 
       <div class="wine-price">₩{{ wine.price.toLocaleString() }}</div>
@@ -172,12 +175,12 @@ const countryImage = computed(() => {
   background: #e2b97f;
   letter-spacing: -1px;
 }
-.wine-type.레드 { background: #a80000; color: #fff; }
-.wine-type.화이트 { background: #fff; color: #222; border: 1.5px solid #eee; }
-.wine-type.로제 { background: #ffc6c6; color: #222; }
-.wine-type.스파클링 { background: #ffeccc; color: #222; }
-.wine-type.디저트 { background: #43a2e4; color: #fff; }
-.wine-type.주정강화 { background: #232e7a; color: #fff; }
+.wine-type.레드 { background: #b71c1c; color: #fff; }
+.wine-type.화이트 { background: #fffcef; color: #222; border: 1.5px solid #eee; }
+.wine-type.로제 { background: #f1869d; color: #fff; }
+.wine-type.스파클링 { background: #0b5c7d; color: #fff; }
+.wine-type.디저트 { background: #856e60; color: #fff; }
+.wine-type.주정강화 { background: #5b2c6f; color: #fff; }
 
 .wine-abv-badge {
   background: #e5e6e9;
@@ -198,15 +201,37 @@ const countryImage = computed(() => {
 }
 
 /* ★ CHANGED: 이름 링크 기본/호버 스타일 */
-.wine-name { margin: 0.2rem 0 4px 0; font-family: 'Cafe24Classictype', serif; }
-.wine-name .name-link {
+.wine-name-row {
+  margin: 0.2rem 0 0.2rem 0;
+  font-family: 'Cafe24Classictype', serif;
+}
+.name-flex {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+}
+.name-link {
   font-size: 1.8rem;
   font-weight: normal;
   color: #151515;
   text-decoration: none;
+  display: inline-block;
+  max-width: 410px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
-.wine-name .name-link:hover { 
-  text-decoration: none; 
+.name-link:hover { text-decoration: none; }
+.wine-vintage {
+  font-size: 1.2rem;
+  color: #888;
+  font-family: 'ONEMobileOTFRegular', sans-serif;
+  margin-left: 6px;
+  flex-shrink: 0;
+  vertical-align: middle;
+  margin-top: 0.4em;
 }
 
 .wine-price {
@@ -214,6 +239,7 @@ const countryImage = computed(() => {
   margin: 4px 0 18px 0;
   color: #222;
   font-weight: 500;
+  
 }
 
 .wine-country {

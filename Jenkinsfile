@@ -14,6 +14,22 @@ pipeline {
   triggers { pollSCM('H/15 * * * *') }
 
   stages {
+    stage('Check .env') {
+      steps {
+        withCredentials([file(credentialsId: 'ai-dotenv', variable: 'AI_ENV')]) {
+          sh '''
+            if grep -q "^GMS_MODEL=" "$AI_ENV"; then
+              # 변수 값 추출
+              value=$(grep "^GMS_MODEL=" "$AI_ENV" | cut -d '=' -f2-)
+              echo "GMS_MODEL 값은: $value"
+            else
+              echo "GMS_MODEL 변수가 없음"
+            fi
+          '''
+        }
+      }
+    }
+
     stage('Checkout') {
       steps {
         checkout scm
