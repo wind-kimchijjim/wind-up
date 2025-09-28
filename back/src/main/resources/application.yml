@@ -14,11 +14,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update #개발할 때는 update. 운영 환경에서는 validate 권장
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQL8Dialect
-        format_sql: true
+        format_sql: false
   data:
     redis:
       host: ${REDIS_HOST}
@@ -54,3 +54,10 @@ jwt:
 python:
   service:
     url: http://ai-server:8001
+
+google:
+  translate:
+    api:
+      key: ${GOOGLE_TRANSLATE_API_KEY}
+      url: https://translation.googleapis.com/language/translate/v2
+    target: ko

@@ -50,6 +50,9 @@ public class Wine {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "description_ko ", columnDefinition = "TEXT")
+    private String descriptionKo;
+
     @Column(name = "rating", precision = 3, scale = 2)
     private BigDecimal rating ;
 
