@@ -128,11 +128,16 @@
         <ul class="review-list">
           <li v-for="r in reviews" 
               :key="r.id" 
-              class="review-card"
-              @click="editingId !== r.id && goWineDetail(r.wineId)">
+              class="review-card">
             <template v-if="editingId !== r.id">
               <div class="review-header">
-                <h4 class="wine-name">{{ r.wineName }}</h4>
+                <h4 
+                  class="wine-name"
+                  @click="goWineDetail(r.wineId)"
+                  style="cursor: pointer;"
+                >
+                  {{ r.wineName }}
+                </h4>
                 <div class="stars">
                   <i 
                     v-for="i in 5" 
@@ -198,89 +203,55 @@ onMounted(() => { document.body.style.overflow = 'hidden' })
 onUnmounted(() => { document.body.style.overflow = '' })
 
 const user = ref(null)
-const loading = ref(true)
-const errorMsg = ref(null)
+const reviews = ref([])
+const wines = ref([])
+const editingId = ref(null)
+const editText = ref('')
+const editRate = ref(0)
+const hoverRate = ref(0)
 const router = useRouter()
-
-// 👉 토큰 자동 갱신 래퍼
-async function apiWithRefresh(requestFn) {
-  try {
-    return await requestFn()
-  } catch (err) {
-    if (err.response && err.response.status === 401) {
-      try {
-        const refreshToken = localStorage.getItem('refreshToken')
-        if (!refreshToken) throw new Error('리프레시 토큰 없음')
-
-        const refreshRes = await axios.post('/api/v1/auth/refresh', null, {
-          headers: { Authorization: `Bearer ${refreshToken}` }
-        })
-
-        if (refreshRes.data.status === 'SUCCESS') {
-          const newAccessToken = refreshRes.data.data.accessToken
-          localStorage.setItem('accessToken', newAccessToken)
-
-          // retry
-          return await requestFn(newAccessToken)
-        }
-      } catch (refreshErr) {
-        console.error('🔴 토큰 갱신 실패:', refreshErr)
-        errorMsg.value = '세션이 만료되었습니다. 다시 로그인해주세요.'
-      }
-    }
-    throw err
-  }
-}
 
 // 👉 내 정보
 async function fetchUser() {
-  await apiWithRefresh(async (newToken) => {
-    const token = newToken || localStorage.getItem('accessToken')
-    const res = await axios.get('/api/v1/users/me', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.data.isSuccess) {
-      user.value = res.data.result
-    }
+  const token = localStorage.getItem('accessToken')
+  const res = await axios.get('/api/v1/users/me', {
+    headers: { Authorization: `Bearer ${token}` }
   })
+  if (res.data.isSuccess) {
+    user.value = res.data.result
+  }
 }
 
 // 👉 내가 쓴 리뷰
-const reviews = ref([])
 async function fetchReviews() {
-  await apiWithRefresh(async (newToken) => {
-    const token = newToken || localStorage.getItem('accessToken')
-    const res = await axios.get('/api/v1/users/me/reviews', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.data.isSuccess) {
-      reviews.value = res.data.result.map(r => ({
-        id: r.id,
-        wineId: r.wineId,
-        wineName: r.wineName,
-        rate: r.rating ?? r.expertRating ?? 0,
-        title: r.content,
-        date: r.createdAt
-      }))
-    }
+  const token = localStorage.getItem('accessToken')
+  const res = await axios.get('/api/v1/users/me/reviews', {
+    headers: { Authorization: `Bearer ${token}` }
   })
+  if (res.data.isSuccess) {
+    reviews.value = res.data.result.map(r => ({
+      id: r.id,
+      wineId: r.wineId,
+      wineName: r.wineName,
+      rate: r.rating ?? r.expertRating ?? 0,
+      title: r.content,
+      date: r.createdAt
+    }))
+  }
 }
 
 // 👉 관심 와인
-const wines = ref([])
 async function fetchLikedWines() {
-  await apiWithRefresh(async (newToken) => {
-    const token = newToken || localStorage.getItem('accessToken')
-    const res = await axios.get('/api/v1/users/me/wines/likes', {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.data.isSuccess) {
-      wines.value = (res.data.result || []).map(w => ({
-        ...w,
-        rating: w.rating ?? w.expertRating ?? 0
-      }))
-    }
+  const token = localStorage.getItem('accessToken')
+  const res = await axios.get('/api/v1/users/me/wines/likes', {
+    headers: { Authorization: `Bearer ${token}` }
   })
+  if (res.data.isSuccess) {
+    wines.value = (res.data.result || []).map(w => ({
+      ...w,
+      rating: w.rating ?? w.expertRating ?? 0
+    }))
+  }
 }
 
 onMounted(fetchUser)
@@ -292,11 +263,6 @@ function goWineDetail(id) {
 }
 
 // 👉 리뷰 수정/삭제 관련
-const editingId = ref(null)
-const editText = ref('')
-const editRate = ref(0)
-const hoverRate = ref(0)
-
 function startEdit(r) {
   editingId.value = r.id
   editText.value = r.title
@@ -315,33 +281,29 @@ function setStar(i) { editRate.value = i }
 async function saveEdit(id) {
   const review = reviews.value.find(r => r.id === id)
   if (!review) return
-  await apiWithRefresh(async (newToken) => {
-    const token = newToken || localStorage.getItem('accessToken')
-    const res = await axios.put(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
-      content: editText.value,
-      rating: editRate.value
-    }, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.data.isSuccess) {
-      await fetchReviews()
-      cancelEdit()
-    }
+  const token = localStorage.getItem('accessToken')
+  const res = await axios.put(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
+    content: editText.value,
+    rating: editRate.value
+  }, {
+    headers: { Authorization: `Bearer ${token}` }
   })
+  if (res.data.isSuccess) {
+    await fetchReviews()
+    cancelEdit()
+  }
 }
 
 async function deleteReview(id) {
   const review = reviews.value.find(r => r.id === id)
   if (!review) return
-  await apiWithRefresh(async (newToken) => {
-    const token = newToken || localStorage.getItem('accessToken')
-    const res = await axios.delete(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-    if (res.data.isSuccess) {
-      await fetchReviews()
-    }
+  const token = localStorage.getItem('accessToken')
+  const res = await axios.delete(`/api/v1/wines/${review.wineId}/reviews/${id}`, {
+    headers: { Authorization: `Bearer ${token}` }
   })
+  if (res.data.isSuccess) {
+    await fetchReviews()
+  }
 }
 
 // 👉 좋아요 변경 시 새로고침
@@ -604,7 +566,6 @@ const reviewCount   = computed(() => user.value?.reviewCount ?? 0)
   box-shadow: 0 2px 6px rgba(0,0,0,0.05);
   border: 1px solid #dccbbf7a;
   box-sizing: border-box;
-  cursor: pointer;   /* 마우스 올리면 손가락 커서 */
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
