@@ -36,7 +36,7 @@ logs/
 *.sqlite3
 
 # ML 모델 파일 (용량이 큰 경우)
-# *.pkl
+*.pkl
 *.joblib
 data/models/*.pkl
 data/models/*.joblib
