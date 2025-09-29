@@ -9,7 +9,7 @@
         <div class="pill" :class="pillClass">{{ displayType }}</div>
       </div>
 
-            <!-- AFTER -->
+      <!-- AFTER -->
       <div class="row name-row">
         <h4 class="name">{{ name }}</h4>
         <span v-if="hasVintage" class="vintage">({{ displayVintage }})</span>
@@ -76,7 +76,7 @@ const props = defineProps({
    hasVintage.value ? String(props.vintage).trim() : ''
  )
 
-const emit = defineEmits(['detail', 'click', 'food-pairing'])
+const emit = defineEmits(['detail', 'cardClick', 'food-pairing'])
 const router = useRouter()
 
 /* pill 색상 매핑 */
@@ -139,7 +139,7 @@ const displayPrice = computed(() =>
 
 /* 카드 클릭 (옵션) */
 function onCardClick() {
-  if (props.clickable) emit('click', props.id)
+  if (props.clickable) emit('cardClick', props.id)
 }
 
 /* 상세보기 버튼 → 상세 페이지 이동 */
