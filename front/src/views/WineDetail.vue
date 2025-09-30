@@ -1,7 +1,12 @@
 <template>
   <div class="wine-page">
+    <div v-if="loading" class="spinner-wrap">
+      <div class="spinner"></div>
+    </div>
+
+    <div v-else>
     <!-- ===== 상단 2열: 이미지 / 본문+스펙 ===== -->
-    <section class="top-grid">
+      <section class="top-grid">
       <!-- 1) 왼쪽: 와인 이미지 -->
       <div class="col image-col">
         <div
@@ -129,7 +134,8 @@
           </aside>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
 
     <!-- ===== 비슷한 와인 (메인페이지 카드 틀과 동일) ===== -->
     <section class="similar-wrap" ref="similarRef">
